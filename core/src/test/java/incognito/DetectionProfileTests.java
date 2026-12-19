@@ -90,6 +90,7 @@ class DetectionProfileTests {
             }
             assertThat(detector.detect("CPF: " + digits)).containsExactly(new Detector.Hit("CPF", 5, 16));
             assertThat(detector.detect("CNH: " + digits)).containsExactly(new Detector.Hit("DRIVER_LICENSE", 5, 16));
+            assertThat(detector.detect("CNH n.º " + digits)).containsExactly(new Detector.Hit("DRIVER_LICENSE", 8, 19));
             assertThat(detector.detect("Documento: " + digits)).containsExactly(new Detector.Hit("DOCUMENT", 11, 22));
         }
     }
