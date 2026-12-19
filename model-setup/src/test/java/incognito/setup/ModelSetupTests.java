@@ -8,6 +8,7 @@ import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -198,6 +199,9 @@ class ModelSetupTests {
             assertThat(ModelSetup.resolve("pii-distilbert-en", null, "auto", NO_NETWORK)).isEqualTo(english);
             assertThatThrownBy(() -> ModelSetup.provision("pii-distilbert-en", null, true))
                     .isInstanceOf(IOException.class).hasMessageContaining("SHA-256");
+            Files.createSymbolicLink(models.resolve("pii-br"), english);
+            assertThatThrownBy(() -> ModelSetup.resolve("pii-br", null, "offline", NO_NETWORK))
+                    .isInstanceOf(UncheckedIOException.class).hasMessageContaining("Expected a model directory");
         }
         finally {
             System.setProperty("user.home", previous);
@@ -231,15 +235,16 @@ class ModelSetupTests {
         assertThat(root).isEmptyDirectory();
     }
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(ints = {200, 503})
     @Timeout(8)
-    void cancelsAStalledBodyAfterTheHeadersAndDiscardsStaging() throws IOException {
+    void reportsHttpErrorsOrTimesOutAStalledDownloadAndDiscardsStaging(int status) throws IOException {
         var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         var sent = new CountDownLatch(1);
         var release = new CountDownLatch(1);
         server.createContext("/", exchange -> {
             try (exchange) {
-                exchange.sendResponseHeaders(200, 100);
+                exchange.sendResponseHeaders(status, 100);
                 exchange.getResponseBody().write(1);
                 exchange.getResponseBody().flush();
                 sent.countDown();
@@ -252,10 +257,16 @@ class ModelSetupTests {
         server.start();
         try {
             var uri = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/");
-            assertThatThrownBy(() -> ModelSetup.resolve("pii-br", root.resolve("model"), "auto",
+            var failure = assertThatThrownBy(() -> ModelSetup.resolve("pii-br", root.resolve("model"), "auto",
                     (source, file) -> ModelSetup.download(uri, file, Duration.ofSeconds(1))))
-                    .isInstanceOf(UncheckedIOException.class).hasCauseInstanceOf(HttpTimeoutException.class);
-            assertThat(sent.getCount()).isZero();
+                    .isInstanceOf(UncheckedIOException.class);
+            if (status == 200) {
+                assertThat(sent.getCount()).isZero();
+                failure.hasCauseInstanceOf(HttpTimeoutException.class);
+            }
+            else {
+                failure.hasMessageContaining("HTTP " + status);
+            }
             assertThat(root).isEmptyDirectory();
         }
         finally {
@@ -285,6 +296,30 @@ class ModelSetupTests {
         assertThatThrownBy(() -> ModelSetup.resolve("pii-br", root, "auto", NO_NETWORK))
                 .isInstanceOf(UncheckedIOException.class).hasMessageContaining("vocab.txt");
         assertThat(Files.readString(weights)).isEqualTo(WEIGHTS);
+    }
+
+    @Test
+    void explicitOfflineDirectoryAllowsLinksWithoutRequiringAListing() throws IOException {
+        var directory = Files.createDirectory(root.resolve("v1"));
+        var current = Files.createSymbolicLink(root.resolve("current"), directory);
+        var weights = Files.writeString(root.resolve("weights"), WEIGHTS);
+        Files.createSymbolicLink(directory.resolve("model_int8.onnx"), weights);
+        Files.writeString(directory.resolve("vocab.txt"), VOCAB);
+        var posix = Files.getFileStore(directory).supportsFileAttributeView("posix");
+        try {
+            if (posix) {
+                Files.setPosixFilePermissions(directory, PosixFilePermissions.fromString("--x------"));
+            }
+            assertThat(ModelSetup.resolve("pii-br", directory, null, NO_NETWORK)).isEqualTo(directory);
+            assertThat(ModelSetup.resolve("pii-br", current, "offline", NO_NETWORK)).isEqualTo(current);
+        }
+        finally {
+            if (posix) {
+                Files.setPosixFilePermissions(directory, PosixFilePermissions.fromString("rwx------"));
+            }
+        }
+        assertThatThrownBy(() -> ModelSetup.provision("pii-br", current, true))
+                .isInstanceOf(IOException.class).hasMessageContaining("Expected a model directory");
     }
 
     @Test

@@ -89,6 +89,7 @@ public final class ModelSetup {
 
     /**
      * Resolve the model directory at startup. Only "auto" permits a download.
+     * An explicit offline directory may use symbolic links and need not allow listing.
      * On a cache hit the ONNX detector must verify the digests when it opens the files.
      * Use {@link #provision} for standalone verification.
      */
@@ -106,7 +107,10 @@ public final class ModelSetup {
             default -> throw new IllegalArgumentException("Set download-mode to offline or auto");
         };
         try {
-            if (!present(target, spec)) {
+            boolean available = !auto && directory != null
+                    ? Files.isRegularFile(target.resolve(spec.weights())) && Files.isRegularFile(target.resolve(VOCAB))
+                    : present(target, spec);
+            if (!available) {
                 if (!auto) {
                     throw missing(name, target);
                 }
@@ -244,17 +248,23 @@ public final class ModelSetup {
                 .followRedirects(HttpClient.Redirect.NORMAL).build();
         try {
             // On JDK 21 a request timeout alone does not cover a stalled response body.
-            var transfer = client.sendAsync(request, HttpResponse.BodyHandlers.ofFile(target));
-            try {
-                var result = transfer.get(timeout.toNanos(), TimeUnit.NANOSECONDS);
-                if (result.statusCode() != 200) {
-                    throw new IOException("Download failed for " + target.getFileName() + " (HTTP " + result.statusCode() + ")");
+            var transfer = client.sendAsync(request, headers -> {
+                if (headers.statusCode() != 200) {
+                    throw new UncheckedIOException(new IOException("Download failed for " + target.getFileName()
+                            + " (HTTP " + headers.statusCode() + ")"));
                 }
+                return HttpResponse.BodySubscribers.ofFile(target);
+            });
+            try {
+                transfer.get(timeout.toNanos(), TimeUnit.NANOSECONDS);
             }
             catch (TimeoutException ex) {
                 throw new HttpTimeoutException("Download timed out for " + target.getFileName());
             }
             catch (ExecutionException ex) {
+                if (ex.getCause() instanceof UncheckedIOException failure) {
+                    throw failure.getCause();
+                }
                 if (ex.getCause() instanceof IOException failure) {
                     throw failure;
                 }
