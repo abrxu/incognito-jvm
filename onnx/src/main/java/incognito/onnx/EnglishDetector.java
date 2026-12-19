@@ -11,7 +11,9 @@ public final class EnglishDetector extends WordPieceDetector {
             "API_KEY", "IBAN", "ADDRESS", "DOCUMENT", "DATE_OF_BIRTH", "USERNAME", "PASSWORD");
 
     private static final Pattern ADDRESS_CUE = Pattern.compile(
-            "(?i)\\b(?:address|street|road|houses?|apartments?|apts?|unit|units(?=\\h+\\d)|suites?|floors?|flats?|zip|postcode)\\b");
+            "(?i)\\b(?:address|street|road|houses?|apartments?|apts?|unit|units(?=\\h+\\d)|suites?|floors?|flats?|zip|postcode"
+                    + "|(?:lives?\\h+at|(?:deliver|mail)\\h+to|(?:room|dorm|office|building|delivery\\h+location)"
+                    + "(?:\\h+(?:number|code))?(?:\\h+is)?)[\\h:]+http)\\b");
     private static final Pattern HTTP_STATUS = Pattern.compile(
             "\\b(HTTP)\\h+([1-5]\\d{2})(?=[.!?](?:\\s|$)|$)");
     private static final List<Pattern> COUNTS_AND_STATUS = List.of(

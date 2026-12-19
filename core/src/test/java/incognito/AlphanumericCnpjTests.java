@@ -19,6 +19,8 @@ class AlphanumericCnpjTests {
                 arguments("Fature para ", "2N.P47.R0Y/00B1-70", "."),
                 arguments("CNPJ da empresa: ", "2NP47R0Y00B170", " no boleto."),
                 arguments("🧾 Atualize a nota com o CNPJ nº ", "2NP47R0Y00B170", ", por favor."),
+                arguments("Cadastro no CNPJ n.º: ", "2NP47R0Y00B170", "."),
+                arguments("{\"cnpj nº\":\"", "B5J71Y0Z00A218", "\"}"),
                 arguments("O CNPJ do fornecedor N.°", "B5J71Y0Z00A218", " saiu na segunda via."),
                 arguments("🧾 {\"cnpj\":\"", "azf3j0vcxy5500", "\"}"),
                 arguments("Tax ID ", "ＡＢ.Ｖ６Ｚ.Ｋ００／ＸＹ５５−９９", "!"),
@@ -47,7 +49,8 @@ class AlphanumericCnpjTests {
         var detector = DetectionProfile.PERFORMANCE.detector(null);
         for (var text : List.of("SKU 2NP47R0Y00B170", "CNPJ: 2NP47R0Y00B1709", "CNPJ: 2NP47R0Y00B17B",
                 "X2N.P47.R0Y/00B1-70", "2N.P47.R0Y/00B1-70X", "CNPJ pendente, produto 2NP47R0Y00B170",
-                "Produto nº 2NP47R0Y00B170", "CNPJ nº do lote 2NP47R0Y00B170", "CNPJ nº 2NP47R0Y00B170A")) {
+                "Produto nº 2NP47R0Y00B170", "CNPJ nº do lote 2NP47R0Y00B170", "CNPJ nº 2NP47R0Y00B170A",
+                "CNPJ nº: lote 2NP47R0Y00B170", "CNPJ nº: 2NP47R0Y00B170A", "Produto nº: 2NP47R0Y00B170")) {
             assertThat(detector.detect(text)).as(text).isEmpty();
         }
     }

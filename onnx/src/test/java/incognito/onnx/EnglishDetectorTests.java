@@ -74,6 +74,26 @@ class EnglishDetectorTests {
     }
 
     @Test
+    void preservesLocationCodesEvenWhenTheyLookLikeHttpStatuses() {
+        for (String prefix : List.of("I live at ", "My room is ", "My dorm is ", "My building number is ",
+                "I live in room ", "My building: ", "Please deliver to ", "Please send my mail to ", "The delivery location is ")) {
+            assertHttpFiltering(prefix + "HTTP 503. Please come.", false);
+        }
+        assertHttpFiltering("The request failed at HTTP 503. Please retry.", true);
+        assertHttpFiltering("The server room reported HTTP 503. Please retry.", true);
+    }
+
+    private static void assertHttpFiltering(String text, boolean expected) {
+        int start = text.indexOf("HTTP");
+        var digits = new Hit("ADDRESS", start + 5, start + 8);
+        var joined = new Hit("ADDRESS", start, start + 8);
+        var split = List.of(new Hit("ADDRESS", start, start + 4), digits);
+        for (var hits : List.of(List.of(digits), List.of(joined), split)) {
+            assertThat(EnglishDetector.isCountOrStatus(text, hits)).as("%s %s", text, hits).isEqualTo(expected);
+        }
+    }
+
+    @Test
     void keepsAdjacentAddressFragmentsAndOtherLabels() {
         for (var text : List.of("Units 6 and 7 pending.", "They have 7 pending street.", "The recipe is for 7 Oaks.", "The recipe is for 7 oaks.",
                 "Their address and 7 remaining.", "Apartments 6 and 7 pending.")) {
@@ -98,7 +118,8 @@ class EnglishDetectorTests {
                     "The inventory currently has one in stock and 9 pending.", "The cake recipe serves 12 guests.")) {
                 assertThat(detector.detect(text)).as(text).isEmpty();
             }
-            Map.of("The house number is 502.", "502", "My flat is 7; the floor is 5.", "7",
+            Map.of("I live in room HTTP 503.", "HTTP 503", "My room is HTTP 503.", "HTTP 503",
+                    "The house number is 502.", "502", "My flat is 7; the floor is 5.", "7",
                     "The parcel is for 12 oaks.", "12", "My address is 7 Pending.", "7 Pending")
                     .forEach((text, value) -> {
                         int start = text.indexOf(value);

@@ -7,9 +7,11 @@ final class StructuredDataDetector implements Detector {
 
     private static final String SPACE = "\\h{0,4}+";
     private static final String BREAK = "\\h{1,4}+";
+    private static final String FIELD_SEPARATOR = "[\\h:=,#\"'>]";
     private static final String CONNECTOR = "(?:\\h{1,4}+(?:de|da|do|dela|dele|el|foi|consta|como|teste|test|is|was|as|"
-            + "number|code|says|should be|número|é|em|para|deveria ser|deve ser|on|to)){0,4}[\\h:=,#\"'>]{1,8}+";
-    private static final String PT_NUMBER_MARK = "(?:n\\.?[º°]" + SPACE + ")?";
+            + "number|code|says|should be|número|é|em|para|deveria ser|deve ser|on|to)){0,4}"
+            + FIELD_SEPARATOR + "{1,8}+";
+    private static final String PT_NUMBER_MARK = "(?:n\\.?[º°]" + FIELD_SEPARATOR + "{0,8}+)?";
     // Longer field entries require a specific Brazilian document format. Never skip arbitrary words.
     private static final String PT_DOCUMENT_ENTRY = "[\"'”’]?,?" + BREAK
             + "(?:digitei|informei|preenchi|escrevi|(?:(?:e )?agora |tem )?(?:o )?n[uú]mero(?: de registro)?(?: é)?)"
