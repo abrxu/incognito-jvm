@@ -47,6 +47,37 @@ class DetectionProfileTests {
     }
 
     @Test
+    void aLabeledPostalCodeOutranksAnAddressFragmentFromTheModel() {
+        for (var prefix : List.of("📦 CEP: ", "código postal ", "CEP de entrega ", "\"cep\":\"")) {
+            String text = prefix + "00000-871.";
+            int start = prefix.length();
+            var code = new Detector.Hit("CEP", start, start + 9);
+            Detector fragments = ignored -> List.of(new Detector.Hit("CEP", start, start + 5),
+                    new Detector.Hit("CEP", start + 5, start + 6), new Detector.Hit("ADDRESS", start + 6, start + 9));
+            for (var profile : List.of(DetectionProfile.BALANCED, DetectionProfile.STRICT)) {
+                assertThat(profile.detector(fragments).detect(text)).as(prefix).containsExactly(code);
+            }
+        }
+    }
+
+    @Test
+    void postalPreferenceKeepsUnlabeledCrossingAndCustomConflictsProtected() {
+        String text = "CEP 00000-871.";
+        var conflict = new Detector.Hit("SENSITIVE", 4, 13);
+        Detector tail = ignored -> List.of(new Detector.Hit("ADDRESS", 10, 13));
+        Detector full = ignored -> List.of(new Detector.Hit("ADDRESS", 4, 13));
+        Detector crossing = ignored -> List.of(new Detector.Hit("ADDRESS", 10, 14));
+        Detector custom = ignored -> List.of(new Detector.Hit("CUSTOM_ID", 10, 13));
+        for (var profile : List.of(DetectionProfile.BALANCED, DetectionProfile.STRICT)) {
+            assertThat(profile.detector(tail).detect("Ref 00000-871.")).containsExactly(conflict);
+            assertThat(profile.detector(full).detect(text)).containsExactly(conflict);
+            assertThat(profile.detector(crossing).detect(text)).containsExactly(new Detector.Hit("SENSITIVE", 4, 14));
+            assertThat(profile.detector(custom).detect(text)).containsExactly(conflict);
+            assertThat(Detector.combine(profile.detector(tail), tail).detect(text)).containsExactly(conflict);
+        }
+    }
+
+    @Test
     void labelsDisambiguateTheSameDigitsWithoutDependingOnTheirValidity() {
         String digits = "00900000012";
         Detector guess = text -> List.of(new Detector.Hit("CPF", text.indexOf(digits), text.indexOf(digits) + digits.length()));
