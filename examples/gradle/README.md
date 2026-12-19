@@ -24,7 +24,7 @@ dependencies {
 }
 ```
 
-Enable the advisor in [application.yml](src/test/resources/application.yml), supply a local `DispatchReview` and use the Boot-managed `ChatClient.Builder`. This standalone build includes `runtimeOnly("org.yaml:snakeyaml:2.7")` to load YAML. If your application already supplies SnakeYAML or uses `application.properties`, you can omit that extra dependency.
+Enable the advisor in [application.yml](src/test/resources/application.yml), supply a local `DispatchReview` and use the Boot-managed `ChatClient.Builder`. This standalone build includes `runtimeOnly("org.yaml:snakeyaml")` to load YAML with the version selected by the Boot platform. If your application already supplies SnakeYAML or uses `application.properties`, you can omit that extra dependency.
 
 Spring AI 2 lets an advisor own the tool-call loop. Incognito takes that role for the guarded builder. Keep additional advisors and automatic tool callbacks off this client. The [migration guide](../boot/README.md) covers clients that bypass the guard.
 
