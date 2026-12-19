@@ -1,0 +1,41 @@
+# Evaluate labeled messages locally
+
+Use this [test utility](src/test/java/incognito/onnx/LocalEvaluation.java) to compare the three detection profiles against the same text. It reads a UTF-8 file, runs inside a local JVM and prints aggregate counts. It makes no provider requests. It lives in test sources, so applications do not depend on the evaluation code.
+
+## Prepare a file
+
+Use one message per line and one language per file. Enclose every sensitive value in `⟦TYPE:value⟧`, with whitespace and punctuation outside the brackets unless they are part of the value. Use the exact uppercase types you expect. A line without annotations is a negative control. Empty lines, unbalanced markers and empty or padded spans fail the run.
+
+```text
+Send the receipt to ⟦PERSON:Jo Bellmere⟧ at ⟦EMAIL:jo@example.org⟧.
+The Front Desk opens after lunch.
+```
+
+Use synthetic examples to start. If you evaluate private material, keep the file outside the repository on a host authorized to process it. The whole file and the model must fit in memory. The utility removes annotations before detection and scores each line independently. It does not check conversation links, provider messages or a review policy.
+
+## Run
+
+From the project root, use JDK 21 and the two [local models](../ONNX.md). Cache Maven dependencies first. The examples below use the standard local Maven repository. Update `ORT` if your cache lives elsewhere.
+
+```sh
+./mvnw -o -pl onnx -am test-compile
+ORT="$HOME/.m2/repository/com/microsoft/onnxruntime/onnxruntime/1.22.0/onnxruntime-1.22.0.jar"
+cp="onnx/target/test-classes:onnx/target/classes:core/target/classes:$ORT"
+java -cp "$cp" incognito.onnx.LocalEvaluation pt ../models/pii-br onnx/src/test/resources/roles/portuguese.txt
+java -cp "$cp" incognito.onnx.LocalEvaluation en ../models/pii-en onnx/src/test/resources/roles/english.txt
+```
+
+Replace the final argument with your own labeled file. The evaluator reports the number of messages and controls for each profile. The output does not include prompts or per-message predictions. Examine the input labels independently before tuning a detector. For example, an unmarked contract number will count as an extra prediction if the detector correctly recognizes it.
+
+## Read the results
+
+- `TP` requires an exact match of type, start and end. `FP` counts unmatched predictions and `FN` counts unmatched labels. A type mismatch can contribute to both FP and FN.
+- `P`, `R` and `F1` are micro-averaged exact-match percentages. `-` means a denominator was zero.
+- `covered` counts expected spans where every UTF-16 unit was masked, regardless of type or excess masking. `partial` and `missed` count labels with some or no coverage. `incompleteRows` counts messages with at least one partial or missed span.
+- `falseAlarms` counts negative messages with any prediction. Use `controls` as the denominator.
+
+Compare coverage, exact matches and false alarms together. A profile can mask every labeled name and still hide harmless job titles or assign the wrong token type. A successful command means scoring completed. Your application decides what level of error it can tolerate.
+
+## Synthetic role and contact examples
+
+The [Portuguese](src/test/resources/roles/portuguese.txt) and [English](src/test/resources/roles/english.txt) fixtures have 12 messages each, including three controls per language. The 55 labels cover fictional people, email addresses and document references. The examples include colleagues or relatives with shared names and identifiers. They were generated separately from the hour-long workload, checked for missing annotations and frozen before inference. They are a small regression set.

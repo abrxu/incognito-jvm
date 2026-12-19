@@ -26,6 +26,8 @@ class ChallengeTests {
     private static final Path EVASIONS = Path.of("src/test/resources/red-team-v2");
     private static final Path ACCEPTANCE = Path.of("src/test/resources/acceptance-v2");
     private static final Path AUDIT = Path.of("src/test/resources/audit-v2");
+    private static final Path ROLES = Path.of("src/test/resources/roles");
+    private static final String ROLES_HASH = "44eed1a189a758d30f3c42b9a882d0565c026ed5626ce68211de70b26643a795";
     private static final Path SEMANTICS = Path.of("src/test/resources/semantics");
     private static final String SEMANTICS_HASH = "7c80d5ffbc2ae3881de30fe20352710364ac50468aa103e46915460745e06cb3";
     private static final String AUDIT_HASH = "67fcfd9d0ace10596d526e557835017ca42e3af313f33acf59c9e52ac256022c";
@@ -52,7 +54,8 @@ class ChallengeTests {
         freeze(ACCEPTANCE, ACCEPTANCE_HASH, 32, 8, 36, 36, unique);
         freeze(AUDIT, AUDIT_HASH, 24, 6, 27, 27, unique);
         freeze(SEMANTICS, SEMANTICS_HASH, 24, 8, 23, 23, unique);
-        assertThat(unique.size()).isEqualTo(408);
+        freeze(ROLES, ROLES_HASH, 12, 3, 30, 25, unique);
+        assertThat(unique.size()).isEqualTo(432);
     }
 
     private static void freezeConversations(Set<String> unique) throws Exception {
