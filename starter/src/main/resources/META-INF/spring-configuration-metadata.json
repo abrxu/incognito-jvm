@@ -7,6 +7,17 @@
       "defaultValue": true
     },
     {
+      "name": "spring.incognito.pseudonymization.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Create a local Pseudonymizer if the application has not supplied one. Requires a Detector for balanced and strict.",
+      "defaultValue": false
+    },
+    {
+      "name": "spring.incognito.rules",
+      "type": "java.util.List<incognito.boot.DetectionConfiguration$Rule>",
+      "description": "Additional rules for the auto-configured Pseudonymizer and guarded builder. Each entry requires a type and a Java regular expression named pattern."
+    },
+    {
       "name": "spring.incognito.onnx.enabled",
       "type": "java.lang.Boolean",
       "description": "Create a local ONNX detector if no Detector bean exists.",
@@ -56,7 +67,7 @@
     {
       "name": "spring.incognito.profile",
       "type": "incognito.DetectionProfile",
-      "description": "Advisor detection policy. Balanced and strict require a Detector bean. Performance uses only rules.",
+      "description": "Detection policy for the auto-configured Pseudonymizer and guarded builder. Balanced and strict require a Detector bean. Performance uses only rules.",
       "defaultValue": "balanced"
     },
     {
