@@ -2,16 +2,18 @@
 
 A name can also be a color, a place or a verb. In `Rosa escolheu a cor rosa.` the PT-BR detector can now mark the first word and keep the color. In `My manager Will approved it.` the English detector can recover the name between the role and the action. Both detectors keep the existing model files and run inference once.
 
-The PT-BR rule looks at the first word only. It must fit in one WordPiece and have a lowercase counterpart nearby in the same sentence. The classifier must rank the outside label first and the start of a person second. The minimum ratio between those scores after softmax is 1 to 10 with a past-tense suffix. A choice verb or a direct address allows 1 to 100. These are experimental cutoffs for the pinned model. The English rule uses a possessive, a personal relationship or occupation, a capitalized word and an action or reported speech. It skips overlaps with existing predictions.
+The PT-BR rule checks the first word for a standalone lowercase repetition nearby in the same sentence. The tokenizer can split the word into several pieces. The rule uses the first piece's scores and the full word's offsets. The classifier must rank the outside label first and the start of a person second. The minimum probability ratio of person to outside is 1 to 10 for a past-tense suffix. Direct address and explicit color choices allow 1 to 100. For `escolheu`, `preferiu` and `selecionou`, the rule requires `cor` or `a cor` between the verb and the repetition, since municipalities can also choose mayors or venues. These are experimental cutoffs for the pinned model.
+
+The English rule looks for a possessive, a lowercase personal relationship or occupation, a capitalized word and one of a limited set of actions or speech cues. It skips weekday names and common relative days. It runs after filtering counts and HTTP statuses and preserves any overlapping model predictions.
 
 These cues can also occur in headlines or product names. When rendering trusted fields, prefer [explicit bindings](../CONVERSATIONS.md) over relying on detection. Review the full candidate before sending it.
 
 ## Synthetic evaluation
 
-Separate agents generated [ten batches](src/test/resources/first-names) without access to the detectors or each other's examples. Each file contains 50 messages with one labeled PERSON span and 50 controls with no labeled spans. Each line is a separate request. We checked the annotations, clarified ambiguous controls and checked for repeated messages and templates. The corpus deliberately concentrates on difficult cases. The class balance and error rates do not represent a production traffic sample.
+Separate agents generated [ten batches](src/test/resources/first-names) without access to the detectors or each other's examples. Each file contains 50 messages with one labeled single-word PERSON span (including surnames) and 50 controls with no labeled spans. Each line is a separate request. We checked the annotations, clarified ambiguous controls and checked for repeated messages and templates. The corpus deliberately concentrates on difficult cases. The class balance and error rates do not represent a production traffic sample.
 
 - PT-BR batches A–C cover homographs, customer support, vocatives and organizations acting like people. English A–D cover common words, help requests, relatives and occupations. These batches informed the final rules.
-- PT-BR D–E cover daily life, media and sports. English E covers family and workplace roles. The final rules for each language were frozen before scoring these three batches. Treat all ten as regression fixtures for future changes.
+- PT-BR D–E cover daily life, media and sports. English E covers family and workplace roles. The original rules were frozen before scoring these three batches. During review we tightened the rules against additional counterexamples and rescored all batches. Treat all ten as regression fixtures for future changes.
 
 ### First comparison
 
@@ -42,4 +44,4 @@ models="$HOME/.cache/incognito/models"
   -Dincognito.en.directory="$models/pii-distilbert-en" test
 ```
 
-For the baseline, use [LocalEvaluation](LOCAL-EVALUATION.md) from the earlier checkout with the same files and compare its BALANCED rows. The [regression tests](src/test/java/incognito/onnx/FirstNameTests.java) set a minimum exact count and maximum unmatched, control and excess counts per file.
+For the baseline, use [LocalEvaluation](LOCAL-EVALUATION.md) from the earlier checkout with the same files and compare its BALANCED rows. The [regression tests](src/test/java/incognito/onnx/FirstNameTests.java) set minimum exact and full coverage counts per file. They also cap unmatched predictions, false alarms, exposed units and excess units.

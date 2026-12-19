@@ -26,17 +26,21 @@ public final class EnglishDetector extends WordPieceDetector {
                     + "\\h+(\\d{1,3})\\h+(?-i:people|guests|portions|servings|muffins|cookies|cupcakes|pancakes)[.!?]?$"));
 
     // A title-cased first name between a personal role and a reported action.
-    // Keep the action case sensitive so title-cased field labels cannot qualify.
+    // Require a lowercase role to exclude compound titles. A generic -ed suffix
+    // also accepts bare infinitives after modals ("Will need", "May proceed").
     private static final Pattern PERSONAL_ROLE = Pattern.compile(
-            "(?i:\\b(?:my|our|your|his|her|their)\\h{1,4}(?:friend|neighbor|neighbour|"
+            "(?i:\\b(?:my|our|your|his|her|their))\\h{1,4}(?:friend|neighbor|neighbour|"
                     + "daughter|son|sister|brother|wife|husband|mother|father|aunt|uncle|cousin|"
                     + "mom|mum|dad|stepdad|stepmom|grandma|grandpa|partner|"
                     + "manager|coworker|colleague|supervisor|boss|intern|assistant|receptionist|"
                     + "nurse|patient|doctor|pharmacist|dietitian|therapist|dentist|vet|teacher|coach|"
                     + "mechanic|plumber|electrician|builder|technician|driver|barber|landlord|"
-                    + "lawyer|accountant|tutor|cashier|waiter|chef|carpenter|gardener))"
-                    + "\\h{1,4}(\\p{Lu}\\p{Ll}{1,30})\\h{1,4}"
-                    + "(?:[a-z]{2,20}ed|wrote|said|sent|left|chose|told|found|made|took|brought|gave|"
+                    + "lawyer|accountant|tutor|cashier|waiter|chef|carpenter|gardener)"
+                    + "\\h{1,4}(?!(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Today|Tomorrow|Yesterday)\\b)"
+                    + "(\\p{Lu}\\p{Ll}{1,30})\\h{1,4}"
+                    + "(?:approved|asked|called|charged|checked|confirmed|emailed|explained|fixed|helped|"
+                    + "offered|ordered|picked|replied|reported|requested|signed|started|texted|turned|visited|"
+                    + "wrote|said|sent|left|chose|told|found|made|took|brought|gave|"
                     + "went|saw|met|spoke|bought|drove|came|did|was|had|"
                     + "(?:[Ii]|you|we|they|he|she)['’](?:re|m|ll|ve|s|d))\\b", Pattern.UNICODE_CHARACTER_CLASS);
 
@@ -61,7 +65,7 @@ public final class EnglishDetector extends WordPieceDetector {
 
     @Override
     List<Hit> filter(String text, List<Hit> hits) {
-        return isCountOrStatus(text, hits) ? List.of() : addRoleNames(text, hits);
+        return addRoleNames(text, isCountOrStatus(text, hits) ? List.of() : hits);
     }
 
     // Preserve existing predictions, including longer names. Both inputs are in reading order.

@@ -15,7 +15,9 @@ public final class PtBrDetector extends WordPieceDetector {
     private static final Pattern REPEATED = Pattern.compile(
             "\\A(\\p{Lu}\\p{Ll}{2,22})(?:\\h{1,4}(\\p{Ll}{2,18}(?:ou|eu|iu))\\b"
                     + "|,\\h{1,4}(?:(?:a|o)\\h{1,4})?(?:você|tu|seu|sua|teu|tua)\\b)"
-                    + "[^.!?\\r\\n]{0,120}\\b(?=\\p{Ll})(?iu:\\1)\\b", Pattern.UNICODE_CHARACTER_CLASS);
+                    + "[^.!?\\r\\n]{0,120}\\b(?<!\\p{Pd})(?=\\p{Ll}{3,23}\\b)(?iu:(\\1))\\b(?!\\p{Pd})",
+            Pattern.UNICODE_CHARACTER_CLASS);
+    private static final Pattern COLOR_CHOICE = Pattern.compile("\\h{1,4}(?:a\\h{1,4})?cor\\h{1,4}");
 
     public PtBrDetector(Path directory) {
         this(directory, 1);
@@ -66,11 +68,16 @@ public final class PtBrDetector extends WordPieceDetector {
         if (!subject.lookingAt() || subject.end(1) != end) {
             return false;
         }
-        // Require at least 1:10 odds for the broad suffix cue. A choice verb
-        // or direct address allows 1:100. Both still require the repetition.
+        // A city can also choose a mayor or a venue. For choice verbs, only
+        // accept an explicit color label immediately before the repeated word.
         var verb = subject.group(2);
-        boolean choice = "escolheu".equals(verb) || "preferiu".equals(verb) || "selecionou".equals(verb);
-        return verb == null || choice || gap <= Math.log(10);
+        if (verb == null) {
+            return true;
+        }
+        if (verb.equals("escolheu") || verb.equals("preferiu") || verb.equals("selecionou")) {
+            return COLOR_CHOICE.matcher(text).region(subject.end(2), subject.start(3)).matches();
+        }
+        return gap <= Math.log(10);
     }
 
     static List<Hit> decode(List<CasedWordPiece.Piece> pieces, float[][] logits) {
