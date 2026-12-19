@@ -4,7 +4,7 @@ Use this [test utility](src/test/java/incognito/onnx/LocalEvaluation.java) to co
 
 ## Prepare a file
 
-Use one message per line and one language per file. Enclose every sensitive value in `⟦TYPE:value⟧`, with whitespace and punctuation outside the brackets unless they are part of the value. Use the exact uppercase types you expect. A line without annotations is a negative control. Empty lines, unbalanced markers and empty or padded spans fail the run.
+Use one message per line and one language per file. Enclose every sensitive value in `⟦TYPE:value⟧`, with whitespace and punctuation outside the brackets unless they are part of the value. Use the exact uppercase types you expect. A type starts with an ASCII capital letter and may contain up to 47 more capital letters, digits or underscores. A line without annotations is a negative control. Empty lines, unbalanced markers and empty or padded spans fail the run. The evaluator reserves the prefixes `[TYPE:` from `samples.txt` and `[[TYPE|` from the English conversations. Those formats fail validation so they cannot silently turn into controls. Ordinary brackets such as `[at]` in a disguised email are fine.
 
 ```text
 Send the receipt to ⟦PERSON:Jo Bellmere⟧ at ⟦EMAIL:jo@example.org⟧.
@@ -32,7 +32,8 @@ Replace the final argument with your own labeled file. The evaluator reports the
 - `TP` requires an exact match of type, start and end. `FP` counts unmatched predictions and `FN` counts unmatched labels. A type mismatch can contribute to both FP and FN.
 - `P`, `R` and `F1` are micro-averaged exact-match percentages. `-` means a denominator was zero.
 - `covered` counts expected spans where every UTF-16 unit was masked, regardless of type or excess masking. `partial` and `missed` count labels with some or no coverage. `incompleteRows` counts messages with at least one partial or missed span.
-- `falseAlarms` counts negative messages with any prediction. Use `controls` as the denominator.
+- `exposedUnits` reports unmasked UTF-16 units inside annotations over all annotated units. `excessUnits` reports masked units outside annotations over all unannotated units, including those in positive messages. Overlapping predictions count each unit once.
+- `falseAlarms` reports negative messages with any prediction over all controls. A count of `0/0` means there were no eligible examples or units.
 
 Compare coverage, exact matches and false alarms together. A profile can mask every labeled name and still hide harmless job titles or assign the wrong token type. A successful command means scoring completed. Your application decides what level of error it can tolerate.
 

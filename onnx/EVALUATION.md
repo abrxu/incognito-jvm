@@ -45,7 +45,7 @@ PT_BR uses the shipped detector, combining PII-BR and baseline patterns. PERFORM
 
 Both hybrid profiles fully covered the 30 annotated spans in 15 positive rows. Exact matches rose from 25 to 28 for BALANCED and from 21 to 24 for STRICT. False alarms were unchanged at two of five negative rows for BALANCED and four for STRICT. Add `-Dincognito.trace=true` to the Java command for row numbers and incomplete entity types without printing input text.
 
-With `incognito.ptbr.directory` set, `EvaluationTests` checks minimum coverage, maximum negative-row alarms and explicitly authorized restoration across all 80 rows for the two hybrid profiles. BALANCED previously missed the ISO birth date under the camel-case JSON key `diaNascimento` in row 10, leaving 29 of 30 spans fully covered. The date and the hyphenated RG in row 14 are both fully covered in the current run.
+With `incognito.ptbr.directory` set, `EvaluationTests` requires full coverage and explicitly authorized restoration across all 80 rows for the two hybrid profiles. It also checks minimum exact counts and ceilings on negative-row alarms and excess masking separately on development and holdout. The development limits allow 44 excess UTF-16 units for BALANCED and 115 for STRICT. On the holdout, they allow 30 and 94 respectively. BALANCED previously missed the ISO birth date under the camel-case JSON key `diaNascimento` in row 10, leaving 29 of 30 spans fully covered. The date and the hyphenated RG in row 14 are both fully covered in the current run.
 
 ## Historical local performance observation
 
