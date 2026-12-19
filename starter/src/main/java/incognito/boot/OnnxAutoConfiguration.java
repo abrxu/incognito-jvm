@@ -6,6 +6,7 @@ import java.util.function.BiConsumer;
 import java.util.function.IntSupplier;
 
 import incognito.Detector;
+import incognito.micrometer.MicrometerInferenceObserver;
 import incognito.onnx.EnglishDetector;
 import incognito.onnx.InferenceLimits;
 import incognito.onnx.InferenceObserver;
@@ -107,7 +108,7 @@ public class OnnxAutoConfiguration {
                 return Monitoring.none();
             }
             var metrics = new MicrometerInferenceObserver(registry, settings.model());
-            return new Monitoring(metrics, metrics::bindGauges, () -> metrics.removeSessionGauges(registry));
+            return new Monitoring(metrics, metrics::bindGauges, metrics::close);
         }
     }
 

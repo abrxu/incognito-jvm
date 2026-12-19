@@ -13,6 +13,20 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class DetectorTests {
     @Test
+    void configuredRulesValidateOnceAndKeepExpressionsOutOfErrors() {
+        var rule = Detector.configuredPattern("TICKET", "TKT-[0-9]{4}", "rules[0]");
+        assertThat(rule.detect("ID TKT-4821.")).containsExactly(new Hit("TICKET", 3, 11));
+        assertThatIllegalArgumentException().isThrownBy(() ->
+                Detector.configuredPattern("bad-label", "x", "rules[0]")).withMessageStartingWith("rules[0].type");
+        for (String expression : List.of(" ", "a*", "private-value[")) {
+            assertThatIllegalArgumentException().isThrownBy(() ->
+                    Detector.configuredPattern("TICKET", expression, "rules[1]"))
+                    .withMessageStartingWith("rules[1].pattern").withMessageNotContaining("private-value")
+                    .withNoCause();
+        }
+    }
+
+    @Test
     void retainsWholeMatchesAndRepeatedCaptureOffsetsInUtf16() {
         var pattern = Pattern.compile("id=(\\d+)");
         var whole = Detector.pattern("ID", pattern);

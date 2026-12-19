@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 @FunctionalInterface
 public interface Detector {
@@ -15,6 +16,29 @@ public interface Detector {
 
     static Detector pattern(String type, Pattern pattern) {
         return new RegexDetector(type, pattern, 0);
+    }
+
+    /**
+     * Compiles a trusted, configured rule. Diagnostics identify its configuration key
+     * without including the expression or its syntax error details.
+     */
+    static Detector configuredPattern(String type, String expression, String key) {
+        if (type == null || !Hit.LABEL.matcher(type).matches()) {
+            throw new IllegalArgumentException(key + ".type must match " + Hit.LABEL.pattern());
+        }
+        if (expression == null || expression.isBlank()) {
+            throw new IllegalArgumentException(key + ".pattern must be nonblank");
+        }
+        try {
+            var compiled = Pattern.compile(expression);
+            if (compiled.matcher("").find()) {
+                throw new IllegalArgumentException(key + ".pattern must not match empty input");
+            }
+            return pattern(type, compiled);
+        }
+        catch (PatternSyntaxException failure) {
+            throw new IllegalArgumentException(key + ".pattern must be a valid Java regular expression");
+        }
     }
 
     static Detector combine(Detector... sources) {
