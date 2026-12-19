@@ -11,6 +11,7 @@
         <module>core</module>
         <module>spring-ai</module>
         <module>onnx</module>
+        <module>model-setup</module>
         <module>starter</module>
         <module>demo</module>
     </modules>
