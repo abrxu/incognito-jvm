@@ -19,6 +19,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.env.Environment;
 
 @Import({DetectionConfiguration.Metrics.class, DetectionConfiguration.Policy.class})
 class DetectionConfiguration {
@@ -33,16 +34,28 @@ class DetectionConfiguration {
     // Resolve and validate the same policy before a model can be opened by either consumer.
     @EnableConfigurationProperties(Settings.class)
     static final class Policy {
+        private final Environment environment;
         final Settings settings;
         final List<Detector> rules;
 
-        Policy(Settings settings) {
+        Policy(Settings settings, Environment environment) {
             this.settings = settings;
+            this.environment = environment;
+            if (settings.model() != null) {
+                checkPlaceholders("model.provider");
+                checkPlaceholders("model.name");
+            }
             var configured = new ArrayList<Detector>();
             for (int i = 0; i < settings.rules().size(); i++) {
                 configured.add(settings.rules().get(i).compile(i));
             }
             this.rules = List.copyOf(configured);
+        }
+
+        void checkPlaceholders(String key) {
+            // Boot's binder retains unresolved placeholders as literal text. Read the
+            // original property through Spring's strict resolver before opening a model.
+            environment.getProperty("spring.incognito." + key);
         }
     }
 

@@ -90,14 +90,15 @@ public class OnnxAutoConfiguration {
             this(directory, "pii-br");
         }
 
-        Path resolveDirectory(DetectionConfiguration.Settings detection) {
-            if (detection.model() != null) {
+        Path resolveDirectory(DetectionConfiguration.Policy policy) {
+            if (policy.settings.model() != null) {
                 throw new IllegalStateException("spring.incognito.model.provider conflicts with spring.incognito.onnx.enabled=true");
             }
-            if (downloadMode.equals("auto") && detection.profile() == DetectionProfile.PERFORMANCE) {
+            if (downloadMode.equals("auto") && policy.settings.profile() == DetectionProfile.PERFORMANCE) {
                 throw new IllegalStateException("spring.incognito.onnx.download-mode=auto requires "
                         + "spring.incognito.profile=balanced or strict");
             }
+            policy.checkPlaceholders("onnx.directory");
             try {
                 return ModelSetup.resolve(model, directory, downloadMode);
             }
@@ -148,7 +149,7 @@ public class OnnxAutoConfiguration {
             var metrics = monitoring.getIfAvailable(Monitoring::none);
             var limits = new InferenceLimits(settings.maxConcurrentInferences(), settings.maxPendingInferences(),
                     settings.queueTimeout(), settings.intraOpThreads());
-            var detector = new PtBrDetector(settings.resolveDirectory(policy.settings), limits, metrics.observer());
+            var detector = new PtBrDetector(settings.resolveDirectory(policy), limits, metrics.observer());
             metrics.gauges().accept(detector::activeInferences, detector::pendingInferences);
             return detector;
         }
@@ -165,7 +166,7 @@ public class OnnxAutoConfiguration {
             var metrics = monitoring.getIfAvailable(Monitoring::none);
             var limits = new InferenceLimits(settings.maxConcurrentInferences(), settings.maxPendingInferences(),
                     settings.queueTimeout(), settings.intraOpThreads());
-            var detector = new EnglishDetector(settings.resolveDirectory(policy.settings), limits, metrics.observer());
+            var detector = new EnglishDetector(settings.resolveDirectory(policy), limits, metrics.observer());
             metrics.gauges().accept(detector::activeInferences, detector::pendingInferences);
             return detector;
         }

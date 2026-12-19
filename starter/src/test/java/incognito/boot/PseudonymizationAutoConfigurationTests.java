@@ -234,6 +234,23 @@ class PseudonymizationAutoConfigurationTests {
     }
 
     @Test
+    void resolvesModelPlaceholdersBeforeCallingAProvider() {
+        var opens = new AtomicInteger();
+        var named = enabled.withBean(ModelProvider.class, () -> new TestProvider("local", opens))
+                .withPropertyValues("spring.incognito.model.provider=${incognito.test.provider}",
+                        "spring.incognito.model.name=${incognito.test.model}");
+        named.run(context -> assertThat(context.getStartupFailure()).rootCause()
+                .hasMessageContaining("Could not resolve placeholder 'incognito.test.provider'"));
+        var local = named.withPropertyValues("incognito.test.provider=local");
+        local.run(context -> assertThat(context.getStartupFailure()).rootCause()
+                .hasMessageContaining("Could not resolve placeholder 'incognito.test.model'"));
+        assertThat(opens).hasValue(0);
+        local.withPropertyValues("incognito.test.model=employee-v2")
+                .run(context -> assertThat(context).hasNotFailed());
+        assertThat(opens).hasValue(1);
+    }
+
+    @Test
     void rejectsIncompleteUnknownOrConflictingModelSettings() {
         var provider = enabled.withPropertyValues("spring.incognito.model.provider=local");
         var named = provider.withPropertyValues("spring.incognito.model.name=employee-v2");

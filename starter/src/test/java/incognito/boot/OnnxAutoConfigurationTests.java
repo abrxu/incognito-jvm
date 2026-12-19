@@ -147,6 +147,21 @@ class OnnxAutoConfigurationTests {
     }
 
     @Test
+    void resolvesDirectoryPlaceholdersBeforeProvisioning(@TempDir Path root) throws Exception {
+        // Even a regression must not attempt a real download.
+        var literal = Files.createFile(root.resolve("${incognito.test.unset}"));
+        var enabled = runner.withPropertyValues("spring.incognito.onnx.enabled=true");
+        enabled.withPropertyValues("spring.incognito.onnx.download-mode=auto",
+                        "spring.incognito.onnx.directory=" + literal)
+                .run(context -> assertThat(context.getStartupFailure()).rootCause()
+                        .hasMessageContaining("Could not resolve placeholder 'incognito.test.unset'"));
+        var cache = root.resolve("models");
+        enabled.withPropertyValues("spring.incognito.onnx.directory=${incognito.test.unset:" + cache + "}")
+                .run(context -> assertThat(context.getStartupFailure())
+                        .hasRootCauseMessage("Model missing in offline mode: pii-br at " + cache));
+    }
+
+    @Test
     void rejectsAutoDownloadConflictsBeforeOpeningFiles(@TempDir Path directory) throws Exception {
         Files.writeString(directory.resolve("unrelated"), "keep");
         var auto = runner.withPropertyValues("spring.incognito.onnx.enabled=true",
