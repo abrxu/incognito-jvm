@@ -69,7 +69,7 @@ class DetectionConfiguration {
 
         @Bean
         Monitoring incognitoDetectionMonitoring(Settings settings, ObjectProvider<MeterRegistry> registries) {
-            var registry = registries.getIfUnique();
+            var registry = MeterRegistries.select(registries);
             if (registry == null) {
                 return detector -> detector;
             }

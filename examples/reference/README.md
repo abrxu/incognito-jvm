@@ -22,6 +22,7 @@ If you have no model files, review [the terms](../../THIRD-PARTY.md) and follow 
 ```sh
 java -Xms256m -Xmx256m -XX:+AlwaysPreTouch \
   -jar examples/reference/target/incognito-reference-0.1.0-SNAPSHOT.jar \
+  --spring.incognito.metrics.enabled=true \
   --spring.incognito.onnx.directory="$PWD/../models/pii-br"
 ```
 
@@ -32,6 +33,7 @@ Stop the previous process with Ctrl+C. If needed, provision the English model on
 ```sh
 java -Xms256m -Xmx256m -XX:+AlwaysPreTouch \
   -jar examples/reference/target/incognito-reference-0.1.0-SNAPSHOT.jar \
+  --spring.incognito.metrics.enabled=true \
   --spring.incognito.onnx.model=pii-distilbert-en \
   --spring.incognito.onnx.directory="$PWD/../models/pii-en"
 ```

@@ -120,6 +120,28 @@ class PseudonymizationAutoConfigurationTests {
         }
     }
 
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1, 2})
+    void usesOnlyAnUnambiguousPrimaryWhenThereAreTwoRegistries(int primaries) {
+        enabled.withPropertyValues("spring.incognito.profile=performance", "spring.incognito.metrics.enabled=true")
+                .withBean("first", MeterRegistry.class, SimpleMeterRegistry::new, bean -> bean.setPrimary(primaries >= 1))
+                .withBean("second", MeterRegistry.class, SimpleMeterRegistry::new, bean -> bean.setPrimary(primaries == 2))
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    try (var scope = new Scope()) {
+                        assertThat(context.getBean(Pseudonymizer.class).protect(scope, "demo@example.org").tokens()).hasSize(1);
+                    }
+                    assertThat(context.getBean("second", MeterRegistry.class).getMeters()).isEmpty();
+                    var first = context.getBean("first", MeterRegistry.class);
+                    if (primaries == 1) {
+                        assertThat(first.get("incognito.detection.spans").counter().count()).isEqualTo(1);
+                    }
+                    else {
+                        assertThat(first.getMeters()).isEmpty();
+                    }
+                });
+    }
+
     @Test
     void childCanDisableDetectionMetricsWhileTheParentMeasuresItsOwnProfile() {
         new ApplicationContextRunner().withUserConfiguration(DetectionConfiguration.class)
