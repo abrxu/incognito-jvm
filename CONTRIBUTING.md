@@ -67,4 +67,4 @@ Check each module's `target/surefire-reports` for executed and skipped tests. In
 
 ## Open a pull request
 
-Link the issue and regression test. Describe the application behavior before and after, list commands and skips, and update the guide and consumer example for any public API or default change. Report aggregate metrics and explain trade-offs such as increased masking of public codes.
+Link any related issue and list the checks you ran or skipped. For behavior changes, describe the difference and link the regression test. Update the affected guide and any relevant consumer example when an API or default changes. Report aggregate metrics and explain trade-offs such as increased masking of public codes.
