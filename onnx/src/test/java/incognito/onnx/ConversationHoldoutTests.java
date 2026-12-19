@@ -69,6 +69,7 @@ class ConversationHoldoutTests {
         assertThat(results.accepted.full).isEqualTo(2);
         assertThat(results.accepted.partial).isOne();
         assertThat(results.accepted.falseAlarms).isOne();
+        assertThat(results.flaggedControls()).isEqualTo("1/2");
         assertThat(results.accepted.leakedExamples).isEqualTo(2);
         assertThat(results.fullyExposed).isOne();
         assertThat(results.fullWithExcess).isOne();
@@ -167,24 +168,30 @@ class ConversationHoldoutTests {
             }
         }
 
+        String flaggedControls() {
+            return accepted.falseAlarms + "/" + (accepted.controls + refusedNegative);
+        }
+
         void report(DetectionProfile profile, boolean retain) {
             int gold = accepted.expected + blockedSpans;
             assertThat(gold).isEqualTo(68);
             assertThat(refusedPositive + accepted.leakedExamples + fullWithExcess + fullWithoutExcess).isEqualTo(36);
-            assertThat(refusedNegative + accepted.falseAlarms).isEqualTo(12);
-            boolean strict = profile == DetectionProfile.STRICT;
+            assertThat(refusedNegative + accepted.controls).isEqualTo(12);
+            assertThat(accepted.falseAlarms).isEqualTo(accepted.controls);
             assertThat(refusedPositive).isZero();
             assertThat(accepted.full).as("%s full coverage, retained=%s", profile, retain)
                     .isEqualTo(gold);
-            assertThat(accepted.falseAlarms).as("%s false alarms, retained=%s", profile, retain)
-                    .isLessThanOrEqualTo(strict ? 5 : 1);
+            var limits = profile == DetectionProfile.STRICT
+                    ? new ScoreLimits(64, 9, 5, 75)
+                    : new ScoreLimits(67, 2, 1, retain ? 11 : 6);
+            limits.verify(profile + " retained=" + retain, accepted);
             System.out.printf(Locale.ROOT,
                     "%s retained=%s acceptedOnly={%s} endToEndFN=%d endToEndF1=%.1f blockedSpans=%d "
-                            + "refusedPositive=%d refusedNegative=%d fullyExposed=%d fullWithExcess=%d "
-                            + "fullWithoutExcess=%d falsePositiveTurns=%d%n",
+                            + "refusedPositive=%d refusedNegative=%d endToEndFalseAlarms=%s fullyExposed=%d "
+                            + "fullWithExcess=%d fullWithoutExcess=%d falsePositiveTurns=%d%n",
                     profile, retain, accepted, gold - accepted.exact, 200.0 * accepted.exact / (gold + accepted.predicted),
-                    blockedSpans, refusedPositive, refusedNegative, fullyExposed, fullWithExcess, fullWithoutExcess,
-                    falsePositiveTurns);
+                    blockedSpans, refusedPositive, refusedNegative, flaggedControls(), fullyExposed, fullWithExcess,
+                    fullWithoutExcess, falsePositiveTurns);
         }
     }
 }

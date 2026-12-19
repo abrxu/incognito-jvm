@@ -102,13 +102,13 @@ class ChallengeTests {
     @EnabledIfSystemProperty(named = "incognito.ptbr.directory", matches = ".+")
     void brazilianPortuguese() throws IOException {
         try (var model = new PtBrDetector(Path.of(System.getProperty("incognito.ptbr.directory")))) {
-            evaluate("pt/probe", model, new Limits(36, 0, 0), new Limits(36, 3, 25));
-            challenge(SEMANTICS, "portuguese", model, new Limits(23, 0, 0), new Limits(23, 0, 0));
-            challenge(EVASIONS, "portuguese", model, new Limits(29, 2, 26), new Limits(28, 4, 66));
+            evaluate("pt/probe", model, new ScoreLimits(36, 5, 0, 0), new ScoreLimits(36, 8, 3, 25));
+            challenge(SEMANTICS, "portuguese", model, new ScoreLimits(23, 0, 0, 0), new ScoreLimits(23, 0, 0, 0));
+            challenge(EVASIONS, "portuguese", model, new ScoreLimits(29, 9, 2, 26), new ScoreLimits(28, 13, 4, 66));
             if (Boolean.getBoolean("incognito.holdout")) {
-                evaluate("pt/reserve", model, new Limits(35, 0, 6), new Limits(35, 2, 57));
-                challenge(ACCEPTANCE, "portuguese", model, new Limits(35, 0, 0), new Limits(33, 5, 65));
-                challenge(AUDIT, "portuguese", model, new Limits(24, 0, 0), new Limits(23, 1, 14));
+                evaluate("pt/reserve", model, new ScoreLimits(35, 10, 0, 6), new ScoreLimits(35, 15, 2, 57));
+                challenge(ACCEPTANCE, "portuguese", model, new ScoreLimits(35, 1, 0, 0), new ScoreLimits(33, 9, 5, 65));
+                challenge(AUDIT, "portuguese", model, new ScoreLimits(24, 3, 0, 0), new ScoreLimits(23, 5, 1, 14));
             }
         }
     }
@@ -117,19 +117,19 @@ class ChallengeTests {
     @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
     void english() throws IOException {
         try (var model = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
-            evaluate("en/probe", model, new Limits(69, 0, 0), new Limits(67, 0, 17));
-            challenge(SEMANTICS, "english", model, new Limits(23, 0, 0), new Limits(23, 0, 30));
-            challenge(EVASIONS, "english", model, new Limits(25, 0, 4), new Limits(24, 2, 31));
+            evaluate("en/probe", model, new ScoreLimits(69, 5, 0, 0), new ScoreLimits(67, 7, 0, 17));
+            challenge(SEMANTICS, "english", model, new ScoreLimits(23, 0, 0, 0), new ScoreLimits(23, 2, 0, 30));
+            challenge(EVASIONS, "english", model, new ScoreLimits(25, 5, 0, 4), new ScoreLimits(24, 8, 2, 31));
             if (Boolean.getBoolean("incognito.holdout")) {
-                evaluate("en/reserve", model, new Limits(61, 0, 0), new Limits(55, 0, 48));
-                challenge(ACCEPTANCE, "english", model, new Limits(35, 2, 14), new Limits(35, 4, 49));
-                challenge(AUDIT, "english", model, new Limits(26, 0, 0), new Limits(26, 1, 10));
+                evaluate("en/reserve", model, new ScoreLimits(61, 10, 0, 0), new ScoreLimits(55, 16, 0, 48));
+                challenge(ACCEPTANCE, "english", model, new ScoreLimits(35, 3, 2, 14), new ScoreLimits(35, 6, 4, 49));
+                challenge(AUDIT, "english", model, new ScoreLimits(26, 1, 0, 0), new ScoreLimits(26, 2, 1, 10));
             }
         }
     }
 
     private static void challenge(Path folder, String language, Detector model,
-            Limits balanced, Limits strict) throws IOException {
+            ScoreLimits balanced, ScoreLimits strict) throws IOException {
         var rows = Corpus.load(folder, List.of(language));
         for (var profile : List.of(DetectionProfile.BALANCED, DetectionProfile.STRICT)) {
             var results = new Results();
@@ -184,7 +184,8 @@ class ChallengeTests {
         }
     }
 
-    private static void evaluate(String path, Detector model, Limits balanced, Limits strict) throws IOException {
+    private static void evaluate(String path, Detector model, ScoreLimits balanced, ScoreLimits strict)
+            throws IOException {
         for (var profile : List.of(DetectionProfile.BALANCED, DetectionProfile.STRICT)) {
             var results = replay(path, profile.detector(model));
             results.report(path, profile, profile == DetectionProfile.STRICT ? strict : balanced);
@@ -218,8 +219,6 @@ class ChallengeTests {
         return ConversationEvaluationTests.reconstruct(conversation, row, output);
     }
 
-    private record Limits(int minimumExact, int maximumFalseAlarms, int maximumExcess) {}
-
     private static final class Results {
         final Corpus.Scores scores = new Corpus.Scores();
         final Map<String, Corpus.Scores> domains = new TreeMap<>();
@@ -238,15 +237,13 @@ class ChallengeTests {
             }
         }
 
-        void report(String path, DetectionProfile profile, Limits limits) {
+        void report(String path, DetectionProfile profile, ScoreLimits limits) {
             print(path, profile);
             String suite = path + " " + profile;
             assertThat(scores.full).as("%s coverage", suite).isEqualTo(scores.expected);
             assertThat(scores.exposedUnits).as("%s uncovered units", suite).isZero();
             assertThat(emptyPositive).as("%s undetected messages", suite).isZero();
-            assertThat(scores.exact).as("%s exact", suite).isGreaterThanOrEqualTo(limits.minimumExact());
-            assertThat(scores.falseAlarms).as("%s controls", suite).isLessThanOrEqualTo(limits.maximumFalseAlarms());
-            assertThat(scores.excessUnits).as("%s excess", suite).isLessThanOrEqualTo(limits.maximumExcess());
+            limits.verify(suite, scores);
         }
 
         void record(Corpus.Example row, List<Hit> hits) {
