@@ -102,7 +102,7 @@ public class OnnxAutoConfiguration {
 
         @Bean
         Monitoring incognitoOnnxMonitoring(Settings settings, ObjectProvider<MeterRegistry> registries) {
-            var registry = registries.getIfUnique();
+            var registry = MeterRegistries.select(registries);
             if (registry == null) {
                 return Monitoring.none();
             }

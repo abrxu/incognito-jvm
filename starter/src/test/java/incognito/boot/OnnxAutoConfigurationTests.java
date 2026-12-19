@@ -75,9 +75,12 @@ class OnnxAutoConfigurationTests {
     }
 
     @Test
-    void metricsDoNotRequireARegistryOrMicrometerOnTheClasspath() {
+    void unavailableMetricsDoNotMaskMissingModelConfiguration() {
         var enabled = runner.withPropertyValues("spring.incognito.onnx.enabled=true", "spring.incognito.onnx.metrics-enabled=true");
-        for (var configuration : List.of(enabled, enabled.withClassLoader(new FilteredClassLoader("io.micrometer.core")))) {
+        var ambiguous = enabled.withBean("first", MeterRegistry.class, SimpleMeterRegistry::new, bean -> bean.setPrimary(true))
+                .withBean("second", MeterRegistry.class, SimpleMeterRegistry::new, bean -> bean.setPrimary(true));
+        var noMicrometer = enabled.withClassLoader(new FilteredClassLoader("io.micrometer.core"));
+        for (var configuration : List.of(enabled, ambiguous, noMicrometer)) {
             configuration.run(context -> assertThat(context.getStartupFailure())
                     .hasRootCauseMessage("Set spring.incognito.onnx.directory to a local PT-BR model directory"));
         }

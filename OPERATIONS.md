@@ -57,7 +57,48 @@ Keep blocking work off event-loop threads. Bound upstream queues and input size 
 
 ## Read the metrics
 
-Metrics default to off. When enabled, the starter uses a single or primary Micrometer registry in the application context. With no eligible registry or Micrometer classes, detection still works and no meters are installed. The starter adds no registry, endpoint or exporter. It leaves application-defined detectors alone. Any export is controlled by the host application.
+Both metric switches default to off. The starter uses a single or primary Micrometer registry in the application context. With no eligible registry or Micrometer classes, detection still works and no meters are installed. The application owns the registry, endpoints and export policy.
+
+### Compare detection profiles
+
+For a starter-managed `Pseudonymizer` or guarded builder, enable the first switch below. The second switch adds the separate inference measurements when the starter manages ONNX. The last two lines are optional Spring Boot settings for comparing two deployments in Prometheus.
+
+```properties
+spring.incognito.metrics.enabled=true
+spring.incognito.onnx.metrics-enabled=true
+management.metrics.distribution.percentiles-histogram.incognito.detection=true
+management.metrics.tags.variant=standard
+```
+
+The `incognito.detection` timer measures a single pass through the configured profile, including custom rules and any local inference. Its count gives the number of passes. Tags are `profile` (`balanced`, `strict`, `performance`) and `outcome` (`matched`, `empty`, `error`). The `incognito.detection.spans` counter adds the number of final spans after merging and has only the profile tag. Direct calls to the raw `Detector` bypass this instrumentation.
+
+Compare deployments on the same traffic. Use a small fixed set of variant names, such as `standard` and `dual`. Spring Boot applies this common tag to all application meters. Avoid identifiers, user input, tokens, rule contents and exception messages. Check exporter and logging policies separately. Keep the [guarded client's observation boundary](ADVISOR.md) intact.
+
+For the p95 detection time in seconds across successful passes, use this PromQL query with the histogram enabled.
+
+```promql
+histogram_quantile(0.95, sum by (le, profile, variant) (
+  rate(incognito_detection_seconds_bucket{outcome=~"matched|empty"}[5m])
+))
+```
+
+Check the rate of `incognito_detection_seconds_count{outcome="error"}` alongside latency. A single pass can include an ONNX attempt, so adding those counts double-counts work. The timer excludes token substitution, review, model dispatch and stream delivery. An empty result may be correct on clean text. Use [labeled evaluation](onnx/CHALLENGE.md) to measure coverage, exact spans and excess masking.
+
+### Export through OpenTelemetry
+
+For Spring Boot 4.2.1, the [reference application](examples/reference/pom.xml) uses Actuator. Its optional `otlp` Maven profile adds `io.micrometer:micrometer-registry-otlp` and `org.springframework.boot:spring-boot-opentelemetry` to the consumer. Use the Boot BOM for versions. Set the OTLP/HTTP endpoint to a collector you control.
+
+```properties
+management.otlp.metrics.export.enabled=true
+management.otlp.metrics.export.url=http://127.0.0.1:4318/v1/metrics
+management.otlp.metrics.export.step=30s
+```
+
+This exports registry metrics. You do not need to enable prompt logging, tracing or public Actuator endpoints. A registry may include other application meters. Review those before forwarding data.
+
+### Inspect ONNX admission and execution
+
+Enable `spring.incognito.onnx.metrics-enabled=true` for the starter's local models. An application that provides its own model owns its inference instrumentation.
 
 | Meter | Type | Meaning |
 | --- | --- | --- |
@@ -68,7 +109,7 @@ Metrics default to off. When enabled, the starter uses a single or primary Micro
 | `incognito.onnx.active` | Gauge | Current executions |
 | `incognito.onnx.pending` | Gauge | Current callers waiting for capacity inside the gate |
 
-The library adds only `model` (`pii-br` or `pii-distilbert-en`) and, for the first three meters, `outcome`. Outcomes are `success`, `error`, `queue_full`, `timeout`, `interrupted` and `closed`. Only `success` and `error` have execution timers. A successful detection may return zero hits or fail subsequent review. The meters do not record text, tokens, entity types, principal IDs or exception messages.
+The ONNX meters add only `model` (`pii-br` or `pii-distilbert-en`) and, for the first three meters, `outcome`. Outcomes are `success`, `error`, `queue_full`, `timeout`, `interrupted` and `closed`. Only `success` and `error` have execution timers. A successful detection may return zero hits or fail subsequent review. The meters do not record text, tokens, entity types, principal IDs or exception messages.
 
 Use changes in `queue_full` plus `timeout` divided by changes in all attempts over the same window for a per-model rejection fraction. Look at the wait timer alongside execution time and container throttling. Configure histogram buckets in the host registry if needed. Measure end-to-end percentiles separately. Short bursts can be missed by gauge samples, and adding two p95 values does not give an end-to-end p95.
 

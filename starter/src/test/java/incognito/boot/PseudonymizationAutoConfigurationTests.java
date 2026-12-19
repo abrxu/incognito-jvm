@@ -6,6 +6,9 @@ import java.util.regex.Pattern;
 
 import incognito.Detector;
 import incognito.Scope;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Tag;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -49,6 +52,118 @@ class PseudonymizationAutoConfigurationTests {
                                     .isInstanceOf(IllegalArgumentException.class);
                         }
                     }
+                });
+    }
+
+    @Test
+    void metersOnlyFinalSpansWithFixedTagsWhenLocalModelsAreAbsent() {
+        enabled.withClassLoader(new FilteredClassLoader("incognito.onnx"))
+                .withPropertyValues("spring.incognito.metrics.enabled=true", "spring.incognito.profile=performance",
+                        "spring.incognito.rules[0].type=BADGE", "spring.incognito.rules[0].pattern=EMP-[0-9]{4}")
+                .withBean(DetectionRule.class, () -> new DetectionRule(Detector.baseline()))
+                .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
+                .run(context -> {
+                    var service = context.getBean(Pseudonymizer.class);
+                    try (var scope = new Scope()) {
+                        // The extra rule also matches the email. Its duplicate span must count only once.
+                        assertThat(service.protect(scope, "EMP-1234 demo@example.org").tokens()).hasSize(2);
+                        assertThat(service.protect(scope, "Keep this sentence.").tokens()).isEmpty();
+                    }
+                    var meters = context.getBean(MeterRegistry.class);
+                    assertThat(meters.getMeters()).hasSize(4);
+                    var profile = Tag.of("profile", "performance");
+                    for (var outcome : List.of("matched", "empty", "error")) {
+                        var timer = meters.get("incognito.detection").tag("outcome", outcome).timer();
+                        assertThat(timer.getId().getTags()).containsExactlyInAnyOrder(profile, Tag.of("outcome", outcome));
+                        assertThat(timer.count()).isEqualTo(outcome.equals("error") ? 0 : 1);
+                    }
+                    var spans = meters.get("incognito.detection.spans").counter();
+                    assertThat(spans.getId().getTags()).containsExactly(profile);
+                    assertThat(spans.count()).isEqualTo(2);
+                });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"balanced", "strict"})
+    void observesFailuresWithoutReplacingTheDetectorException(String profile) {
+        var failure = new IllegalStateException("demo@example.org");
+        enabled.withPropertyValues("spring.incognito.metrics.enabled=true", "spring.incognito.profile=" + profile)
+                .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
+                .withBean(Detector.class, () -> text -> {
+                    throw failure;
+                })
+                .run(context -> {
+                    var detector = context.getBean(DetectionConfiguration.ProfileDetector.class).detector();
+                    assertThatThrownBy(() -> detector.detect("demo@example.org")).isSameAs(failure);
+                    var meters = context.getBean(MeterRegistry.class);
+                    var timer = meters.get("incognito.detection").tag("outcome", "error").timer();
+                    assertThat(timer.count()).isOne();
+                    assertThat(timer.getId().getTags()).containsExactlyInAnyOrder(
+                            Tag.of("profile", profile), Tag.of("outcome", "error"));
+                    assertThat(meters.get("incognito.detection.spans").counter().count()).isZero();
+                });
+    }
+
+    @Test
+    void detectionMetricsAreIndependentOfOnnxAndRequireAnAvailableRegistry() {
+        var rules = enabled.withPropertyValues("spring.incognito.profile=performance");
+        rules.withBean(MeterRegistry.class, SimpleMeterRegistry::new)
+                .withPropertyValues("spring.incognito.onnx.metrics-enabled=true")
+                .run(context -> assertThat(context.getBean(MeterRegistry.class).getMeters()).isEmpty());
+        var measured = rules.withPropertyValues("spring.incognito.metrics.enabled=true");
+        for (var config : List.of(measured, measured.withClassLoader(new FilteredClassLoader("io.micrometer.core")))) {
+            config.run(context -> {
+                try (var scope = new Scope()) {
+                    assertThat(context.getBean(Pseudonymizer.class).protect(scope, "demo@example.org").tokens()).hasSize(1);
+                }
+            });
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1, 2})
+    void usesOnlyAnUnambiguousPrimaryWhenThereAreTwoRegistries(int primaries) {
+        enabled.withPropertyValues("spring.incognito.profile=performance", "spring.incognito.metrics.enabled=true")
+                .withBean("first", MeterRegistry.class, SimpleMeterRegistry::new, bean -> bean.setPrimary(primaries >= 1))
+                .withBean("second", MeterRegistry.class, SimpleMeterRegistry::new, bean -> bean.setPrimary(primaries == 2))
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    try (var scope = new Scope()) {
+                        assertThat(context.getBean(Pseudonymizer.class).protect(scope, "demo@example.org").tokens()).hasSize(1);
+                    }
+                    assertThat(context.getBean("second", MeterRegistry.class).getMeters()).isEmpty();
+                    var first = context.getBean("first", MeterRegistry.class);
+                    if (primaries == 1) {
+                        assertThat(first.get("incognito.detection.spans").counter().count()).isEqualTo(1);
+                    }
+                    else {
+                        assertThat(first.getMeters()).isEmpty();
+                    }
+                });
+    }
+
+    @Test
+    void childCanDisableDetectionMetricsWhileTheParentMeasuresItsOwnProfile() {
+        new ApplicationContextRunner().withUserConfiguration(DetectionConfiguration.class)
+                .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
+                .withPropertyValues("spring.incognito.profile=performance", "spring.incognito.metrics.enabled=true")
+                .run(parent -> {
+                    var measured = parent.getBean(DetectionConfiguration.ProfileDetector.class);
+                    measured.detector().detect("demo@example.org");
+                    enabled.withParent(parent)
+                            .withPropertyValues("spring.incognito.profile=balanced", "spring.incognito.metrics.enabled=false")
+                            .withBean(Detector.class, () -> Detector.pattern("BADGE", Pattern.compile("EMP-1234")))
+                            .run(child -> {
+                                assertThat(child.getBean(DetectionConfiguration.ProfileDetector.class)).isNotSameAs(measured);
+                                try (var scope = new Scope()) {
+                                    var text = child.getBean(Pseudonymizer.class).protect(scope, "EMP-1234");
+                                    assertThat(text.text()).matches("<BADGE:[0-9a-f]{32}>");
+                                }
+                            });
+                    var meters = parent.getBean(MeterRegistry.class);
+                    assertThat(meters.getMeters()).hasSize(4);
+                    assertThat(meters.get("incognito.detection").tag("outcome", "matched").timer().count()).isOne();
+                    assertThat(meters.get("incognito.detection.spans").counter().count()).isEqualTo(1);
                 });
     }
 

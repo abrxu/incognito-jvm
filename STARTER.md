@@ -12,7 +12,7 @@ The starter targets Java 21, Spring Boot 4.2.1 and Spring AI 2.1.1. Try the [iso
 
 ## Feature switches
 
-Use `true` or `false` (case-insensitive) for `spring.incognito.enabled` and the `enabled` switches for `advisor`, `pseudonymization`, `conversation` and `onnx`. The global switch defaults to `true`. The four features default to `false`. When ONNX is enabled, the same rule applies to `spring.incognito.onnx.metrics-enabled`, which defaults to `false`.
+Use `true` or `false` (case-insensitive) for `spring.incognito.enabled` and the `enabled` switches for `advisor`, `pseudonymization`, `conversation`, `metrics` and `onnx`. The global switch defaults to `true`. Each feature defaults to `false`. When ONNX is enabled, the same rule applies to `spring.incognito.onnx.metrics-enabled`, which defaults to `false`.
 
 An invalid value on a recognized switch stops startup, even with lazy initialization. In a properties file, aliases such as `1`, `on` or `yes` are invalid. Setting `spring.incognito.enabled=false` leaves application beans untouched and skips validation of subordinate switches. Check the property names too. A misspelled key can leave a feature at its default.
 
@@ -103,6 +103,10 @@ DetectionRule inventoryLots() {
 The starter runs the profile detector first, then configured patterns in list order, then `DetectionRule` beans on the same original text. Use Spring's `@Order` on the bean methods to control their sequence. Keep rules local and thread-safe, and avoid logging sensitive text. `Detector.combine` merges overlapping spans and uses `SENSITIVE` when their types differ. A rule failure blocks dispatch before `DispatchReview`.
 
 The `performance` profile uses built-in and contributed rules without invoking a local model. The `balanced` and `strict` profiles still require a local `Detector` from ONNX or the application. Registering a `DetectionRule` leaves ONNX auto-configuration active when enabled. Registering a standalone `Detector` selects a custom local detector instead. Injecting the raw `Detector` bypasses this composition.
+
+## Measure detection
+
+Set `spring.incognito.metrics.enabled=true` with a Micrometer registry to time the configured detection profile and count its final spans. This works with rules alone. The separate `spring.incognito.onnx.metrics-enabled` switch measures local model admission and execution. Both default to off. See [comparing configurations with Prometheus or OTLP](OPERATIONS.md#compare-detection-profiles).
 
 ## Optional local inference
 

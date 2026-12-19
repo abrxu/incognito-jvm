@@ -25,7 +25,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @AutoConfigureMetrics
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "spring.incognito.onnx.enabled=false")
+        properties = {"spring.incognito.onnx.enabled=false", "spring.incognito.metrics.enabled=true",
+                "management.metrics.distribution.percentiles-histogram.incognito.detection=true"})
 class ReferenceHttpTests {
 
     @TestConfiguration(proxyBeanMethods = false)
@@ -90,7 +91,9 @@ class ReferenceHttpTests {
         assertThat(post("/chat", "desk42@example.org").statusCode()).isEqualTo(200);
         var scrape = send(request("/actuator/prometheus").GET());
         assertThat(scrape.statusCode()).isEqualTo(200);
-        assertThat(scrape.body()).contains("reference_model_dispatches_total").doesNotContain("@example.org", "<EMAIL:");
+        assertThat(scrape.body()).contains("reference_model_dispatches_total", "incognito_detection_seconds_count",
+                        "incognito_detection_seconds_bucket", "incognito_detection_spans_total")
+                .doesNotContain("@example.org", "<EMAIL:");
         assertThat(send(request("/actuator/env").GET()).statusCode()).isEqualTo(404);
     }
 

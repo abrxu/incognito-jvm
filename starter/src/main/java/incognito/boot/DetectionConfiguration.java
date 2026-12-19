@@ -3,17 +3,27 @@ package incognito.boot;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
 import incognito.DetectionProfile;
 import incognito.Detector;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Tags;
+import io.micrometer.core.instrument.Timer;
+import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 
+@Import(DetectionConfiguration.Metrics.class)
 @EnableConfigurationProperties(DetectionConfiguration.Settings.class)
 class DetectionConfiguration {
 
@@ -49,9 +59,57 @@ class DetectionConfiguration {
     // Keep the composed policy distinct from the local Detector supplied by the host or ONNX.
     record ProfileDetector(Detector detector) {}
 
+    interface Monitoring {
+        Detector wrap(Detector detector);
+    }
+
+    @ConditionalOnClass(MeterRegistry.class)
+    @ConditionalOnProperty(prefix = "spring.incognito.metrics", name = "enabled", havingValue = "true")
+    static class Metrics {
+
+        @Bean
+        Monitoring incognitoDetectionMonitoring(Settings settings, ObjectProvider<MeterRegistry> registries) {
+            var registry = MeterRegistries.select(registries);
+            if (registry == null) {
+                return detector -> detector;
+            }
+            var tags = Tags.of("profile", settings.profile().name().toLowerCase(Locale.ROOT));
+            var matched = registry.timer("incognito.detection", tags.and("outcome", "matched"));
+            var empty = registry.timer("incognito.detection", tags.and("outcome", "empty"));
+            var error = registry.timer("incognito.detection", tags.and("outcome", "error"));
+            var spans = registry.counter("incognito.detection.spans", tags);
+            return detector -> text -> {
+                long start = System.nanoTime();
+                var outcome = error;
+                int count = 0;
+                try {
+                    var hits = detector.detect(text);
+                    count = hits.size();
+                    outcome = count == 0 ? empty : matched;
+                    return hits;
+                }
+                finally {
+                    record(outcome, start, spans, count);
+                }
+            };
+        }
+
+        private static void record(Timer outcome, long start, Counter spans, int count) {
+            try {
+                outcome.record(System.nanoTime() - start, TimeUnit.NANOSECONDS);
+                if (count > 0) {
+                    spans.increment(count);
+                }
+            }
+            catch (RuntimeException ignored) {
+                // A failing registry must not change the result or mask a detection failure.
+            }
+        }
+    }
+
     @Bean
     ProfileDetector incognitoProfileDetector(Settings settings, ObjectProvider<Detector> detectors,
-            ObjectProvider<DetectionRule> rules) {
+            ObjectProvider<DetectionRule> rules, ListableBeanFactory factory) {
         var profile = settings.profile();
         var local = profile == DetectionProfile.PERFORMANCE ? null : detectors.getIfAvailable(() -> {
             throw new IllegalStateException("spring.incognito.profile=" + profile.name().toLowerCase(Locale.ROOT)
@@ -64,6 +122,8 @@ class DetectionConfiguration {
         }
         rules.orderedStream().map(DetectionRule::detector).forEachOrdered(sources::add);
         var detector = sources.size() == 1 ? sources.getFirst() : Detector.combine(sources.toArray(Detector[]::new));
-        return new ProfileDetector(detector);
+        // A child may share the registry, but must opt in to monitoring its own detector.
+        var localMetrics = factory.getBeansOfType(Monitoring.class, false, false).values();
+        return new ProfileDetector(localMetrics.stream().findFirst().map(m -> m.wrap(detector)).orElse(detector));
     }
 }

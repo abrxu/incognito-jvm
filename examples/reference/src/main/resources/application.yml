@@ -12,6 +12,10 @@ spring:
       queue-timeout: 100ms
       metrics-enabled: true
 management:
+  otlp:
+    metrics:
+      export:
+        enabled: false
   endpoints:
     web:
       exposure:

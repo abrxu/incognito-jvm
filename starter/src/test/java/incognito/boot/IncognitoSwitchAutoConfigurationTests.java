@@ -19,7 +19,8 @@ class IncognitoSwitchAutoConfigurationTests {
             .withClassLoader(new FilteredClassLoader("org.springframework.ai", "incognito.springai", "incognito.onnx"));
 
     @ParameterizedTest
-    @ValueSource(strings = {"enabled", "advisor.enabled", "pseudonymization.enabled", "conversation.enabled", "onnx.enabled"})
+    @ValueSource(strings = {"enabled", "advisor.enabled", "pseudonymization.enabled", "conversation.enabled",
+            "metrics.enabled", "onnx.enabled"})
     void rejectsMalformedSwitchesWithoutOptionalDependencies(String suffix) {
         var key = "spring.incognito." + suffix;
         runner.withPropertyValues(key + "=UNEXPECTED")
@@ -35,7 +36,7 @@ class IncognitoSwitchAutoConfigurationTests {
     }
 
     @Test
-    void acceptsMixedCaseAndIgnoresMetricsUnlessOnnxIsEnabled() {
+    void acceptsMixedCaseAndIgnoresOnnxMetricsUnlessOnnxIsEnabled() {
         var settings = runner.withPropertyValues("spring.incognito.enabled=TrUe",
                 "spring.incognito.advisor.enabled=FALSE", "spring.incognito.pseudonymization.enabled=TRUE",
                 "spring.incognito.profile=performance", "spring.incognito.onnx.metrics-enabled=unexpected");
