@@ -57,7 +57,7 @@ Use the [guarded client](ADVISOR.md) for free text. Local rules and optional ONN
 
 ## Compatibility
 
-The library targets Java 21 so applications on either JDK can use the same JARs. [CI](.github/workflows/verify.yml) runs the JVM tests and packaged examples on both JDKs without model weights. The Spring integration currently targets Boot 3.5 and Spring AI 1.1. The [Boot 4 migration](https://github.com/abrxu/spring-incognito/issues/8) also requires adapting tool execution and reviewing provider options in Spring AI 2.
+The library targets Java 21 so applications on either JDK can use the same JARs. [CI](.github/workflows/verify.yml) runs the JVM tests and packaged examples on both JDKs without model weights. The Spring integration currently targets Boot 3.5 and Spring AI 1.1. The [Boot 4 and Spring AI 2 migration](https://github.com/abrxu/spring-incognito/pull/28) is under separate review.
 
 ## Try it locally
 
@@ -149,6 +149,10 @@ The [runnable service](examples/reference/README.md) uses the default `balanced`
 | Size a deployment and handle overload | [Load tests](PERFORMANCE.md) · [Bilingual soak](examples/reference/MIXED.md) · [Operations](OPERATIONS.md) · [Concurrency](CONCURRENCY.md) |
 
 ## Verify both languages
+
+The [80-message intake evaluation](onnx/evaluation/intake/README.md) distinguishes character coverage from exact types. On the first run, the balanced profile covered all 40 PT-BR spans but assigned the expected type to only 35. The [conversation tests](onnx/TURNS.md#coverage-of-every-explicit-name-mention) also check whether every explicitly attributed name was masked across turns.
+
+For one command that provisions both pinned models and checks for skipped suites, see [model qualification](CONTRIBUTING.md#add-or-review-detection-evidence).
 
 [Select the model during the build](ONNX.md#provision-once) with `-Pincognito.model=pii-br` in Gradle or `-Dincognito.model=pii-distilbert-en` in Maven. Both examples support both languages. The optional Java tool verifies the files before installation. Application startup works offline. No Python or model service is required. Review [the terms](THIRD-PARTY.md) and provision both directories before running the full evaluation.
 

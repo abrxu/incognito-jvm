@@ -100,6 +100,25 @@ try (var scope = new Scope()) {
 
 Only restore into an authorized local destination. The example authorizes every token from this one synthetic message for a local round trip. In a real application, derive the allowed subset from a trusted policy. Never take it from a model response.
 
+### Pick a detector for the input
+
+`Detector.baseline()` covers a narrow set of email and CPF patterns. Use
+`DetectionProfile.PERFORMANCE.detector(null)` in plain Java or
+`spring.incognito.profile=performance` in Boot for the wider rules. Reuse
+the detector across requests and keep the scope local.
+
+| Synthetic input | Behavior covered by tests |
+| --- | --- |
+| `CNPJ: 2NP47R0Y00B170` | Match the whole labeled registration, including letters. An unlabeled compact code can be a public reference. |
+| `Fature para 2N.P47.R0Y/00B1-70.` | Standard formatting gives evidence for a CNPJ even without the label. The last two characters must be digits. Checksum validity is not required. |
+| `i.o'connell+help@example.org` | Include the internal apostrophe and tag in the email span. |
+| `Nome do cliente: Iara Mota` | Match a name after an explicit personal field. Free-form names can still be missed. |
+
+See the [registration](core/src/test/java/incognito/AlphanumericCnpjTests.java),
+[email](core/src/test/java/incognito/ObfuscationDetectorTests.java) and
+[name](core/src/test/java/incognito/NameDisclosureTests.java) regressions.
+A successful match does not validate the person's identity or the document.
+
 ## What the prototype guarantees
 
 A Scope owns an in-memory lookup table. Create one per request. For multi-turn chat, use [Conversation](CONVERSATIONS.md) with an authorized principal, a short expiry and explicit history policy. Close it when done. Never share a scope between principals. Closing drops internal references but cannot wipe immutable strings or invalidate snapshots held by callers.
