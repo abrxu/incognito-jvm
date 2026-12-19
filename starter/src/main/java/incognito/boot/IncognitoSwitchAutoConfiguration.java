@@ -1,0 +1,36 @@
+package incognito.boot;
+
+import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.core.env.Environment;
+
+@AutoConfiguration
+class IncognitoSwitchAutoConfiguration {
+
+    // A typo skips a matching @ConditionalOnProperty and can leave the ordinary
+    // Spring AI builder active. Check the same literals before creating clients.
+    @Bean
+    static BeanFactoryPostProcessor validateIncognitoSwitches(Environment environment) {
+        return factory -> {
+            if (!enabled(environment, "enabled", true)) {
+                return;
+            }
+            enabled(environment, "advisor.enabled", false);
+            enabled(environment, "pseudonymization.enabled", false);
+            enabled(environment, "conversation.enabled", false);
+            if (enabled(environment, "onnx.enabled", false)) {
+                enabled(environment, "onnx.metrics-enabled", false);
+            }
+        };
+    }
+
+    private static boolean enabled(Environment environment, String suffix, boolean defaultValue) {
+        var key = "spring.incognito." + suffix;
+        var value = environment.getProperty(key, Boolean.toString(defaultValue));
+        if (!"true".equalsIgnoreCase(value) && !"false".equalsIgnoreCase(value)) {
+            throw new IllegalStateException(key + " must be true or false");
+        }
+        return Boolean.parseBoolean(value);
+    }
+}
