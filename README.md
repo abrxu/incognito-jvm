@@ -2,11 +2,11 @@
 
 Spring Incognito is a Java library that **replaces sensitive details about people and companies with typed tokens before a prompt reaches an external AI provider**. Keep names, email addresses, tax IDs and contract numbers in your application while the model works with the rest of the request.
 
-Use the Java core on its own, call Spring AI with explicitly labeled fields, or guard a Spring Boot `ChatClient`. Detection runs in the same JVM. Optional local models support Brazilian Portuguese and English without a separate inference service.
+Use the Java core on its own, inject a pseudonymizer in Quarkus, call Spring AI with explicitly labeled fields, or guard a Spring Boot `ChatClient`. Detection runs in the same JVM. Optional local models support Brazilian Portuguese and English without a separate inference service.
 
 **Pre-release · Local snapshots only** · Java 21 bytecode · Tested on JDK 21 and 25 · Spring Boot 4.2.1 · Spring AI 2.1.1 · [Apache-2.0](LICENSE)
 
-[Início rápido em português](INICIO.md) · [Kotlin](examples/kotlin/README.md) · [Gradle](examples/gradle/README.md) · [Maven](STARTER.md) · [Quarkus JVM](examples/quarkus/README.md) · [Migrate a client](examples/boot/README.md) · [Run the service](examples/reference/README.md) · [Explore conversations](CONVERSATIONS.md) · [Read the measurements](PERFORMANCE.md)
+[Início rápido em português](INICIO.md) · [Kotlin](examples/kotlin/README.md) · [Gradle](examples/gradle/README.md) · [Maven](STARTER.md) · [Quarkus JVM](QUARKUS.md) · [Migrate a client](examples/boot/README.md) · [Run the service](examples/reference/README.md) · [Explore conversations](CONVERSATIONS.md) · [Read the measurements](PERFORMANCE.md)
 
 ## What does the provider see?
 
@@ -142,6 +142,7 @@ The [runnable service](examples/reference/README.md) uses the default `balanced`
 | Goal | Start here |
 | --- | --- |
 | Protect known fields without inference | [Java core and annotated records](USAGE.md) |
+| Inject a local pseudonymizer with CDI | [Quarkus extension](QUARKUS.md) · [Quarkus with just the Java core](examples/quarkus/README.md) |
 | Configure a detector or bring your own | [Spring Boot starter](STARTER.md) · [ONNX models](ONNX.md) |
 | Review prompts and handle streaming | [Advisor](ADVISOR.md) · [Streaming](STREAMING.md) |
 | Allow one pre-authorized lookup | [Tool calling](TOOLS.md) |

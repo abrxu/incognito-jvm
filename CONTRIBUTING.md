@@ -28,6 +28,7 @@ The second command also tests the starter's dependencies in this checkout. Add a
 
 | Change | Test to extend | What to check |
 | --- | --- | --- |
+| Quarkus JVM extension | [Startup tests](quarkus/deployment/src/test/java/incognito/quarkus/deployment) and [ticket consumer](examples/quarkus-extension/src/test/java/example/TicketServiceTest.java) | Run `sh examples/verify-quarkus.sh`. With local models, append the [model directory](QUARKUS.md#verify-the-extension) to exercise both languages and Micrometer. |
 | Rule or detector | [DetectionProfileTests](core/src/test/java/incognito/DetectionProfileTests.java) | Assert exact type and offsets, surrounding punctuation, a control and overlaps with existing rules. |
 | Restoration or conversation | [CoreTest](core/src/test/java/incognito/CoreTest.java), [ConversationIsolationTests](core/src/test/java/incognito/ConversationIsolationTests.java) | Restore only authorized values, reject foreign tokens and discard failed turns. |
 | Annotated fields or guarded calls | [ProtectedChatTests](spring-ai/src/test/java/incognito/springai/ProtectedChatTests.java), [AdvisorPayloadTests](spring-ai/src/test/java/incognito/springai/AdvisorPayloadTests.java) | Inspect what reaches the local model or HTTP stub, including streams. Expect zero calls on pre-dispatch rejection. |

@@ -30,6 +30,11 @@
         </dependency>
         <dependency>
             <groupId>dev.incognito</groupId>
+            <artifactId>incognito-micrometer</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>dev.incognito</groupId>
             <artifactId>incognito-spring-ai</artifactId>
             <version>${project.version}</version>
         </dependency>

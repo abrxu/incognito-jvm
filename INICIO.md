@@ -2,6 +2,8 @@
 
 Transforme `Envie para demo@example.org.` em `Envie para <EMAIL:…>.` na própria JVM, sem modelo de IA nem credenciais. Aqui, o identificador do token está abreviado.
 
+Se a aplicação usa Quarkus, siga o [guia da extensão CDI](QUARKUS.md). O comando `sh examples/verify-quarkus.sh` testa a extensão em uma aplicação independente.
+
 ## Teste o exemplo pronto
 
 Na raiz do repositório, use JDK 21 ou 25 e um terminal Unix com `curl`, `unzip` e `sha256sum` ou `shasum`. O primeiro download pode levar mais tempo.

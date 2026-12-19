@@ -3,16 +3,11 @@ package incognito.boot;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.TimeUnit;
-import java.util.regex.Pattern;
-import java.util.regex.PatternSyntaxException;
 
 import incognito.DetectionProfile;
 import incognito.Detector;
-import io.micrometer.core.instrument.Counter;
+import incognito.micrometer.DetectionMetrics;
 import io.micrometer.core.instrument.MeterRegistry;
-import io.micrometer.core.instrument.Tags;
-import io.micrometer.core.instrument.Timer;
 import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -36,23 +31,7 @@ class DetectionConfiguration {
 
     record Rule(String type, String pattern) {
         Detector compile(int index) {
-            String key = "spring.incognito.rules[" + index + "]";
-            if (type == null || !type.matches("[A-Z][A-Z0-9_]{0,47}")) {
-                throw new IllegalArgumentException(key + ".type must match [A-Z][A-Z0-9_]{0,47}");
-            }
-            if (pattern == null || pattern.isBlank()) {
-                throw new IllegalArgumentException(key + ".pattern must be nonblank");
-            }
-            try {
-                var compiled = Pattern.compile(pattern);
-                if (compiled.matcher("").find()) {
-                    throw new IllegalArgumentException(key + ".pattern must not match empty input");
-                }
-                return Detector.pattern(type, compiled);
-            }
-            catch (PatternSyntaxException failure) {
-                throw new IllegalArgumentException(key + ".pattern must be a valid Java regular expression");
-            }
+            return Detector.configuredPattern(type, pattern, "spring.incognito.rules[" + index + "]");
         }
     }
 
@@ -73,37 +52,7 @@ class DetectionConfiguration {
             if (registry == null) {
                 return detector -> detector;
             }
-            var tags = Tags.of("profile", settings.profile().name().toLowerCase(Locale.ROOT));
-            var matched = registry.timer("incognito.detection", tags.and("outcome", "matched"));
-            var empty = registry.timer("incognito.detection", tags.and("outcome", "empty"));
-            var error = registry.timer("incognito.detection", tags.and("outcome", "error"));
-            var spans = registry.counter("incognito.detection.spans", tags);
-            return detector -> text -> {
-                long start = System.nanoTime();
-                var outcome = error;
-                int count = 0;
-                try {
-                    var hits = detector.detect(text);
-                    count = hits.size();
-                    outcome = count == 0 ? empty : matched;
-                    return hits;
-                }
-                finally {
-                    record(outcome, start, spans, count);
-                }
-            };
-        }
-
-        private static void record(Timer outcome, long start, Counter spans, int count) {
-            try {
-                outcome.record(System.nanoTime() - start, TimeUnit.NANOSECONDS);
-                if (count > 0) {
-                    spans.increment(count);
-                }
-            }
-            catch (RuntimeException ignored) {
-                // A failing registry must not change the result or mask a detection failure.
-            }
+            return detector -> DetectionMetrics.instrument(detector, settings.profile(), registry);
         }
     }
 

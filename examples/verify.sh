@@ -31,6 +31,7 @@ stage() {
 
 stage parent .
 stage core core
+stage micrometer micrometer
 if [ "${1:-}" != local ]; then
     stage spring-ai spring-ai
 fi
