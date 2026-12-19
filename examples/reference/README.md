@@ -13,7 +13,7 @@ Run these commands from the repository root with JDK 21. The first build needs M
 sh examples/verify.sh reference
 ```
 
-The [build script](../verify.sh) stages library snapshots in `examples/target/repository`. The service has its [own POM](pom.xml) outside the main build. Its three [HTTP tests](src/test/java/example/reference/ReferenceHttpTests.java) use a synthetic detector for deterministic failures. Three more [workload checks](src/test/java/example/reference/MixedLoadTests.java) exercise the bilingual fixtures without ONNX. Once dependencies are cached, use `./mvnw -o -pl starter -am package` and `sh examples/verify.sh reference -o`.
+The [build script](../verify.sh) stages library snapshots in `examples/target/repository`. The service has its [own POM](pom.xml) outside the main build. Its three [HTTP tests](src/test/java/example/reference/ReferenceHttpTests.java) use a synthetic detector for deterministic failures. Three more [workload checks](src/test/java/example/reference/MixedLoadTests.java) exercise the bilingual fixtures without ONNX. A fourth workload check requires both models and runs through [model verification](../../CONTRIBUTING.md#add-or-review-detection-evidence). The default commands skip it. Once dependencies are cached, use `./mvnw -o -pl starter -am package` and `sh examples/verify.sh reference -o`.
 
 ### Brazilian Portuguese
 
