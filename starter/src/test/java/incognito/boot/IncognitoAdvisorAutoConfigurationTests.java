@@ -15,6 +15,8 @@ import incognito.springai.DispatchRejectedException;
 import incognito.springai.DispatchReview;
 import incognito.springai.IncognitoAdvisor;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.ChatClientCustomizer;
 import org.springframework.ai.chat.messages.AssistantMessage;
@@ -27,6 +29,8 @@ import org.springframework.ai.chat.observation.DefaultChatModelObservationConven
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.context.annotation.Bean;
+import org.springframework.core.annotation.Order;
 import reactor.core.publisher.Flux;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -67,6 +71,91 @@ class IncognitoAdvisorAutoConfigurationTests {
                     .withBean(DispatchReview.class, () -> text -> false)
                     .run(context -> assertThat(context.getStartupFailure()).hasStackTraceContaining("incognito.Detector"));
         }
+    }
+
+    @Test
+    void rejectsRuleWithoutADetector() {
+        assertThatThrownBy(() -> new DetectionRule(null)).isInstanceOf(NullPointerException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"balanced", "strict"})
+    void additionalRulesCannotReplaceTheRequiredLocalDetector(String profile) {
+        enabled.withPropertyValues("spring.incognito.profile=" + profile)
+                .withBean(DetectionRule.class, () -> new DetectionRule(Detector.baseline()))
+                .withBean(DispatchReview.class, () -> text -> false)
+                .run(context -> assertThat(context.getStartupFailure()).hasStackTraceContaining("incognito.Detector"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"balanced", "strict"})
+    void addsMultipleRulesToTheConfiguredProfileAndLocalDetector(String profile) {
+        var local = Detector.pattern("CUSTOM", Pattern.compile("ABC123"));
+        var expected = "<EMAIL:[0-9a-f]{32}> <CUSTOM:[0-9a-f]{32}> <BADGE:[0-9a-f]{32}> <LOT:[0-9a-f]{32}> "
+                + (profile.equals("strict") ? "<DATE:[0-9a-f]{32}>" : "2024-06-17");
+        enabled.withPropertyValues("spring.incognito.profile=" + profile)
+                .withBean(Detector.class, () -> local)
+                .withBean("badges", DetectionRule.class, () ->
+                        new DetectionRule(Detector.pattern("BADGE", Pattern.compile("EMP-[0-9]{4}"))))
+                .withBean("lots", DetectionRule.class, () ->
+                        new DetectionRule(Detector.pattern("LOT", Pattern.compile("LOT-[A-Z]{3}"))))
+                .withBean(DispatchReview.class, () -> text -> text.matches(expected))
+                .run(context -> {
+                    assertThat(context.getBean(Detector.class)).isSameAs(local);
+                    var client = context.getBean(ChatClient.Builder.class).build();
+                    client.prompt().user("demo@example.org ABC123 EMP-1234 LOT-XYZ 2024-06-17").call().content();
+                    assertThat(outbound).singleElement().asString().matches(expected);
+                });
+    }
+
+    @Test
+    void performanceMergesOverlapsWithProfileRulesWithoutUsingLocalInference() {
+        enabled.withPropertyValues("spring.incognito.profile=performance")
+                .withBean(Detector.class, () -> text -> {
+                    throw new AssertionError("Unexpected local inference");
+                })
+                .withBean(DetectionRule.class, () ->
+                        new DetectionRule(Detector.pattern("ALIAS", Pattern.compile("team/demo"))))
+                .withBean(DispatchReview.class, () -> text -> text.matches("<SENSITIVE:[0-9a-f]{32}>"))
+                .run(context -> {
+                    var client = context.getBean(ChatClient.Builder.class).build();
+                    client.prompt().user("team/demo@example.org").call().content();
+                    assertThat(outbound).singleElement().asString().matches("<SENSITIVE:[0-9a-f]{32}>");
+                });
+    }
+
+    static class FailingRules {
+        @Bean
+        @Order(20)
+        DetectionRule laterRule() {
+            return new DetectionRule(text -> {
+                throw new AssertionError("Unexpected detection after failure");
+            });
+        }
+
+        @Bean
+        @Order(10)
+        DetectionRule failingRule() {
+            return new DetectionRule(text -> {
+                throw new IllegalStateException("Rule failed");
+            });
+        }
+    }
+
+    @Test
+    void runsRulesInSpringOrderAndStopsBeforeReviewAndDispatchOnFailure() {
+        enabled.withPropertyValues("spring.incognito.profile=performance")
+                .withUserConfiguration(FailingRules.class)
+                .withBean(DispatchReview.class, () -> text -> {
+                    throw new AssertionError("Unexpected review");
+                })
+                .run(context -> {
+                    var client = context.getBean(ChatClient.Builder.class).build();
+                    assertThatThrownBy(() -> client.prompt().user("demo@example.org").call().content())
+                            .isInstanceOfSatisfying(DispatchRejectedException.class,
+                                    failure -> assertThat(failure.reason()).isEqualTo(DispatchRejectedException.Reason.DETECTION_FAILED));
+                    assertThat(outbound).isEmpty();
+                });
     }
 
     @Test
