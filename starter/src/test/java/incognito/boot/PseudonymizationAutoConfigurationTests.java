@@ -2,9 +2,11 @@ package incognito.boot;
 
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 
 import incognito.Detector;
+import incognito.ModelProvider;
 import incognito.Scope;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Tag;
@@ -195,6 +197,66 @@ class PseudonymizationAutoConfigurationTests {
                         assertThat(candidate.tokens()).isEmpty();
                     }
                 });
+    }
+
+    record TestProvider(String name, AtomicInteger opens) implements ModelProvider {
+        @Override
+        public Detector detector(String model) {
+            assertThat(model).isEqualTo("employee-v2");
+            opens.incrementAndGet();
+            return Detector.pattern("EMPLOYEE", Pattern.compile("EMP-1234"));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"balanced", "strict"})
+    void selectsTheNamedProviderOnceWithoutOnnxAndComposesRules(String profile) {
+        var selected = new AtomicInteger();
+        var other = new AtomicInteger();
+        enabled.withClassLoader(new FilteredClassLoader("incognito.onnx", "incognito.setup"))
+                .withPropertyValues("spring.incognito.profile=" + profile,
+                        "spring.incognito.model.provider=local", "spring.incognito.model.name=employee-v2",
+                        "spring.incognito.rules[0].type=LOT", "spring.incognito.rules[0].pattern=LOT-XYZ")
+                .withBean("first", ModelProvider.class, () -> new TestProvider("other", other))
+                .withBean("second", ModelProvider.class, () -> new TestProvider("local", selected))
+                .run(context -> {
+                    assertThat(context).hasNotFailed().doesNotHaveBean(Detector.class);
+                    assertThat(selected).hasValue(1);
+                    try (var scope = new Scope()) {
+                        var service = context.getBean(Pseudonymizer.class);
+                        assertThat(service.protect(scope, "EMP-1234 LOT-XYZ").text())
+                                .matches("<EMPLOYEE:[0-9a-f]{32}> <LOT:[0-9a-f]{32}>");
+                        assertThat(service.protect(scope, "EMP-1234").tokens()).hasSize(1);
+                    }
+                    assertThat(selected).hasValue(1);
+                    assertThat(other).hasValue(0);
+                });
+    }
+
+    @Test
+    void rejectsIncompleteUnknownOrConflictingModelSettings() {
+        var provider = enabled.withPropertyValues("spring.incognito.model.provider=local");
+        var named = provider.withPropertyValues("spring.incognito.model.name=employee-v2");
+        for (var incomplete : List.of(provider, enabled.withPropertyValues("spring.incognito.model.name=employee-v2"))) {
+            incomplete.run(context -> assertThat(context.getStartupFailure()).rootCause()
+                    .hasMessageContaining("model.provider").hasMessageContaining("model.name"));
+        }
+        named.run(context -> assertThat(context.getStartupFailure()).rootCause()
+                .hasMessageContaining("No ModelProvider"));
+        var opens = new AtomicInteger();
+        var configured = named.withBean(ModelProvider.class, () -> new TestProvider("local", opens));
+        configured.withPropertyValues("spring.incognito.rules[0].type=LOT", "spring.incognito.rules[0].pattern=*")
+                .run(context -> assertThat(context.getStartupFailure()).rootCause()
+                        .hasMessageContaining("spring.incognito.rules[0].pattern"));
+        configured.withBean(Detector.class, () -> {
+                    throw new AssertionError("A conflicting lazy detector should never be initialized");
+                }, definition -> definition.setLazyInit(true))
+                .run(context -> assertThat(context.getStartupFailure()).rootCause()
+                        .hasMessageContaining("conflicts with an incognito.Detector"));
+        configured.withPropertyValues("spring.incognito.profile=performance")
+                .run(context -> assertThat(context.getStartupFailure()).rootCause()
+                        .hasMessageContaining("spring.incognito.profile=balanced or strict"));
+        assertThat(opens).hasValue(0);
     }
 
     @Test

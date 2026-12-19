@@ -9,7 +9,7 @@
     {
       "name": "spring.incognito.pseudonymization.enabled",
       "type": "java.lang.Boolean",
-      "description": "Create a local Pseudonymizer if the application has not supplied one. Requires a Detector for balanced and strict.",
+      "description": "Create a local Pseudonymizer if the application has not supplied one. Balanced and strict require a local detector.",
       "defaultValue": false
     },
     {
@@ -22,6 +22,16 @@
       "name": "spring.incognito.rules",
       "type": "java.util.List<incognito.boot.DetectionConfiguration$Rule>",
       "description": "Additional rules for the auto-configured Pseudonymizer and guarded builder. Each entry requires a type and a Java regular expression named pattern."
+    },
+    {
+      "name": "spring.incognito.model.provider",
+      "type": "java.lang.String",
+      "description": "Name returned by an application ModelProvider bean. Set with model.name for balanced or strict instead of using an ONNX or Detector bean."
+    },
+    {
+      "name": "spring.incognito.model.name",
+      "type": "java.lang.String",
+      "description": "Model identifier passed to the provider selected by spring.incognito.model.provider."
     },
     {
       "name": "spring.incognito.onnx.enabled",
@@ -38,7 +48,13 @@
     {
       "name": "spring.incognito.onnx.directory",
       "type": "java.nio.file.Path",
-      "description": "Local directory containing the supported model files."
+      "description": "Model and vocabulary directory. Defaults to ~/.cache/incognito/models/<model>."
+    },
+    {
+      "name": "spring.incognito.onnx.download-mode",
+      "type": "java.lang.String",
+      "description": "Use offline for preinstalled files or auto to download the selected model on a cache miss at startup.",
+      "defaultValue": "offline"
     },
     {
       "name": "spring.incognito.onnx.intra-op-threads",
@@ -79,7 +95,7 @@
     {
       "name": "spring.incognito.profile",
       "type": "incognito.DetectionProfile",
-      "description": "Detection policy for the auto-configured Pseudonymizer and guarded builder. Balanced and strict require a Detector bean. Performance uses only rules.",
+      "description": "Detection policy for the auto-configured Pseudonymizer and guarded builder. Balanced and strict require a Detector bean or model provider. Performance uses only rules.",
       "defaultValue": "balanced"
     },
     {
@@ -119,6 +135,13 @@
     }
   ],
   "hints": [
+    {
+      "name": "spring.incognito.onnx.download-mode",
+      "values": [
+        { "value": "offline", "description": "Use local files only." },
+        { "value": "auto", "description": "Install the pinned model from Hugging Face if missing." }
+      ]
+    },
     {
       "name": "spring.incognito.onnx.model",
       "values": [

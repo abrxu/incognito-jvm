@@ -7,12 +7,14 @@ import java.util.Objects;
 
 import incognito.DetectionProfile;
 import incognito.Detector;
+import incognito.ModelProvider;
 import io.quarkus.arc.All;
 import io.quarkus.arc.DefaultBean;
 import io.quarkus.arc.InjectableInstance;
 import io.quarkus.runtime.StartupEvent;
 import jakarta.annotation.PreDestroy;
 import jakarta.enterprise.event.Observes;
+import jakarta.enterprise.inject.Any;
 import jakarta.enterprise.inject.Default;
 import jakarta.enterprise.inject.Instance;
 import jakarta.enterprise.inject.Produces;
@@ -35,7 +37,7 @@ public class IncognitoProducer {
     @Singleton
     @DefaultBean
     Pseudonymizer pseudonymizer(IncognitoConfig config, @Default Instance<Detector> detectors,
-            @All List<DetectionRule> rules) {
+            @Any Instance<ModelProvider> providers, @All List<DetectionRule> rules) {
         var sources = new ArrayList<Detector>();
         for (int i = 0; i < config.rules().size(); i++) {
             var rule = config.rules().get(i);
@@ -47,7 +49,7 @@ public class IncognitoProducer {
 
         try {
             var profile = config.profile();
-            sources.addFirst(profile.detector(localDetector(config, detectors)));
+            sources.addFirst(profile.detector(localDetector(config, detectors, providers)));
             var combined = sources.size() == 1 ? sources.getFirst() : Detector.combine(sources.toArray(Detector[]::new));
             var detector = config.metrics().enabled() ? metrics.instrument(combined, profile) : combined;
             return (scope, text) -> scope.detectAndProtect(text, detector);
@@ -61,7 +63,20 @@ public class IncognitoProducer {
         }
     }
 
-    private Detector localDetector(IncognitoConfig config, Instance<Detector> detectors) {
+    private Detector localDetector(IncognitoConfig config, Instance<Detector> detectors,
+            Instance<ModelProvider> providers) {
+        if (config.model().isPresent()) {
+            if (config.profile() == DetectionProfile.PERFORMANCE) {
+                throw new IllegalStateException("quarkus.incognito.model.provider requires "
+                        + "quarkus.incognito.profile=balanced or strict");
+            }
+            if (config.onnx().enabled() || !detectors.isUnsatisfied()) {
+                throw new IllegalStateException("quarkus.incognito.model.provider cannot be combined with "
+                        + "quarkus.incognito.onnx.enabled=true or an @Default incognito.Detector bean");
+            }
+            var model = config.model().orElseThrow();
+            return ModelProvider.select(providers, model.provider(), model.name());
+        }
         if (config.profile() == DetectionProfile.PERFORMANCE) {
             if (config.onnx().enabled()) {
                 throw new IllegalStateException("quarkus.incognito.onnx.enabled=true requires "
@@ -82,7 +97,7 @@ public class IncognitoProducer {
         }
         if (detectors.isUnsatisfied()) {
             throw new IllegalStateException("quarkus.incognito.profile=" + config.profile().name().toLowerCase(Locale.ROOT)
-                    + " requires an incognito.Detector bean. Provide one or enable a local ONNX model.");
+                    + " requires an incognito.Detector bean. Provide one, select a model provider or enable local ONNX.");
         }
         return detectors.get();
     }
