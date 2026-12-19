@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationHandler;
 import io.micrometer.observation.ObservationRegistry;
@@ -392,7 +394,9 @@ class IncognitoAdvisorAutoConfigurationTests {
             }
         };
         new ApplicationContextRunner().withUserConfiguration(Consumer.class)
-                .withPropertyValues("spring.incognito.advisor.enabled=true", "spring.incognito.profile=performance")
+                .withPropertyValues("spring.incognito.advisor.enabled=true", "spring.incognito.profile=performance",
+                        "spring.incognito.metrics.enabled=true")
+                .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
                 .withBean(ChatModel.class, () -> instrumentedModel)
                 .withBean(ObservationRegistry.class, () -> registry)
                 .withBean(DispatchReview.class, () -> text -> {
@@ -414,6 +418,10 @@ class IncognitoAdvisorAutoConfigurationTests {
                     assertThatThrownBy(() -> client.prompt().user("More demo@example.org").stream().content()
                             .blockLast(Duration.ofSeconds(10))).isInstanceOfSatisfying(DispatchRejectedException.class,
                                     failure -> assertThat(failure.reason()).isEqualTo(DispatchRejectedException.Reason.REVIEW_DENIED));
+                    // Both calls and both streams run detection, even when the subsequent review denies dispatch.
+                    var meters = context.getBean(MeterRegistry.class);
+                    assertThat(meters.get("incognito.detection").tag("outcome", "matched").timer().count()).isEqualTo(4);
+                    assertThat(meters.get("incognito.detection.spans").counter().count()).isEqualTo(4);
                     assertThat(approved).hasSize(2);
                     assertThat(observations).allSatisfy(observation ->
                             assertThat(observation).isInstanceOf(ChatModelObservationContext.class))
