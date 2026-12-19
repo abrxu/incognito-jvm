@@ -5,6 +5,7 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 
+import soak
 import soak_status
 
 WARMUP = "warmup,0.4,2,1,1,0,0,0,5,1,2,3,2,2,0,0,2,0,0,50,500"
@@ -13,6 +14,11 @@ BURST = "burst,0.1,4,0,0,4,0,0,0,,,,4,0,3,1,0,0,0,180,590"
 RECOVERY = WARMUP.replace("warmup", "recovery")
 SHORT = "steady,2,4,2,2,0,0,0,2,15,25,28,4,4,0,0,4,0,0,90,570"
 FINAL = WARMUP.replace("warmup", "final")
+
+PROBE = WARMUP + ",0.1,0.1,0,1,2,3,0"
+REGULAR = STEADY + ",1,1,0,9,19,34,0"
+DELAYED = STEADY + ",550,550,2,10,20,35,0"
+REFUSED = BURST.replace("burst,0.1,", "burst,0.8,") + ",700,700,0,,,,0"
 
 
 def change(row, **updates):
@@ -27,9 +33,50 @@ class SoakStatusTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.path = Path(temporary.name) / "soak.csv"
 
-    def write(self, *rows, tail=""):
-        text = "\n".join((soak_status.HEADER, *rows)) + "\n" + tail
+    def write(self, *rows, tail="", header=soak_status.LEGACY_HEADER):
+        text = "\n".join((header, *rows)) + "\n" + tail
         self.path.write_text(text, encoding="utf-8")
+
+    def test_reports_driver_lag_and_successful_response_time_separately_from_the_burst(self):
+        self.assertEqual(soak.HEADER, soak_status.HEADER)
+        self.write(PROBE, REGULAR, REFUSED, PROBE.replace("warmup", "recovery"),
+                   DELAYED, PROBE.replace("warmup", "final"), header=soak_status.HEADER)
+        report = soak_status.report(self.path, 6)
+        self.assertIn("worst_window_lag_p99_ms=550.00 lag_max_ms=550.00 catch_up=2", report)
+        self.assertIn("catch_up_windows=1 first_catch_up_window=2", report)
+        self.assertIn("worst_window_response_p95_ms=20.00 worst_window_response_p99_ms=35.00", report)
+        self.assertIn("burst offered=4 chat_ok=0 stream_ok=0 overload=4 queue_full=3 timeout=1", report)
+
+    def test_no_catch_up_and_different_percentiles_for_client_and_response_time(self):
+        self.write(PROBE, REGULAR, header=soak_status.HEADER)
+        report = soak_status.report(self.path, 3)
+        self.assertIn("catch_up_windows=0 first_catch_up_window=none", report)
+        self.assertIn("worst_window_p95_ms=20.00", report)
+        self.assertIn("worst_window_response_p95_ms=19.00", report)
+
+    def test_rejects_impossible_lag_response_percentiles_and_mixed_schemas(self):
+        for updates in [dict(lag_p99_ms=-1), dict(lag_max_ms="nan"), dict(lag_max_ms="inf"),
+                        dict(lag_max_ms=3001), dict(lag_max_ms=.5), dict(catch_up=-1), dict(catch_up=7),
+                        dict(response_p50_ms=11), dict(response_p95_ms=8), dict(response_p99_ms="nan"),
+                        dict(transport_errors=1), dict(transport_errors=-1)]:
+            self.write(PROBE, change(REGULAR, **updates), header=soak_status.HEADER)
+            with self.subTest(updates=updates), self.assertRaises(soak_status.InvalidRun):
+                soak_status.report(self.path)
+        for burst in [change(REFUSED, catch_up=1), change(REFUSED, response_p95_ms=0)]:
+            self.write(PROBE, REGULAR, burst, header=soak_status.HEADER)
+            with self.assertRaises(soak_status.InvalidRun):
+                soak_status.report(self.path)
+        for header in (soak_status.HEADER, soak_status.LEGACY_HEADER):
+            self.write(PROBE, STEADY, header=header)
+            with self.assertRaises(soak_status.InvalidRun):
+                soak_status.report(self.path)
+
+    def test_counts_transport_errors_separately_from_invalid_responses_drops_and_refusals(self):
+        failed = change(REGULAR, chat_ok=0, stream_ok=1, errors=2, driver_drops=1, transport_errors=1)
+        self.write(PROBE, failed, header=soak_status.HEADER)
+        with self.assertRaisesRegex(soak_status.InvalidRun, "errors=2 driver_drops=1 overload=2 "
+                                    "queue_full=1 timeout=1 transport_errors=1 invalid_responses=1"):
+            soak_status.report(self.path)
 
     def test_distinguishes_steady_windows_from_burst_probes_and_memory_samples(self):
         self.write(WARMUP, STEADY, BURST, RECOVERY, SHORT, FINAL)
@@ -46,10 +93,11 @@ class SoakStatusTests(unittest.TestCase):
     def test_historical_measurements_match_the_reported_per_language_counts(self):
         with Path(__file__).with_name("soak-results.csv").open(encoding="utf-8") as source:
             header, *rows = csv.reader(source)
-        self.assertEqual(",".join(header[1:]), soak_status.HEADER)
+        self.assertEqual(",".join(header[1:]), soak_status.LEGACY_HEADER)
         for language, seconds, refused in [("pt", 300, 27), ("en", 120, 24)]:
             self.write(*(",".join(row[1:]) for row in rows if row[0] == language))
             report = soak_status.report(self.path, seconds)
+            self.assertIn("driver_timing=unavailable", report)
             self.assertIn("offered=9000 chat_ok=4500 stream_ok=4500 overload=0", report)
             self.assertIn(f"overload={refused} queue_full={refused} timeout=0", report)
 
@@ -100,8 +148,8 @@ class SoakStatusTests(unittest.TestCase):
             soak_status.report(self.path)
 
     def test_cli_never_echoes_unknown_phases_or_invalid_input(self):
-        for field in ["phase", "chat_ok", "p99_ms"]:
-            self.write(WARMUP, change(STEADY, **{field: "private@example.org"}))
+        for field in ["phase", "chat_ok", "p99_ms", "lag_max_ms", "catch_up", "transport_errors"]:
+            self.write(PROBE, change(REGULAR, **{field: "private@example.org"}), header=soak_status.HEADER)
             result = run([sys.executable, soak_status.__file__, self.path], capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)
             self.assertNotIn("private@example.org", result.stdout + result.stderr)
