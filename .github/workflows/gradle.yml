@@ -1,0 +1,26 @@
+name: Gradle consumer
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  starter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: gradle/actions/setup-gradle@v6.5.0
+        with:
+          gradle-version: '9.3.0'
+          cache-provider: basic
+      - run: ./mvnw -B -ntp -pl starter -am clean package
+      - run: sh examples/verify.sh
+      - run: gradle --no-daemon -p examples/gradle clean test
