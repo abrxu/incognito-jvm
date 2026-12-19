@@ -37,6 +37,18 @@ class InferenceGateTests {
     }
 
     @Test
+    void threadCountIsPositiveAndIndependentOfAdmissionLimits() {
+        var limits = new InferenceLimits(3, 4, LONG_WAIT);
+        assertThat(new InferenceLimits(1).intraOpThreads()).isEqualTo(2);
+        assertThat(limits.withIntraOpThreads(1)).isEqualTo(new InferenceLimits(3, 4, LONG_WAIT, 1));
+        assertThat(limits.intraOpThreads()).isEqualTo(2);
+        for (int count : List.of(0, -1)) {
+            assertThatThrownBy(() -> limits.withIntraOpThreads(count))
+                    .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("intra-op");
+        }
+    }
+
+    @Test
     void rejectsWithoutExecutingWhenQueueingIsDisabledOrTimesOut() {
         checkRejection(new InferenceLimits(1, 0, LONG_WAIT), Outcome.QUEUE_FULL);
         checkRejection(new InferenceLimits(1, 1, Duration.ZERO), Outcome.QUEUE_FULL);

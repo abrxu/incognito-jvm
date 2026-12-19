@@ -16,7 +16,7 @@ spring:
       max-concurrent-inferences: 4
 ```
 
-[Plain Java](ONNX.md) accepts `new PtBrDetector(directory, 4)` or `new EnglishDetector(directory, 4)`. The one-argument constructors and omitted property keep the limit at one. Each detector has one CPU session and two ONNX intra-op threads configured. Tokenization and tensor cleanup are inside the active limit. Additional callers now have a bounded wait. Closing aborts queued work and waits for active calls.
+[Plain Java](ONNX.md) accepts `new PtBrDetector(directory, 4)` or `new EnglishDetector(directory, 4)`. The one-argument constructors and omitted property keep the limit at one. Each detector has one CPU session. The separate `spring.incognito.onnx.intra-op-threads` setting defaults to two threads per ONNX operation. Tokenization and tensor cleanup are inside the active limit. Additional callers now have a bounded wait. Closing aborts queued work and waits for active calls.
 
 ## What fits in a service
 
