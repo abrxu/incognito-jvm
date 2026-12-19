@@ -30,7 +30,7 @@ import org.springframework.context.annotation.Scope;
 public class IncognitoAdvisorAutoConfiguration {
 
     private static final String BUILDER_NAME = "incognitoChatClientBuilder";
-    private static final String OWNERSHIP_ERROR = "Spring Incognito requires exclusive ownership of ChatClient.Builder";
+    private static final String OWNERSHIP_ERROR = "The Incognito starter requires exclusive ownership of ChatClient.Builder";
 
     @ConfigurationProperties("spring.incognito")
     public record Settings(@DefaultValue("BALANCED") DetectionProfile profile, @DefaultValue Advisor advisor) {}

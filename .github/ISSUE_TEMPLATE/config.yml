@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
   - name: Report a vulnerability privately
-    url: https://github.com/abrxu/spring-incognito/security/policy
+    url: https://github.com/abrxu/incognito-jvm/security/policy
     about: Read the security policy before sharing any details.

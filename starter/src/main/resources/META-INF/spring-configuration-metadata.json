@@ -3,7 +3,7 @@
     {
       "name": "spring.incognito.enabled",
       "type": "java.lang.Boolean",
-      "description": "Enable Spring Incognito auto-configuration.",
+      "description": "Enable Incognito auto-configuration for Spring Boot.",
       "defaultValue": true
     },
     {

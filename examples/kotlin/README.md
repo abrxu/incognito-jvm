@@ -1,6 +1,6 @@
 # Spring Boot from Kotlin
 
-This standalone [Maven consumer](pom.xml) compiles Kotlin 2.4.21 to JVM 21 bytecode against the packaged Spring Incognito starter for Spring Boot 4.2.1 and Spring AI 2.1.1. The tests use synthetic inputs and a recording `ChatModel` where needed. They require no provider SDK, model files or credentials.
+This standalone [Maven consumer](pom.xml) compiles Kotlin 2.4.21 to JVM 21 bytecode against the packaged Incognito starter for Spring Boot 4.2.1 and Spring AI 2.1.1. The tests use synthetic inputs and a recording `ChatModel` where needed. They require no provider SDK, model files or credentials.
 
 ## Local pseudonymization
 

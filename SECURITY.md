@@ -1,6 +1,6 @@
 # Security policy
 
-Spring Incognito is in development. Builds are local snapshots. Include the exact commit in your report because different revisions can share the same snapshot version.
+Incognito JVM is in development. Builds are local snapshots. Include the exact commit in your report because different revisions can share the same snapshot version.
 
 ## Report a vulnerability privately
 

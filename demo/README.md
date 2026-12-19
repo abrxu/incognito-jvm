@@ -1,10 +1,10 @@
-# Offline Spring Incognito replay
+# Offline Incognito JVM replay
 
 The demo uses Spring Boot auto-configuration, local PT-BR and optional English detectors, the Spring AI OpenAI client and a scripted HTTP server bound to IPv4 loopback. The server uses dummy credentials and simulates model replies with server-sent events. The HTML contains the actual decoded request bodies from this run. It makes no network calls, accepts no user input and runs no model in the browser. Elapsed times include local setup and transport and are unsuitable for provider comparisons.
 
 ## Reproduce
 
-Provision both models once using [the ONNX guide](../ONNX.md) and cache Maven dependencies. From the project root, run the following command and open `demo/target/spring-incognito.html`.
+Provision both models once using [the ONNX guide](../ONNX.md) and cache Maven dependencies. From the project root, run the following command and open `demo/target/incognito-jvm.html`.
 
 ```sh
 ./mvnw -o clean verify -Dincognito.ptbr.directory="$PWD/../models/pii-br" -Dincognito.en.directory="$PWD/../models/pii-en"

@@ -1,6 +1,6 @@
 # Third-party provenance and release checks
 
-Spring Incognito is an independent project. Its own code uses [Apache-2.0](LICENSE). No Spring sponsorship or naming approval is claimed. Check the proposed public name and branding against the [Spring trademark guidelines](https://spring.io/trademarks/) before publishing. Software licensing and trademark permissions are separate.
+Incognito JVM is an independent project licensed under [Apache-2.0](LICENSE). References to Spring and Quarkus describe compatibility. Neither project sponsors or endorses Incognito JVM. The code license grants no rights to third-party trademarks. See the [Spring trademark guidelines](https://spring.io/trademarks/).
 
 ## What the build references
 
