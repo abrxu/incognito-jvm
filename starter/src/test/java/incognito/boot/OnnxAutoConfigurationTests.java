@@ -84,6 +84,19 @@ class OnnxAutoConfigurationTests {
     }
 
     @Test
+    void failedStartupReleasesSessionGaugesFromTheParentRegistry() {
+        new ApplicationContextRunner().withBean(MeterRegistry.class, SimpleMeterRegistry::new).run(parent -> {
+            var registry = parent.getBean(MeterRegistry.class);
+            runner.withParent(parent)
+                    .withPropertyValues("spring.incognito.onnx.enabled=true", "spring.incognito.onnx.metrics-enabled=true")
+                    .run(context -> assertThat(context.getStartupFailure())
+                            .hasRootCauseMessage("Set spring.incognito.onnx.directory to a local PT-BR model directory"));
+            assertThat(registry.find("incognito.onnx.active").gauge()).isNull();
+            assertThat(registry.find("incognito.onnx.pending").gauge()).isNull();
+        });
+    }
+
+    @Test
     void requiresAnExplicitEnglishModelPath() {
         runner.withPropertyValues("spring.incognito.onnx.enabled=true", "spring.incognito.onnx.model=pii-distilbert-en")
                 .run(context -> assertThat(context.getStartupFailure())

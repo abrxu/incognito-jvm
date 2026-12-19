@@ -5,6 +5,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import incognito.onnx.InferenceObserver.Outcome;
+import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.Tag;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.AfterEach;
@@ -59,6 +60,19 @@ class MicrometerInferenceObserverTests {
         pending.set(0);
         assertThat(registry.get("incognito.onnx.pending").tag("model", "pii-br").gauge().value()).isZero();
         assertThat(registry.get("incognito.onnx.pending").tag("model", "pii-distilbert-en").gauge().value()).isEqualTo(3);
+    }
+
+    @Test
+    void cleanupPreservesExistingAndReplacedHostGauges() {
+        var active = Gauge.builder("incognito.onnx.active", () -> 2).tag("model", "pii-br").register(registry);
+        var observer = new MicrometerInferenceObserver(registry, "pii-br");
+        registry.remove(registry.get("incognito.onnx.pending").gauge());
+        var pending = Gauge.builder("incognito.onnx.pending", () -> 3).tag("model", "pii-br").register(registry);
+
+        observer.removeSessionGauges(registry);
+
+        assertThat(registry.get("incognito.onnx.active").gauge()).isSameAs(active);
+        assertThat(registry.get("incognito.onnx.pending").gauge()).isSameAs(pending);
     }
 
     @Test

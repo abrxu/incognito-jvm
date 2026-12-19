@@ -82,10 +82,16 @@ public class OnnxAutoConfiguration {
         }
     }
 
-    private record Monitoring(InferenceObserver observer, BiConsumer<IntSupplier, IntSupplier> gauges) {
+    private record Monitoring(InferenceObserver observer, BiConsumer<IntSupplier, IntSupplier> gauges,
+            Runnable cleanup) implements AutoCloseable {
 
         static Monitoring none() {
-            return new Monitoring(InferenceObserver.NOOP, (active, pending) -> {});
+            return new Monitoring(InferenceObserver.NOOP, (active, pending) -> {}, () -> {});
+        }
+
+        @Override
+        public void close() {
+            cleanup.run();
         }
     }
 
@@ -101,7 +107,7 @@ public class OnnxAutoConfiguration {
                 return Monitoring.none();
             }
             var metrics = new MicrometerInferenceObserver(registry, settings.model());
-            return new Monitoring(metrics, metrics::bindGauges);
+            return new Monitoring(metrics, metrics::bindGauges, () -> metrics.removeSessionGauges(registry));
         }
     }
 
