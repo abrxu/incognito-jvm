@@ -1,12 +1,12 @@
 # Incognito for Spring Boot
 
-The starter targets Java 21, Spring Boot 4.2.1 and Spring AI 2.1.1. Try the [isolated Boot consumer](examples/README.md) without installing snapshots. For use in another project, run `./mvnw install` from this project root to install the local snapshots. Add the following dependency to your Boot application.
+The starter targets Java 21, Spring Boot 4.2.1 and Spring AI 2.1.1. Try the [isolated Boot consumer](examples/README.md) without changing your local Maven repository. Until the [first release](RELEASE.md) reaches Maven Central, run `./mvnw -pl starter -am install` from the library root. Add the following dependency to your Boot application.
 
 ```xml
 <dependency>
-    <groupId>dev.incognito</groupId>
+    <groupId>io.github.abrxu</groupId>
     <artifactId>incognito-spring-boot-starter</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.1.0</version>
 </dependency>
 ```
 
@@ -117,7 +117,7 @@ Set `incognito.metrics.enabled=true` with a Micrometer registry to time the conf
 
 ## Optional local inference
 
-Add `dev.incognito:incognito-onnx:0.1.0-SNAPSHOT` and review the [model terms](THIRD-PARTY.md). For a local pseudonymizer with automatic installation of the recommended PT-BR model, use these properties.
+Add `io.github.abrxu:incognito-onnx:0.1.0` and review the [model terms](THIRD-PARTY.md). For a local pseudonymizer with automatic installation of the recommended PT-BR model, use these properties.
 
 ```properties
 incognito.pseudonymization.enabled=true
@@ -233,9 +233,9 @@ The fixed lifetime starts at creation. Access does not extend it. Held handles r
 
 The store keeps sensitive mappings in JVM memory. Call `store.remove(principal, conversationId)` when the conversation ends or access is revoked. For cleanup tied to a particular handle, use `store.remove(principal, conversationId, conversation)` to remove only that instance. Removal closes the handle and discards any active turn. Shutdown closes all remaining handles. Replicas do not share state, so route a conversation to the same instance. Restarts lose the mappings.
 
-## Updating a local snapshot
+## Updating a local build
 
-The examples stage each checkout in its own Maven repository. Keep the Spring Boot 3 and 4 builds in separate checkouts. They use identical snapshot coordinates and require different major versions of Spring AI. Installing both in one repository replaces the staged adapters. Build the host against the matching framework line.
+The examples stage each checkout in its own Maven repository. Keep the Spring Boot 3 and 4 builds in separate checkouts. They require different major versions of Spring AI. Replace the old snapshot coordinates in your application with the group and version above. Build the host against the matching framework line.
 
 For clients built against `f76582b`, check these changes when recompiling.
 

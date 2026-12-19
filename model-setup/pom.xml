@@ -2,11 +2,13 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <parent>
-        <groupId>dev.incognito</groupId>
+        <groupId>io.github.abrxu</groupId>
         <artifactId>incognito-parent</artifactId>
-        <version>0.1.0-SNAPSHOT</version>
+        <version>0.1.0</version>
     </parent>
     <artifactId>incognito-model-setup</artifactId>
+    <name>Incognito Model Setup</name>
+    <description>Download and verify model files for local detection with Incognito ONNX.</description>
     <dependencies>
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>

@@ -51,7 +51,7 @@ sh examples/verify.sh local
 ```
 
 - Maven tests the reactor modules, including scoring logic and fixture checks. The default commands skip tests that require model paths, including real inference, model-backed starter streaming, the demo replay and the reference application's exact bilingual templates.
-- The first script invocation stages the snapshot JARs and POMs and tests the [plain Java and Boot consumers](examples/README.md). Rebuild and stage again after changes. The second runs the [reference service tests](examples/reference/src/test/java/example/reference), including HTTP, streams, overload recovery and metrics. The last two verify the [Kotlin JVM consumer](examples/kotlin/README.md) and the [local Boot consumer without Spring AI](examples/local/README.md).
+- The first script invocation stages the local JARs and POMs and tests the [plain Java and Boot consumers](examples/README.md). Rebuild and stage again after changes. The second runs the [reference service tests](examples/reference/src/test/java/example/reference), including HTTP, streams, overload recovery and metrics. The last two verify the [Kotlin JVM consumer](examples/kotlin/README.md) and the [local Boot consumer without Spring AI](examples/local/README.md).
 - The JDK 21 job also tests the load monitors using `python3 -m unittest discover -s examples/reference -p 'test_*.py'`. This reads synthetic CSVs and starts no services.
 - [Gradle](.github/workflows/gradle.yml) and the [path-filtered Quarkus JVM job](.github/workflows/quarkus.yml) run separately. The [load tests](PERFORMANCE.md) and [bilingual soak](examples/reference/MIXED.md) are separate experiments. For performance changes, report the input mix, CPU and memory limits, warmup, throughput, latency percentiles and refusals before and after.
 
@@ -83,4 +83,6 @@ Check each module's `target/surefire-reports` for executed and skipped tests. In
 
 Link any related issue and list the checks you ran or skipped. For behavior changes, describe the difference and link the regression test. Update the affected guide and any relevant consumer example when an API or default changes. Report aggregate metrics and explain trade-offs such as increased masking of public codes.
 
-For a public API change, check both source and binary compatibility. Compile an isolated consumer against the previous JARs, run it with the new JARs and then recompile it. Keep the matching Spring dependency versions for each run. Compare constructors and method descriptors with `javap -public -s` and check record patterns and runtime annotations separately. Describe any migration steps in the [starter guide](STARTER.md#updating-a-local-snapshot).
+For a public API change, check both source and binary compatibility. Compile an isolated consumer against the previous JARs, run it with the new JARs and then recompile it. Keep the matching Spring dependency versions for each run. Compare constructors and method descriptors with `javap -public -s` and check record patterns and runtime annotations separately. Describe any migration steps in the [starter guide](STARTER.md#updating-a-local-build).
+
+Maintainers can [check the Maven Central bundle](RELEASE.md) without uploading it. Ordinary contributions need no signing key or Central account.

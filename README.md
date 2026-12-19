@@ -1,32 +1,21 @@
 # Incognito JVM
 
-Incognito JVM **replaces sensitive details about people and companies with typed tokens before a prompt reaches an external AI provider**. Keep names, email addresses, tax IDs and contract numbers in your application while the model works with the rest of the request.
+[![Java 21+](https://img.shields.io/badge/Java-21%2B-2463a6)](#compatibility)
+[![CI matrix on JDK 21 and 25](https://img.shields.io/badge/CI-JDK_21_%26_25-7351b1)](.github/workflows/verify.yml)
+[![Apache License 2.0](https://img.shields.io/badge/License-Apache_2.0-096b5c)](LICENSE)
 
-Run the Java core on its own, use [Incognito for Spring](STARTER.md) with Spring Boot and Spring AI, or inject a pseudonymizer with [Incognito for Quarkus](QUARKUS.md). Detection runs in the same JVM. Optional local models support Brazilian Portuguese and English without a separate inference service.
+**Replace sensitive values with typed tokens before sending a prompt to an AI model.** Incognito JVM keeps the mapping in your application. Use plain Java, Spring Boot, Spring AI or Quarkus. Optional local models detect personal data in Brazilian Portuguese and English.
 
-**Pre-release · Local snapshots only** · Java 21 bytecode · Tested on JDK 21 and 25 · [Apache-2.0](LICENSE)
-
-[Início rápido em português](INICIO.md) · [Kotlin](examples/kotlin/README.md) · [Gradle](examples/gradle/README.md) · [Maven](STARTER.md) · [Quarkus JVM](QUARKUS.md) · [Migrate a client](examples/boot/README.md) · [Run the service](examples/reference/README.md) · [Explore conversations](CONVERSATIONS.md) · [Read the measurements](PERFORMANCE.md)
+[Try it locally](#try-it-locally) · [Início rápido em português](INICIO.md) · [Integrations](#compatibility) · [Offline demo](demo/README.md) · [PT-BR and English results](#verify-both-languages)
 
 ## What does the provider see?
 
-Suppose a billing team wants an AI assistant to draft a reminder. The application already knows which fields identify the contact, company and contract. It can label those fields directly, without a detection model.
+![Before, the application has a reminder for Ana Solmar at Oficina Aurora with an email, CNPJ and contract number. After, the same instruction contains PERSON, EMAIL, ORGANIZATION, CNPJ and DOCUMENT tokens.](demo/before-after.svg)
 
-**Inside the application** · Synthetic values
+In this [invoice test](spring-ai/src/test/java/incognito/springai/InvoicePromptTests.java), `Ana Solmar (ana@example.org)` becomes `<PERSON:77a9…> (<EMAIL:4fb8…>)`. The application labels five fields directly, so it needs no detection model. The test checks that Spring AI receives five distinct tokens and none of the original values. The data is synthetic and the illustration shortens token IDs.
 
-```text
-Draft an invoice reminder for Ana Solmar (ana@example.org) at Oficina Aurora,
-CNPJ 00.000.000/0000-47, contract CT-48217.
-```
-
-**At the Spring AI model boundary** · Token IDs shortened for readability
-
-```text
-Draft an invoice reminder for <PERSON:77a9…> (<EMAIL:4fb8…>) at <ORGANIZATION:bc01…>,
-CNPJ <CNPJ:d92e…>, contract <DOCUMENT:182f…>.
-```
-
-The model sees the task, field types and relationships implied by the sentence. The mapping stays in a local scope. Only trusted application code can restore selected values. Treat the reply and the remaining context as sensitive. Pseudonymization does not guarantee anonymity.
+<details>
+<summary>Show the Spring AI record and call</summary>
 
 ```java
 @ProtectedPrompt("Draft an invoice reminder for {contact} ({email}) at {company}, CNPJ {taxId}, contract {contract}.")
@@ -38,7 +27,7 @@ public record BillingRequest(
         @Sensitive("DOCUMENT") String contract) {}
 ```
 
-Call the [structured adapter](USAGE.md#structured-spring-ai-calls) with a dedicated `ChatModel` and the populated record.
+Pass a populated `BillingRequest` and a dedicated, tool-free `ChatModel` to the [structured adapter](USAGE.md#structured-spring-ai-calls).
 
 ```java
 try (var scope = new Scope()) {
@@ -47,57 +36,78 @@ try (var scope = new Scope()) {
 }
 ```
 
-The [executable example](spring-ai/src/test/java/incognito/springai/InvoicePromptTests.java) verifies that the model receives one message with five distinct tokens and none of the original field values. `ORGANIZATION` is an application-defined label here. Automatic detection of arbitrary company names in free text is outside this example.
+The application assigns the `ORGANIZATION` label explicitly. The adapter leaves the response pseudonymized. Trusted application code can restore selected values locally while the scope is open.
 
-## What if users type the message?
-
-Use the [guarded client](ADVISOR.md) for free text. Local rules and optional ONNX inference identify candidate spans. Your application reviews the **entire** protected message before dispatch. A [conversation](CONVERSATIONS.md) can reuse references across turns, keep two people with the same name distinct and attach a shared document to both. Resolving an identity never grants permission to disclose the original.
-
-> **Detection can miss sensitive data.** A successful match on an email can still leave a name exposed. Dispatch stops on zero matches, detection failure, overload or denied review. Direct model calls, independently built clients, embeddings, retrieval, external memory and application logs are outside this guard. Check the [migration tests](examples/boot/README.md) before enabling it on an existing service.
-
-## Compatibility
-
-All modules use Maven group `dev.incognito` and version `0.1.0-SNAPSHOT`. Build the snapshots locally before adding them to an application.
-
-| Integration | Maven artifact | Tested with |
-| --- | --- | --- |
-| [Incognito Core](#try-it-locally) | `incognito-core` | JDK 21 and 25 |
-| [Incognito for Spring Boot](STARTER.md) | `incognito-spring-boot-starter` | Spring Boot 4.2.1 |
-| [Incognito for Spring AI](ADVISOR.md) | `incognito-spring-ai` | Spring AI 2.1.1 |
-| [Incognito for Quarkus](QUARKUS.md) | `incognito-quarkus` | Quarkus 3.40.2.1 on the JVM (experimental) |
-
-The Spring Boot starter includes the Spring AI adapter. For local processing without a chat model, see the [minimal Boot example](examples/local/README.md).
-
-The library targets Java 21 so applications on either JDK can use the same JARs. [CI](.github/workflows/verify.yml) runs the JVM tests and packaged examples on both JDKs without model weights. This branch targets Boot 4.2 and Spring AI 2.1. Applications using Boot 3 and Spring AI 1.1 should keep the [previous integration](https://github.com/abrxu/incognito-jvm/tree/5426616a8b981e55de1071f65e9b4136a7f94d86) in a separate checkout. The snapshots share coordinates, so stage each checkout independently. See the [migration checks](SPRING-PRACTICES.md#upgrading-a-host-application) before enabling the guard.
+</details>
 
 ## Try it locally
 
-Use JDK 21 or 25 on Unix with `curl`, `unzip` and `sha256sum` or `shasum`. The first build fetches Maven and dependencies. The following tests use synthetic data, local stubs and loopback HTTP. They need no model files or provider credentials.
+The Java core needs only `java.base` at runtime. This example runs without model files, API keys or an AI service.
+
+Use JDK 21 or 25 on Unix with `curl`, `unzip` and either `sha256sum` or `shasum`. Run these commands from the repository root. The wrapper downloads Maven and dependencies on first use.
 
 ```sh
-./mvnw clean verify
-sh examples/verify.sh
+./mvnw -pl core -am package
+jshell --class-path core/target/incognito-core-0.1.0.jar
 ```
 
-The [Java and Boot consumers](examples/README.md) each exercise 100 turns against packaged JARs. To inspect a single substitution, start `jshell --class-path core/target/incognito-core-0.1.0-SNAPSHOT.jar` and paste this example.
+Paste this synthetic example into JShell.
 
 ```java
 import incognito.Detector;
 import incognito.Scope;
 
 try (var scope = new Scope()) {
-    var candidate = scope.detectAndProtect("desk1234@example.org", Detector.baseline());
-    System.out.println(candidate.text());
+    var message = scope.detectAndProtect("Send to ana@example.org.", Detector.baseline());
+    System.out.println(message.text());
 }
 ```
 
-The baseline recognizes a small set of patterns. It preserves unmatched text. Use this printout only with the synthetic input above.
+Expect `Send to <EMAIL:…>.` with a fresh 32-digit hexadecimal ID. Closing the scope drops the mapping. The baseline recognizes only email and CPF patterns. It leaves unmatched text unchanged. Keep real prompts, candidates and mappings out of logs.
 
-## Use Spring Boot without a chat model
+## Compatibility
 
-Upgrading a local snapshot? [Migrate the configuration prefix](STARTER.md#configuration-prefix) first.
+**Build 0.1.0 from source.** The artifacts are not yet on Maven Central. See the [release checklist](RELEASE.md). Run `./mvnw install` from the repository root to install the Java and Spring modules locally. The [Quarkus extension](QUARKUS.md) has a separate install command. Use Maven group `io.github.abrxu` and version `0.1.0`. When switching to Central, [check for local overrides](RELEASE.md#verify-the-published-version).
 
-Install the [starter](STARTER.md) and add two lines to `application.properties` for local rules. No service or model download is needed. The [minimal Boot example](examples/local/README.md) also shows how to exclude Spring AI from the classpath.
+| Integration | Maven artifact | Tested with |
+| --- | --- | --- |
+| [Java core](USAGE.md) | `incognito-core` | JDK 21 and 25 |
+| [Spring Boot](STARTER.md) | `incognito-spring-boot-starter` | Spring Boot 4.2.1 |
+| [Spring AI](ADVISOR.md) | `incognito-spring-ai` | Spring AI 2.1.1 |
+| [Quarkus](QUARKUS.md) | `incognito-quarkus` | Quarkus 3.40.2.1 on the JVM (experimental) |
+
+<details>
+<summary>Add the locally installed Java core to Maven or Gradle</summary>
+
+In Maven, add this dependency to your application's [POM](examples/plain/pom.xml).
+
+```xml
+<dependency>
+    <groupId>io.github.abrxu</groupId>
+    <artifactId>incognito-core</artifactId>
+    <version>0.1.0</version>
+</dependency>
+```
+
+In Gradle Kotlin DSL, use `implementation("io.github.abrxu:incognito-core:0.1.0")` with [local repository resolution](examples/gradle/README.md#add-to-an-existing-application).
+
+</details>
+
+The Spring Boot starter includes the Spring AI adapter. See the [Maven](examples/README.md), [Gradle](examples/gradle/README.md) and [Kotlin](examples/kotlin/README.md) examples. The JARs target Java 21. [CI](.github/workflows/verify.yml) runs the JVM tests and packaged examples on JDK 21 and 25.
+
+For Boot 3 and Spring AI 1.1, use the [previous integration](https://github.com/abrxu/incognito-jvm/tree/5426616a8b981e55de1071f65e9b4136a7f94d86) in a separate checkout. When upgrading, check the [configuration prefix](STARTER.md#configuration-prefix) and [migration guide](SPRING-PRACTICES.md#upgrading-a-host-application).
+
+## What if users type the message?
+
+Local rules and optional ONNX models find sensitive spans in free text. The [guarded Spring AI client](ADVISOR.md) requires your application to review the **entire candidate** locally. It stops dispatch on zero matches, detection failure, overload or denied review.
+
+> **Detection can miss sensitive data.** An email can become a token while a name stays visible. The remaining context can still identify someone. Treat prompts and responses as sensitive even after pseudonymization.
+
+Direct model calls, independently built clients, embeddings, retrieval, external memory and logs are outside this guard. Check the [migration tests](examples/boot/README.md) for each route in an existing service. For multi-turn chat, a [conversation](CONVERSATIONS.md) can reuse references and distinguish two people with the same name. Resolving an identity never authorizes disclosure.
+
+### Use Spring Boot without a chat model
+
+Add the [starter](STARTER.md) and enable local rules in `application.properties`. The [minimal Boot example](examples/local/README.md) also shows how to exclude Spring AI.
 
 ```properties
 incognito.pseudonymization.enabled=true
@@ -113,35 +123,18 @@ try (var scope = new Scope()) {
 }
 ```
 
-Review the entire result locally. A missed value remains in the text. Closing the scope discards its mappings. See [YAML, custom rules and bean overrides](STARTER.md#local-pseudonymization) or the [Kotlin example](examples/kotlin/README.md).
+The local bean never sends a request. Review the result before using it. See [YAML, custom rules and bean overrides](STARTER.md#local-pseudonymization).
 
-## Choose a local model
+### Bring it to Spring AI
 
-Add `dev.incognito:incognito-onnx` at the same version as your starter or extension. After reviewing the [model terms](THIRD-PARTY.md), run `./setup-models` from the library checkout as the application user to cache both recommended models. For PT-BR only, run `./setup-models pii-br`.
+Add the [starter](STARTER.md), provide a dedicated `ChatModel` and enable the guarded builder. This example uses the rules-only profile for one fixed input format.
 
-Use these settings in `application.properties` to load the PT-BR model. For English, add `onnx.model=pii-distilbert-en` under the same prefix.
-
-| Framework | Local pseudonymizer settings |
-| --- | --- |
-| [Spring Boot](STARTER.md#optional-local-inference) | `incognito.pseudonymization.enabled=true`<br>`incognito.profile=balanced`<br>`incognito.onnx.enabled=true` |
-| [Quarkus](QUARKUS.md#enable-a-local-model) | `quarkus.incognito.profile=balanced`<br>`quarkus.incognito.onnx.enabled=true` |
-
-Startup reads local files by default. You can also [install one model at startup](ONNX.md#install-at-startup) with `onnx.download-mode=auto` under your framework's prefix. For another model format, register a [ModelProvider](core/src/main/java/incognito/ModelProvider.java) and select it by name in [Spring Boot](STARTER.md#select-a-named-model) or [Quarkus](QUARKUS.md#select-a-named-model).
-
-## Bring it to Spring AI
-
-Already have an application? Follow the [migration example](examples/boot/README.md) to check builder injection, customizers and direct model calls.
-
-Install the [starter from source](STARTER.md), provide a dedicated `ChatModel` and enable the guarded builder. This example uses the rules-only profile for a fixed input format.
-
-```yaml
-incognito:
-  advisor:
-    enabled: true
-  profile: performance
+```properties
+incognito.advisor.enabled=true
+incognito.profile=performance
 ```
 
-Declare a local `incognito.springai.DispatchReview` bean in your configuration. This policy accepts exactly one email token and rejects any extra text.
+Declare a local `incognito.springai.DispatchReview` bean. This policy accepts exactly one email token and rejects any extra text.
 
 ```java
 @Bean
@@ -150,7 +143,7 @@ DispatchReview review() {
 }
 ```
 
-Inject `ChatClient.Builder` and use the standard Spring AI APIs.
+Inject the Boot-managed `ChatClient.Builder` for both calls and streams.
 
 ```java
 var client = builder.build();
@@ -158,9 +151,54 @@ var reply = client.prompt().user("desk1234@example.org").call().content();
 var events = client.prompt().user("desk1234@example.org").stream().content();
 ```
 
-The stream starts on subscription. Return `events` from a streaming endpoint or subscribe once to consume it. See the [controller](examples/reference/src/main/java/example/reference/ChatController.java) for a complete example.
+The stream starts on subscription. Return `events` from a streaming endpoint or subscribe once. The [runnable service](examples/reference/README.md) includes a [controller](examples/reference/src/main/java/example/reference/ChatController.java), local ONNX inference, a bounded queue and Prometheus.
 
-The [runnable service](examples/reference/README.md) uses the default `balanced` profile with ONNX, a bounded queue and Prometheus. `strict` adds broader rules. Both require a local detector. Evaluate [coverage and false positives](onnx/CHALLENGE.md) on representative data before selecting a profile.
+### Choose a local model
+
+Add `io.github.abrxu:incognito-onnx:0.1.0`. After reviewing the [model terms](THIRD-PARTY.md), run `./setup-models` from the checkout as the application user to cache both models. For PT-BR only, run `./setup-models pii-br`.
+
+Use the following settings in `application.properties` for PT-BR. For English, add `onnx.model=pii-distilbert-en` under your framework's prefix.
+
+| Framework | Local pseudonymizer settings |
+| --- | --- |
+| [Spring Boot](STARTER.md#optional-local-inference) | `incognito.pseudonymization.enabled=true`<br>`incognito.profile=balanced`<br>`incognito.onnx.enabled=true` |
+| [Quarkus](QUARKUS.md#enable-a-local-model) | `quarkus.incognito.profile=balanced`<br>`quarkus.incognito.onnx.enabled=true` |
+
+The `balanced` profile combines rules with a local detector. The `strict` profile adds broader rules. Evaluate [coverage and false positives](onnx/CHALLENGE.md) on representative inputs before choosing a profile.
+
+Startup reads local files by default. You can also [install a model at startup](ONNX.md#install-at-startup) or [provision it during a Maven or Gradle build](ONNX.md#provision-during-a-build). To use another model format, register a [ModelProvider](core/src/main/java/incognito/ModelProvider.java) and select it in [Spring Boot](STARTER.md#select-a-named-model) or [Quarkus](QUARKUS.md#select-a-named-model).
+
+## Verify both languages
+
+The [intake benchmark](onnx/evaluation/intake/README.md) used 80 synthetic messages, with 30 positive examples and 10 controls per language. These results use `balanced` with the pinned local models. **Covered** means every character of a labeled value was masked. **Exact** also requires matching the annotated boundaries and type.
+
+| Evaluation | PT-BR covered | PT-BR exact | English covered | English exact |
+| --- | ---: | ---: | ---: | ---: |
+| First run on unseen inputs | 40/40 | 35/40 | 35/36 | 31/36 |
+| Regression on the same inputs | 40/40 | 35/40 | 36/36 | 32/36 |
+
+The first run missed an uppercase English name. These examples informed later rule changes, so only the first run tested unseen inputs. Models wrote and reviewed the labels without human adjudication. The sample uses invalid tax IDs and no Brazilian phone numbers. It cannot predict production coverage.
+
+### Run the tests and offline demo
+
+Check the JVM modules and [packaged Java and Boot examples](examples/README.md) with local stubs and synthetic data. No model files or provider credentials are needed.
+
+```sh
+./mvnw clean verify
+sh examples/verify.sh
+```
+
+To run the model suites and generate the [offline replay](demo/README.md), use the default model cache.
+
+```sh
+./setup-models
+./mvnw clean verify -Dincognito.ptbr.directory="$HOME/.cache/incognito/models/pii-br" \
+  -Dincognito.en.directory="$HOME/.cache/incognito/models/pii-distilbert-en" -Dincognito.holdout=true
+```
+
+Open `demo/target/incognito-jvm.html`. Select **Conversation** to compare request JSON before and after a clarification. Select **Blocked** to see a local rejection with zero requests. The replay records a loopback server with scripted replies.
+
+With dependencies cached, add `-o` to Maven. See [model qualification](CONTRIBUTING.md#add-or-review-detection-evidence) for a command that checks for skipped suites and [conversation tests](onnx/TURNS.md#coverage-of-every-explicit-name-mention) for name coverage across turns.
 
 ## Choose an integration
 
@@ -174,26 +212,10 @@ The [runnable service](examples/reference/README.md) uses the default `balanced`
 | Resolve ambiguous names and corrections | [Contextual identity](CONVERSATIONS.md) · [Long conversations](LONG-TURNS.md) |
 | Size a deployment and handle overload | [Load tests](PERFORMANCE.md) · [Bilingual soak](examples/reference/MIXED.md) · [Operations](OPERATIONS.md) · [Concurrency](CONCURRENCY.md) |
 
-## Verify both languages
-
-The [80-message intake evaluation](onnx/evaluation/intake/README.md) distinguishes character coverage from exact types. On the first run, the balanced profile covered all 40 PT-BR spans but assigned the expected type to only 35. The [conversation tests](onnx/TURNS.md#coverage-of-every-explicit-name-mention) also check whether every explicitly attributed name was masked across turns.
-
-For one command that provisions both pinned models and checks for skipped suites, see [model qualification](CONTRIBUTING.md#add-or-review-detection-evidence).
-
-[Select the model during the build](ONNX.md#provision-during-a-build) with `-Pincognito.setup.model=pii-br` in Gradle or `-Dincognito.setup.model=pii-distilbert-en` in Maven. Both examples support both languages. To run the full evaluation with the default setup cache, use the following commands.
-
-```sh
-./setup-models
-./mvnw clean verify -Dincognito.ptbr.directory="$HOME/.cache/incognito/models/pii-br" \
-  -Dincognito.en.directory="$HOME/.cache/incognito/models/pii-distilbert-en" -Dincognito.holdout=true
-```
-
-With dependencies cached, add `-o` to Maven. Open [the offline replay](demo/README.md) at `demo/target/incognito-jvm.html` after the full build. Select **Conversation** to inspect the provider JSON before and after a clarification, or **Blocked** to see a rejected dispatch.
-
 ## Contributing
 
 For security issues, [request a private channel](SECURITY.md) before sharing details.
 
-See [Contributing](CONTRIBUTING.md) for focused tests and a minimal report. Try [adding a language rule](examples/plain/LANGUAGES.md) or start with the [backlog](BACKLOG.md) and [test conventions](SPRING-PRACTICES.md). Include a minimal synthetic example, the expected protected spans and a regression test. Never submit real prompts, originals, token mappings, credentials, model weights or production logs.
+See [Contributing](CONTRIBUTING.md) for focused tests and a minimal report. Try [adding a language rule](examples/plain/LANGUAGES.md) or start with the [backlog](BACKLOG.md) and [test conventions](SPRING-PRACTICES.md). Include a synthetic example, expected protected spans and a regression test. Never submit real prompts, originals, token mappings, credentials, model weights or production logs.
 
-Incognito JVM is an independent project with no affiliation with the Spring or Quarkus teams. The code is licensed under [Apache-2.0](LICENSE). Models and dependencies have [separate terms](THIRD-PARTY.md).
+Incognito JVM is independent of the Spring and Quarkus teams. The code is licensed under [Apache-2.0](LICENSE). Models and dependencies have [separate terms](THIRD-PARTY.md).

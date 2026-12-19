@@ -12,15 +12,17 @@ sh examples/verify.sh
 gradle --no-daemon -p examples/gradle clean test
 ```
 
-Maven builds the library. The script runs the [Maven consumers](../README.md) and stages the snapshot JARs and POMs in `examples/target/repository`. Gradle [resolves `dev.incognito` exclusively from that directory](https://docs.gradle.org/current/userguide/filtering_repository_content.html) and downloads third-party dependencies from Maven Central. Repeat both staging steps after modifying the library. With cached Gradle dependencies and the staged files, rerun the last step with `--offline`.
+Maven builds the library. The script runs the [Maven consumers](../README.md) and stages the local JARs and POMs in `examples/target/repository`. Gradle [resolves `io.github.abrxu` exclusively from that directory](https://docs.gradle.org/current/userguide/filtering_repository_content.html) and downloads third-party dependencies from Maven Central. Repeat both staging steps after modifying the library. With cached Gradle dependencies and the staged files, rerun the last step with `--offline`.
 
 ## Add to an existing application
 
-If you installed the snapshots with `./mvnw install`, use `mavenLocal()` in place of the example's `maven { url = uri("../target/repository") }`. Keep the group filter. In the application's `build.gradle.kts`, add
+To try the local build, run `./mvnw -pl starter -am install` from the repository root. Copy the example's `exclusiveContent` block and replace `maven { url = uri("../target/repository") }` with `mavenLocal()`. Once version `0.1.0` is available from Maven Central, you can remove that block and use `mavenCentral()` alone.
+
+In the application's `build.gradle.kts`, add
 
 ```kotlin
 dependencies {
-    implementation("dev.incognito:incognito-spring-boot-starter:0.1.0-SNAPSHOT")
+    implementation("io.github.abrxu:incognito-spring-boot-starter:0.1.0")
 }
 ```
 

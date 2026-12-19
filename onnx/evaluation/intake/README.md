@@ -81,14 +81,15 @@ values and 11 of those already had another detection. No control was flagged.
 
 ## Reproduce
 
-Run from the repository root after [model setup](../../../ONNX.md). The regular
+Run from the repository root after [running `./setup-models`](../../../ONNX.md#provision-once). The regular
 build checks the file digests, cross-corpus overlap and rules-only results.
 The [intake tests](../../src/test/java/incognito/onnx/IntakeTests.java) also run
 the model profiles when supplied with paths.
 
 ```sh
+models="$HOME/.cache/incognito/models"
 ./mvnw -pl onnx -am test -Dtest=CorpusInventoryTests,IntakeTests \
   -Dsurefire.failIfNoSpecifiedTests=false -Dincognito.breakdown=true \
-  -Dincognito.ptbr.directory="$PWD/../models/pii-br" \
-  -Dincognito.en.directory="$PWD/../models/pii-en"
+  -Dincognito.ptbr.directory="$models/pii-br" \
+  -Dincognito.en.directory="$models/pii-distilbert-en"
 ```

@@ -1,6 +1,6 @@
 # Local Spring Boot pseudonymization
 
-Use the [starter dependency and its two Maven exclusions](pom.xml) when a Boot application needs local rules without Spring AI. The starter supplies `incognito-core` directly. Exclude `dev.incognito:incognito-spring-ai` and `org.springframework.ai:*` on that dependency and leave the advisor disabled. Maven exclusions apply to this path only. Check for other dependencies that bring the same libraries into your application.
+Use the [starter dependency and its two Maven exclusions](pom.xml) when a Boot application needs local rules without Spring AI. The starter supplies `incognito-core` directly. Exclude `io.github.abrxu:incognito-spring-ai` and `org.springframework.ai:*` on that dependency and leave the advisor disabled. Maven exclusions apply to this path only. Check for other dependencies that bring the same libraries into your application.
 
 Keep the full [starter](../../STARTER.md) if you need `@ProtectedPrompt`, `@Sensitive` or the guarded `ChatClient.Builder`.
 
@@ -36,7 +36,7 @@ The provider owns any engine resources. The test verifies that contractor IDs, c
 
 ## Run from the repository root
 
-Use Java 21 or 25. These commands build and [stage the snapshots](../README.md) and test the consumer. Maven may download additional Spring dependencies on the first run. For later offline runs, append `-o` to the second command.
+Use Java 21 or 25. These commands build and [stage the local JARs](../README.md) and test the consumer. Maven may download additional Spring dependencies on the first run. For later offline runs, append `-o` to the second command.
 
 ```sh
 ./mvnw -B -ntp -pl starter -am clean package

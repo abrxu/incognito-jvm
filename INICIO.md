@@ -19,13 +19,13 @@ Confira o `BUILD SUCCESS` nos dois comandos. Os [testes](examples/local/src/test
 
 O starter lê as chaves `incognito.*`. No YAML, deixe `incognito:` na raiz. Se você usou um snapshot anterior, remova o prefixo `spring.` das chaves da biblioteca, inclusive nos perfis ativos. Por exemplo, a variável de ambiente do advisor agora é `INCOGNITO_ADVISOR_ENABLED`. O starter recusa as chaves antigas em arquivos de configuração e variáveis de ambiente ao iniciar.
 
-O snapshot de desenvolvimento ainda não está publicado. Para usá-lo em outro projeto Maven, instale os artefatos locais com `./mvnw -pl starter -am install` **na raiz da biblioteca**. Inclua a dependência no `pom.xml` da aplicação.
+A versão `0.1.0` ainda não foi publicada. Na raiz da biblioteca, execute `./mvnw -pl starter -am install` para instalar os artefatos no repositório Maven local. Inclua a dependência no `pom.xml` da aplicação.
 
 ```xml
 <dependency>
-    <groupId>dev.incognito</groupId>
+    <groupId>io.github.abrxu</groupId>
     <artifactId>incognito-spring-boot-starter</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.1.0</version>
 </dependency>
 ```
 
@@ -103,18 +103,28 @@ Na raiz da aplicação, execute `./mvnw -Dtest=PreviaLocalTest test`.
 
 ## Adicione um modelo local
 
-Inclua `dev.incognito:incognito-onnx:0.1.0-SNAPSHOT` na aplicação e consulte os [termos dos modelos](THIRD-PARTY.md). Para baixar só o modelo em português na primeira inicialização, substitua a configuração anterior por esta.
+Adicione `io.github.abrxu:incognito-onnx:0.1.0` à aplicação e consulte os [termos dos modelos](THIRD-PARTY.md). O starter não identifica o idioma da mensagem. Para português do Brasil, substitua a configuração anterior por esta e repita o teste `substituiEmail`.
 
 ```properties
 incognito.pseudonymization.enabled=true
 incognito.profile=balanced
 incognito.onnx.enabled=true
+incognito.onnx.model=pii-br
 incognito.onnx.download-mode=auto
 ```
 
-Para inglês, acrescente `incognito.onnx.model=pii-distilbert-en`. Cada aplicação carrega um modelo por configuração. Para usar os dois juntos, veja o [exemplo com dois detectores](STARTER.md#both-local-models).
+Para inglês, troque a linha do modelo por `incognito.onnx.model=pii-distilbert-en` e use este trecho no corpo de `substituiEmail`.
 
-Para iniciar sem acesso à rede, execute `./setup-models` na raiz da biblioteca antes do deploy e remova a linha `download-mode=auto`. O comando verifica e instala os dois modelos em `~/.cache/incognito/models/`. Se a aplicação rodar com outro usuário, dê a ele permissão para acessar a pasta e ler os arquivos. Monte a pasta do idioma e defina `incognito.onnx.directory` com o caminho exato. O modo padrão é `offline`.
+```java
+String texto = previa.preparar("Send to demo@example.org.");
+assertTrue(texto.matches("Send to <EMAIL:[0-9a-f]{32}>[.]"));
+```
+
+Em um teste com uma aplicação Spring Boot independente, cada modelo substituiu só o e-mail na frase do seu idioma. Ao receber a frase em português, o modelo em inglês também marcou o verbo `Envie` como `PERSON`. Se usar [dois detectores juntos](STARTER.md#both-local-models), ambos analisam cada mensagem.
+
+O modo `auto` baixa o modelo selecionado se ele faltar. Para iniciar sem acesso à rede, execute antes `./setup-models pii-br` ou `./setup-models pii-distilbert-en` na raiz da biblioteca. Remova a linha `incognito.onnx.download-mode=auto` para voltar ao padrão `offline`. A aplicação procura o modelo em `~/.cache/incognito/models/<modelo>`. Se ela rodar com outro usuário, monte a pasta do modelo com permissão de leitura e defina `incognito.onnx.directory` com o caminho exato.
+
+[Avalie mensagens representativas de cada idioma](onnx/LOCAL-EVALUATION.md). A cobertura indica se o detector ocultou todo o valor marcado. Um acerto exato também exige o tipo e os limites corretos. Verifique ainda o que ficou visível e quais palavras o detector ocultou por engano.
 
 Para um modelo próprio, registre um [`ModelProvider`](STARTER.md#select-a-named-model) e use `incognito.model.provider` e `incognito.model.name` no lugar das propriedades de ONNX. O [exemplo em Quarkus](QUARKUS.md#select-a-named-model) usa a mesma interface e o prefixo `quarkus.incognito`.
 

@@ -1,6 +1,6 @@
 # Security policy
 
-Incognito JVM is in development. Builds are local snapshots. Include the exact commit in your report because different revisions can share the same snapshot version.
+The current maintenance line is 0.1.x. Report issues against the latest build. For source builds, include the exact commit because different revisions can share a version.
 
 ## Report a vulnerability privately
 

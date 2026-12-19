@@ -13,14 +13,14 @@ Run these commands from the repository root with JDK 21. The first build needs M
 sh examples/verify.sh reference
 ```
 
-The [build script](../verify.sh) stages library snapshots in `examples/target/repository`. The service has its [own POM](pom.xml) outside the main build. Its three [HTTP tests](src/test/java/example/reference/ReferenceHttpTests.java) use a synthetic detector for deterministic failures. Three more [workload checks](src/test/java/example/reference/MixedLoadTests.java) exercise the bilingual fixtures without ONNX. A fourth workload check requires both models and runs through [model verification](../../CONTRIBUTING.md#add-or-review-detection-evidence). The default commands skip it. Once dependencies are cached, use `./mvnw -o -pl starter -am package` and `sh examples/verify.sh reference -o`.
+The [build script](../verify.sh) stages the local library JARs and POMs in `examples/target/repository`. The service has its [own POM](pom.xml) outside the main build. Its three [HTTP tests](src/test/java/example/reference/ReferenceHttpTests.java) use a synthetic detector for deterministic failures. Three more [workload checks](src/test/java/example/reference/MixedLoadTests.java) exercise the bilingual fixtures without ONNX. A fourth workload check requires both models and runs through [model verification](../../CONTRIBUTING.md#add-or-review-detection-evidence). The default commands skip it. Once dependencies are cached, use `./mvnw -o -pl starter -am package` and `sh examples/verify.sh reference -o`.
 
 ### First startup with an empty cache
 
 After reviewing the [model terms](../../THIRD-PARTY.md), run the packaged service from the library checkout. This installs the PT-BR model in the [shared cache](../../ONNX.md#install-at-startup) and opens it. Restart without the flag to run offline.
 
 ```sh
-java -jar examples/reference/target/incognito-reference-0.1.0-SNAPSHOT.jar \
+java -jar examples/reference/target/incognito-reference-0.1.0.jar \
   --incognito.onnx.download-mode=auto
 ```
 
@@ -30,7 +30,7 @@ If you have no model files, review [the terms](../../THIRD-PARTY.md) and follow 
 
 ```sh
 java -Xms256m -Xmx256m -XX:+AlwaysPreTouch \
-  -jar examples/reference/target/incognito-reference-0.1.0-SNAPSHOT.jar \
+  -jar examples/reference/target/incognito-reference-0.1.0.jar \
   --incognito.metrics.enabled=true \
   --incognito.onnx.directory="$PWD/../models/pii-br"
 ```
@@ -41,7 +41,7 @@ Stop the previous process with Ctrl+C. If needed, provision the English model on
 
 ```sh
 java -Xms256m -Xmx256m -XX:+AlwaysPreTouch \
-  -jar examples/reference/target/incognito-reference-0.1.0-SNAPSHOT.jar \
+  -jar examples/reference/target/incognito-reference-0.1.0.jar \
   --incognito.metrics.enabled=true \
   --incognito.onnx.model=pii-distilbert-en \
   --incognito.onnx.directory="$PWD/../models/pii-en"
@@ -82,7 +82,7 @@ After the reference build above, package the optional OTLP registry. The example
 ./mvnw -f examples/reference/pom.xml -Potlp \
   "-Dmaven.repo.local=$PWD/examples/target/repository" \
   "-Dmaven.repo.local.tail=$HOME/.m2/repository" clean package
-java -jar examples/reference/target/incognito-reference-0.1.0-SNAPSHOT.jar \
+java -jar examples/reference/target/incognito-reference-0.1.0.jar \
   --incognito.onnx.directory="$PWD/../models/pii-br" \
   --incognito.metrics.enabled=true \
   --management.otlp.metrics.export.enabled=true \

@@ -27,7 +27,7 @@ java -Xms160m -Xmx192m -XX:ActiveProcessorCount=2 -XX:+ExitOnOutOfMemoryError \
   -Dlogback.configurationFile="$fixtures/quiet.xml" \
   -Dloader.path="$target/test-classes/" \
   -Dloader.main=example.reference.MixedLoad \
-  -cp "$target/incognito-reference-0.1.0-SNAPSHOT.jar" \
+  -cp "$target/incognito-reference-0.1.0.jar" \
   org.springframework.boot.loader.launch.PropertiesLauncher \
   "$PWD/../models" "$fixtures" 3600 > "$target/mixed.csv" 2> "$target/mixed.log"
 ```

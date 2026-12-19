@@ -15,7 +15,7 @@ import time
 
 
 HERE = Path(__file__).resolve().parent
-JAR = HERE / "target/incognito-reference-0.1.0-SNAPSHOT.jar"
+JAR = HERE / "target/incognito-reference-0.1.0.jar"
 CLASSES = HERE / "target/test-classes"
 FIXTURES = CLASSES / "mixed"
 HOST = "127.0.0.1"

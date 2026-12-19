@@ -1,15 +1,23 @@
 # Local detection in Brazilian Portuguese and English
 
-[Evaluate your own labeled messages](onnx/LOCAL-EVALUATION.md) offline before choosing a profile. The test utility compares exact types and coverage and reports false alarms.
-
-See [the long-input measurements](PERFORMANCE.md) for the cost of 32 to 510 content tokens and [the reference application](examples/reference/README.md) for a complete local service.
-
-The optional `incognito-onnx` module runs two CPU token classifiers through Microsoft ONNX Runtime Java 1.22.0. Brazilian Portuguese is the default. The application selects a detector. No text is sent to a language identification service. [Starter configuration](STARTER.md) also shows how to combine the models or plug in an application-owned local engine.
+The optional `incognito-onnx` module runs a CPU token classifier through Microsoft ONNX Runtime Java 1.22.0. Select the model for the language of the **input**. Spring Boot and Quarkus default to Brazilian Portuguese. Neither detects the language automatically.
 
 | Model key | Class | Upstream | Files | Weight bytes |
 |---|---|---|---|---:|
 | `pii-br` | `incognito.onnx.PtBrDetector` | [PII-BR](https://huggingface.co/brennocm/PII-BR/tree/42f9202e1431c0daf8f1a8e7ab98db9097a3c280) | `model_int8.onnx` and `vocab.txt` | 194,075,589 |
 | `pii-distilbert-en` | `incognito.onnx.EnglishDetector` | [PII DistilBERT v5](https://huggingface.co/ChadTollison/pii-distilbert-v5/tree/65dff25ab51fd09349796ef93223d0f88e9a8951) | `model_quantized.onnx` and `vocab.txt` | 65,848,774 |
+
+In an independent Spring Boot application using `balanced`, each model masked only the email in the [example for its language](#java-usage). When given `Envie para demo@example.org.`, the English model also masked the verb `Envie` as `PERSON`. [Combining both detectors](STARTER.md#both-local-models) runs both on every input and can retain that false positive.
+
+## Compare profiles on your messages
+
+[Evaluate labeled examples](onnx/LOCAL-EVALUATION.md) separately for each language. Include messages with no sensitive values and ones with several. Compare `performance` (rules only), `balanced` (rules and a model) and `strict` (adds broader patterns).
+
+- **Coverage** counts labeled spans with every UTF-16 unit masked. Check `exposedUnits` for how much labeled text remains visible.
+- **Exact matches** require the right boundaries and type. On the [first synthetic intake run](onnx/evaluation/intake/README.md#first-measurement), `balanced` covered 40/40 PT-BR spans with 35 exact matches and 35/36 English spans with 31 exact matches. Later runs used those cases for regression testing.
+- **Excess masking** (`excessUnits`) counts text hidden outside the labels, including words like `Envie` next to a correctly masked email. The `falseAlarms` count only includes unlabeled messages with a detection.
+
+Measure latency at your expected input lengths and concurrency. The [32–510 token benchmark](PERFORMANCE.md#how-much-does-a-long-prompt-cost) measures serial detection. The [reference application](examples/reference/README.md) exercises HTTP and streaming requests.
 
 ## Provision once
 
@@ -26,11 +34,12 @@ The [setup tool](model-setup/src/main/java/incognito/setup/ModelSetup.java) and 
 
 ## Install at startup
 
-Add `dev.incognito:incognito-onnx` at the same version as your [Spring Boot starter](STARTER.md#optional-local-inference) or [Quarkus extension](QUARKUS.md#enable-a-local-model). This dependency brings the runtime and installer. Model files stay outside the JAR. The default model is `pii-br`. Set `onnx.model=pii-distilbert-en` under your framework's prefix to use English.
+Version `0.1.0` is unpublished. Run `./mvnw -pl onnx -am install` from the repository root and add `io.github.abrxu:incognito-onnx:0.1.0` alongside your [Spring Boot starter](STARTER.md#optional-local-inference) or [Quarkus extension](QUARKUS.md#enable-a-local-model). The dependency includes the runtime and installer. Model files stay outside the JAR.
 
 | Setting under `incognito` or `quarkus.incognito` | Behavior |
 | --- | --- |
 | `onnx.enabled=true` | Open the selected local model. Use the `balanced` or `strict` profile for inference. |
+| `onnx.model=pii-br` (default) | Select Brazilian Portuguese. Set `onnx.model=pii-distilbert-en` for English. |
 | `onnx.download-mode=offline` (default) | Read the cache or the configured directory. A missing model stops initialization. |
 | `onnx.download-mode=auto` | On first use of a missing or empty directory, fetch just the selected model from Hugging Face. |
 | `onnx.directory=/data/models/pii-br` | Use this exact directory instead of the home cache. Use a separate directory per model. |
@@ -45,9 +54,9 @@ For containers and multiple replicas, provision once during the build and keep s
 
 When upgrading build scripts or CI, replace `incognito.model` with `incognito.setup.model` and `incognito.modelDirectory` with `incognito.setup.directory`. Use `-P` for Gradle and `-D` for Maven. The old flags no longer trigger model installation.
 
-At runtime, use `incognito.onnx.model` for a recommended model or `incognito.model.provider` and `incognito.model.name` for a custom provider.
+At runtime, use `incognito.onnx.model` for a recommended model or `incognito.model.provider` and `incognito.model.name` for a [custom provider](STARTER.md#select-a-named-model).
 
-From the repository root, stage the unpublished snapshots once with JDK 21 or 25. This does not install them in your global Maven repository.
+From the repository root, use JDK 21 or 25 to stage the `0.1.0` artifacts in `examples/target/repository`. These commands skip installation in your global Maven repository.
 
 ```sh
 ./mvnw -pl starter,model-setup -am package
@@ -70,7 +79,7 @@ gradle -p examples/gradle -Pincognito.setup.model=pii-br -Pincognito.setup.direc
 
 Both builds support both model keys. Without a directory override they use `models/<model key>` relative to the consumer project. Without a model key they skip provisioning. Once build dependencies and model files are cached, use `--offline` with Gradle or `-o` with Maven. A missing model fails offline before any download. The PT-BR vocabulary is derived from tokenizer.json in token-ID order. English uses the upstream vocabulary directly.
 
-For external projects install snapshots with `./mvnw install` and use the [Maven](examples/reference/pom.xml) or [Gradle](examples/gradle/build.gradle.kts) configuration. These examples write to a project-specific directory. Set the runtime `onnx.directory` to the deployed path. Enable the guarded builder and provide a review policy separately.
+For external projects install the artifacts with `./mvnw install` and use the [Maven](examples/reference/pom.xml) or [Gradle](examples/gradle/build.gradle.kts) configuration. In Gradle, point the repository for `io.github.abrxu` at `mavenLocal()` after installation. Set the runtime `onnx.directory` to the deployed path. Enable the guarded builder and provide a review policy separately.
 
 To run the detector tests after provisioning both directories above, use
 
@@ -82,20 +91,33 @@ To run the detector tests after provisioning both directories above, use
 
 ## Java usage
 
+After `./setup-models`, use the block for the input language. The two examples run independently.
+
 ```java
 import incognito.DetectionProfile;
 import incognito.Scope;
+import incognito.onnx.EnglishDetector;
 import incognito.onnx.PtBrDetector;
 import java.nio.file.Path;
 
-try (var local = new PtBrDetector(Path.of(System.getenv("MODEL_DIR")));
+var models = Path.of(System.getProperty("user.home"), ".cache", "incognito", "models");
+
+try (var local = new PtBrDetector(models.resolve("pii-br"));
      var scope = new Scope()) {
     var detector = DetectionProfile.BALANCED.detector(local);
-    var candidate = scope.detectAndProtect("Meu nome é Mariana Oliveira.", detector);
+    var candidate = scope.detectAndProtect("Envie para demo@example.org.", detector);
+    // Envie para <EMAIL:…>.
+}
+
+try (var local = new EnglishDetector(models.resolve("pii-distilbert-en"));
+     var scope = new Scope()) {
+    var detector = DetectionProfile.BALANCED.detector(local);
+    var candidate = scope.detectAndProtect("Send to demo@example.org.", detector);
+    // Send to <EMAIL:…>.
 }
 ```
 
-Replace the detector class and directory for English. In a service, reuse a detector until shutdown. Each detector owns one CPU session. The defaults are two intra-op threads and one active inference at a time. Use a separate scope or authorized conversation for each security context. A failure stops processing. The local candidate still requires review. Choose a [guarded client](ADVISOR.md) for reviewed dispatch.
+In a service, reuse a detector until shutdown. Each detector owns one CPU session. The defaults are two intra-op threads and one active inference at a time. Use a separate scope or authorized conversation for each security context. A failure stops processing. The local candidate still requires review. Choose a [guarded client](ADVISOR.md) for reviewed dispatch.
 
 ## Parallel calls
 
@@ -138,11 +160,13 @@ Model file size is not a RAM budget. The Java process also holds a native runtim
 
 These earlier timings are per detection with `BALANCED` and include waiting for serialized model use. See [current load tests](CONCURRENCY.md) for configurable parallelism. Each English workload runs 20 warmups and 104 measured detections per worker-count setting. The combined configuration runs both models for each input. Its timing gives no evidence of improved accuracy. Select one model when the language is already known.
 
-After test compilation, reproduce the English and combined measurements with the command below. The RSS probe requires local access to `ps`. See [Portuguese evaluation](onnx/EVALUATION.md) for its separate benchmark, [bilingual comparisons](onnx/BILINGUAL.md) and [English conversations](onnx/ENGLISH-CONVERSATIONS.md) for coverage and failure cases.
+After [provisioning both models](#provision-once), reproduce the English and combined measurements from the repository root. The RSS probe requires local access to `ps`. See [Portuguese evaluation](onnx/EVALUATION.md) for its separate benchmark, [bilingual comparisons](onnx/BILINGUAL.md) and [English conversations](onnx/ENGLISH-CONVERSATIONS.md) for coverage and failure cases.
 
 ```sh
+./mvnw -pl onnx -am test-compile
+models="$HOME/.cache/incognito/models"
 ORT="$HOME/.m2/repository/com/microsoft/onnxruntime/onnxruntime/1.22.0/onnxruntime-1.22.0.jar"
 java -Xms64m -Xmx512m \
   -cp "onnx/target/test-classes:onnx/target/classes:core/target/classes:$ORT" \
-  incognito.onnx.ModelFootprint "$PWD/../models/pii-en" "$PWD/../models/pii-br"
+  incognito.onnx.ModelFootprint "$models/pii-distilbert-en" "$models/pii-br"
 ```

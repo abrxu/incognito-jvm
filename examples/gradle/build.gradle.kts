@@ -11,14 +11,14 @@ repositories {
         forRepository {
             maven { url = uri("../target/repository") }
         }
-        filter { includeGroup("dev.incognito") }
+        filter { includeGroup("io.github.abrxu") }
     }
     mavenCentral()
 }
 
 dependencies {
     implementation(platform("org.springframework.boot:spring-boot-dependencies:4.2.1"))
-    implementation("dev.incognito:incognito-spring-boot-starter:0.1.0-SNAPSHOT")
+    implementation("io.github.abrxu:incognito-spring-boot-starter:0.1.0")
     runtimeOnly("org.yaml:snakeyaml")
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -32,8 +32,8 @@ val selectedModel = providers.gradleProperty("incognito.setup.model")
 if (selectedModel.isPresent) {
     val modelSetup by configurations.creating
     dependencies {
-        modelSetup("dev.incognito:incognito-model-setup:0.1.0-SNAPSHOT")
-        runtimeOnly("dev.incognito:incognito-onnx:0.1.0-SNAPSHOT")
+        modelSetup("io.github.abrxu:incognito-model-setup:0.1.0")
+        runtimeOnly("io.github.abrxu:incognito-onnx:0.1.0")
     }
     val modelDirectory = providers.gradleProperty("incognito.setup.directory")
         .orElse(selectedModel.map { "models/$it" })

@@ -2,7 +2,7 @@
 
 This example constructs a detector directly. For injection, configuration in `application.properties`, optional models and metrics, see the [Incognito Quarkus extension](../../QUARKUS.md).
 
-This standalone Maven project uses [Quarkus 3.40 LTS](https://quarkus.io/releases/) with ArC for CDI. Its only Incognito dependency is `dev.incognito:incognito-core`. The [POM](pom.xml) pins the platform and adds `quarkus-junit` for tests. The plugin’s `<extensions>true</extensions>` enables the [standard Quarkus Maven lifecycle](https://quarkus.io/version/3.40/guides/maven-tooling/).
+This standalone Maven project uses [Quarkus 3.40 LTS](https://quarkus.io/releases/) with ArC for CDI. Its only Incognito dependency is `io.github.abrxu:incognito-core`. The [POM](pom.xml) pins the platform and adds `quarkus-junit` for tests. The plugin’s `<extensions>true</extensions>` enables the [standard Quarkus Maven lifecycle](https://quarkus.io/version/3.40/guides/maven-tooling/).
 
 ## Why the application needs no Incognito extension
 
@@ -14,7 +14,7 @@ This path needs no build-time registration of Incognito classes or automatic int
 
 ## Run from the repository root
 
-Use JDK 21 on Unix. The first two commands build and [stage the local snapshots](../README.md) and run the existing examples. The staging step also handles Spring artifacts, which stay outside this consumer's classpath. The last command downloads Quarkus dependencies into the isolated repository on first use.
+Use JDK 21 on Unix. The first two commands build and [stage the local JARs](../README.md) and run the existing examples. The staging step also handles Spring artifacts, which stay outside this consumer's classpath. The last command downloads Quarkus dependencies into the isolated repository on first use.
 
 ```sh
 ./mvnw -B -ntp -pl starter -am clean package

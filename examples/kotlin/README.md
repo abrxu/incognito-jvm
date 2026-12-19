@@ -45,7 +45,7 @@ The test uses `@SpringBootApplication(proxyBeanMethods = false)` so its configur
 
 ## Run from the repository root
 
-Use JDK 21 or 25. The script [stages the snapshots](../README.md) and builds the Kotlin consumer. The first run downloads Kotlin dependencies.
+Use JDK 21 or 25. The script [stages the local JARs](../README.md) and builds the Kotlin consumer. The first run downloads Kotlin dependencies.
 
 ```sh
 ./mvnw -B -ntp -pl starter -am clean package

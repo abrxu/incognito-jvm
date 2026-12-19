@@ -15,14 +15,15 @@ Use synthetic examples to start. If you evaluate private material, keep the file
 
 ## Run
 
-From the project root, use JDK 21 and the two [local models](../ONNX.md). Cache Maven dependencies first. The examples below use the standard local Maven repository. Update `ORT` if your cache lives elsewhere.
+From the project root, use JDK 21 and [run `./setup-models`](../ONNX.md#provision-once) to cache both models. Cache Maven dependencies first with `./mvnw -pl onnx -am test-compile` while online. The examples below use the standard local Maven repository. Update `ORT` if your cache lives elsewhere.
 
 ```sh
 ./mvnw -o -pl onnx -am test-compile
+models="$HOME/.cache/incognito/models"
 ORT="$HOME/.m2/repository/com/microsoft/onnxruntime/onnxruntime/1.22.0/onnxruntime-1.22.0.jar"
 cp="onnx/target/test-classes:onnx/target/classes:core/target/classes:$ORT"
-java -cp "$cp" incognito.onnx.LocalEvaluation pt ../models/pii-br onnx/src/test/resources/roles/portuguese.txt
-java -cp "$cp" incognito.onnx.LocalEvaluation en ../models/pii-en onnx/src/test/resources/roles/english.txt
+java -cp "$cp" incognito.onnx.LocalEvaluation pt "$models/pii-br" onnx/src/test/resources/roles/portuguese.txt
+java -cp "$cp" incognito.onnx.LocalEvaluation en "$models/pii-distilbert-en" onnx/src/test/resources/roles/english.txt
 ```
 
 Replace the final argument with your own labeled file. The evaluator reports the number of messages and controls for each profile. The output does not include prompts or per-message predictions. Examine the input labels independently before tuning a detector. For example, an unmarked contract number will count as an extra prediction if the detector correctly recognizes it.

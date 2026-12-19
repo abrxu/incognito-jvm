@@ -149,21 +149,22 @@ The [20 measurements](onnx/long-input-results.csv) cover four fresh JVMs in orde
 
 `rss_mib` and `heap_used_mib` are snapshots after each length. `run_peak_rss_mib` is the high-water mark of the whole JVM repeated for each row in that run. With two threads it was 687.8 MiB for PT-BR and 396.0 MiB for English. This includes a second tokenizer for isolated measurements. Memory at larger sizes may include allocations retained from earlier sizes.
 
-From the repository root after [provisioning](ONNX.md), run the default configuration with a fresh JVM per language. Prefix each Java command with `/usr/bin/time -l` on macOS to record maximum resident set size.
+From the repository root after [running `./setup-models`](ONNX.md#provision-once), run the default configuration with a fresh JVM per language. Prefix each Java command with `/usr/bin/time -l` on macOS to record maximum resident set size.
 
 ```sh
 ./mvnw -pl onnx -am test-compile
+models="$HOME/.cache/incognito/models"
 ort="$HOME/.m2/repository/com/microsoft/onnxruntime/onnxruntime/1.22.0/onnxruntime-1.22.0.jar"
 cp="onnx/target/test-classes:onnx/target/classes:core/target/classes:$ort"
-java -Xms128m -Xmx128m -XX:+AlwaysPreTouch -cp "$cp" incognito.onnx.LongInputBenchmark pt ../models/pii-br 30
-java -Xms128m -Xmx128m -XX:+AlwaysPreTouch -cp "$cp" incognito.onnx.LongInputBenchmark en ../models/pii-en 30
+java -Xms128m -Xmx128m -XX:+AlwaysPreTouch -cp "$cp" incognito.onnx.LongInputBenchmark pt "$models/pii-br" 30
+java -Xms128m -Xmx128m -XX:+AlwaysPreTouch -cp "$cp" incognito.onnx.LongInputBenchmark en "$models/pii-distilbert-en" 30
 ```
 
 For the one-thread control, append the intra-op thread count. Omitting the last argument keeps the default of two. Both runs use one active inference per session.
 
 ```sh
-java -Xms128m -Xmx128m -XX:+AlwaysPreTouch -cp "$cp" incognito.onnx.LongInputBenchmark pt ../models/pii-br 30 1
-java -Xms128m -Xmx128m -XX:+AlwaysPreTouch -cp "$cp" incognito.onnx.LongInputBenchmark en ../models/pii-en 30 1
+java -Xms128m -Xmx128m -XX:+AlwaysPreTouch -cp "$cp" incognito.onnx.LongInputBenchmark pt "$models/pii-br" 30 1
+java -Xms128m -Xmx128m -XX:+AlwaysPreTouch -cp "$cp" incognito.onnx.LongInputBenchmark en "$models/pii-distilbert-en" 30 1
 ```
 
 ## Does the service recover?

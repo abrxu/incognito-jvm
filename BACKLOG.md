@@ -1,29 +1,18 @@
-# Local issue drafts
+# Incognito JVM roadmap
 
-## P0 · PT-BR detection and evaluation
+## Detection in Brazilian Portuguese and English
 
-Track full coverage, exact types, and excess masking for each [bilingual challenge batch](onnx/CHALLENGE.md). Focus on conflicting phone and document labels in PT-BR and on English false alarms for quantities and public reference codes. Keep the [PT-BR regressions](onnx/EVALUATION.md), [bilingual challenge](onnx/BILINGUAL.md) and [English threads](onnx/ENGLISH-CONVERSATIONS.md) as regression evidence. Add independently authored samples with OCR artifacts, multilingual content and unusual address formatting. Evaluate dates under unfamiliar keys and partial document spans on a new split. Separate checksum evidence from policy so malformed identifiers still receive protection. Extend [the container trials](OPERATIONS.md) to a full Spring service with mixed request lengths and production logging. Prioritize Portuguese, followed by English. Preserve frozen test sets and collect fresh blind examples for subsequent releases.
+- **[Collect an independent OCR sample](https://github.com/abrxu/incognito-jvm/issues/1).** Ask new authors to invent forms with scan errors and realistic lookalikes in each language. Have a second reviewer check the labels before the first run. Keep the [previous intake](onnx/evaluation/intake/README.md) frozen for regression tests.
+- **[Measure false positives when languages mix](https://github.com/abrxu/incognito-jvm/issues/2).** Run the same messages through both local models and the rules alone. Check whether public references stay visible while nearby personal details remain covered. Report [exact matches, exposed text and excess masking](onnx/LOCAL-EVALUATION.md) separately for each language and model.
 
-## P0 · Identity and policies
+## Guarded calls and streams
 
-Extend the [ten bilingual conversations](onnx/TURNS.md) with repeated corrections of the same field, longer histories, aliases and conflicting claims from different sources. Test ambiguous values under more than two attribute types. Keep detection and linking thresholds independent. Add byte budgets and test repeated revocation under heavy contention. Evaluate selective redaction and user clarification in an instrumented local application. Never let a confirmed association enable disclosure.
+- **[Test the 510 WordPiece limit at dispatch](https://github.com/abrxu/incognito-jvm/issues/3).** The [bundled ONNX detectors](ONNX.md#model-and-rule-boundaries) reject longer inputs without splitting them. Verify that a 511-piece turn never reaches the chat model or enters history and that a reviewed 510-piece retry can succeed.
+- **[Measure HTTP 503s under sustained CPU pressure](https://github.com/abrxu/incognito-jvm/issues/4).** Repeat the [longer-message comparison](PERFORMANCE.md#choosing-onnx-concurrency-for-longer-messages) without draining the queues between measurement windows. Count full queues and admission timeouts separately, then check recovery on both HTTP and SSE.
 
-## P0 · Spring AI release qualification
+## First contributions without model files
 
-Guarded ChatClient calls and streams, a single approved tool, the starter, bounded conversation replay and inference in both languages have local tests. Verify the standalone consumer and HTTP checks on a clean CI runner. Test additional provider versions, cancellation under load, retry policies, logging, transport hooks and tool usage frames. Review the public API, name and [third-party terms](THIRD-PARTY.md) before distributing. The build runs locally and publishes no artifacts.
+- **[Count incomplete messages with hits](https://github.com/abrxu/incognito-jvm/issues/5).** Extend [LocalEvaluation](onnx/src/test/java/incognito/onnx/LocalEvaluation.java) to count messages where the detector found something but left part of a labeled value exposed.
+- **[Combine two language rules in one message](https://github.com/abrxu/incognito-jvm/issues/6).** Extend the [plain Java example](examples/plain/LANGUAGES.md) with Spanish and German policy numbers side by side. Check that an unrelated product code stays visible and that restoration requires permission for both values.
 
-## P1 · Conversation continuity across replicas
-
-Store protected history and a versioned mapping separately with access control and expiry. Test pod A issuing a token, pod B continuing from the same protected transcript without reprocessing 20 turns, concurrent writes, stale mappings and deletion. Evaluate an optional Redis adapter. No mandatory service.
-
-## P1 · Session and tenant scopes
-
-Define separate opt-ins, revocation and allowed correlation across conversations. A shared tenant identifier is insufficient authorization. Test two principals with the same conversation ID.
-
-## P1 · Ambiguity suggestions
-
-Compare local abstention with opt-in candidate suggestions. Test invented candidates, injected instructions, stale replies and wrong associations. Require trusted confirmation before an identity-dependent operation.
-
-## P2 · Contributions
-
-Accept synthetic regression examples only. Consider a community dataset after provenance review. Keep telemetry off. Review model licenses independently of the code license.
+Use invented examples only. See [Contributing](CONTRIBUTING.md) for test commands and [Security](SECURITY.md) for private reporting.

@@ -2,9 +2,9 @@
 
 The experimental JVM extension provides an injectable `Pseudonymizer` backed by the same [Java detection profiles](core/src/main/java/incognito/DetectionProfile.java) as the Spring Boot starter. It targets Quarkus 3.40.2.1 and Java 21 or later. Applications call it explicitly before dispatch. There is no automatic HTTP or AI client interception.
 
-## Install the local snapshot
+## Install from source
 
-From the library checkout, run
+Until the [first release](RELEASE.md) reaches Maven Central, run this command from the library checkout.
 
 ```sh
 ./mvnw -Pquarkus -pl quarkus/deployment -am clean install
@@ -14,9 +14,9 @@ Quarkus resolves the deployment artifact at build time. In your application's Ma
 
 ```xml
 <dependency>
-  <groupId>dev.incognito</groupId>
+  <groupId>io.github.abrxu</groupId>
   <artifactId>incognito-quarkus</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>0.1.0</version>
 </dependency>
 ```
 
@@ -89,7 +89,7 @@ The extension selects a unique provider by `name()` and calls `detector("pii-v2"
 
 ## Enable a local model
 
-Add `dev.incognito:incognito-onnx` at the same version and review the [model terms](THIRD-PARTY.md). To install the recommended PT-BR model on first startup, use these properties.
+Add `io.github.abrxu:incognito-onnx` at the same version and review the [model terms](THIRD-PARTY.md). To install the recommended PT-BR model on first startup, use these properties.
 
 ```properties
 quarkus.incognito.profile=balanced
@@ -130,7 +130,7 @@ The first records `incognito.detection` and `incognito.detection.spans` for the 
 
 ## Verify the extension
 
-The [verification script](examples/verify-quarkus.sh) installs the snapshot into an isolated Maven repository. It tests startup and CDI overrides, the [core-only consumer](examples/quarkus/README.md) and the [packaged extension consumer](examples/quarkus-extension/src/test/java/example/TicketServiceTest.java). To also run the [model and meter tests](examples/quarkus-onnx/src/test/java/example/LocalModelTest.java), supply a directory with `pii-br` and `pii-en` subdirectories.
+The [verification script](examples/verify-quarkus.sh) installs the extension into an isolated Maven repository. It tests startup and CDI overrides, the [core-only consumer](examples/quarkus/README.md) and the [packaged extension consumer](examples/quarkus-extension/src/test/java/example/TicketServiceTest.java). To also run the [model and meter tests](examples/quarkus-onnx/src/test/java/example/LocalModelTest.java), supply a directory with `pii-br` and `pii-en` subdirectories.
 
 ```sh
 sh examples/verify-quarkus.sh

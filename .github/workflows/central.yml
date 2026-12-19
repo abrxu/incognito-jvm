@@ -1,0 +1,74 @@
+name: Maven Central
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: 'Sign and upload a release tag for manual approval in the Central Portal'
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: central-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Require a release tag for uploads
+        if: inputs.stage && github.ref_type != 'tag'
+        run: |
+          echo "::error::Select the release tag or disable staging."
+          exit 1
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build and check the bundle without credentials
+        run: |
+          ./mvnw -B -ntp -Prelease,quarkus -Dquarkus.analytics.disabled=true \
+            -DskipUpload=true -Dgpg.skip=true clean deploy
+          args=()
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            args+=(--tag "$GITHUB_REF_NAME")
+          fi
+          python3 scripts/verify-central.py target/central-publishing/central-bundle.zip --unsigned "${args[@]}"
+
+  stage:
+    needs: preview
+    if: inputs.stage && github.ref_type == 'tag' && github.repository == 'abrxu/incognito-jvm'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: maven-central
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          server-id: central
+          server-username: CENTRAL_USERNAME
+          server-password: CENTRAL_PASSWORD
+          gpg-private-key: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
+          gpg-passphrase: MAVEN_GPG_PASSPHRASE
+      - name: Sign, upload and wait for validation
+        env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+        run: |
+          : "${CENTRAL_USERNAME:?Missing Central token username}"
+          : "${CENTRAL_PASSWORD:?Missing Central token password}"
+          : "${MAVEN_GPG_PASSPHRASE:?Missing signing passphrase}"
+          ./mvnw -B -ntp -Prelease,quarkus -Dquarkus.analytics.disabled=true clean deploy
+          python3 scripts/verify-central.py target/central-publishing/central-bundle.zip --signed --tag "$GITHUB_REF_NAME"

@@ -2,11 +2,18 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <parent>
-        <groupId>dev.incognito</groupId>
+        <groupId>io.github.abrxu</groupId>
         <artifactId>incognito-quarkus-parent</artifactId>
-        <version>0.1.0-SNAPSHOT</version>
+        <version>0.1.0</version>
     </parent>
     <artifactId>incognito-quarkus-deployment</artifactId>
+    <name>Incognito for Quarkus Deployment</name>
+    <description>Register the Incognito extension and its CDI beans at Quarkus build time.</description>
+
+    <properties>
+        <!-- The extension's build processor is package-private. -->
+        <incognito.javadoc.show>package</incognito.javadoc.show>
+    </properties>
 
     <dependencies>
         <dependency>
@@ -14,7 +21,7 @@
             <artifactId>quarkus-arc-deployment</artifactId>
         </dependency>
         <dependency>
-            <groupId>dev.incognito</groupId>
+            <groupId>io.github.abrxu</groupId>
             <artifactId>incognito-quarkus</artifactId>
             <version>${project.version}</version>
         </dependency>

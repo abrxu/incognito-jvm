@@ -2,7 +2,7 @@ set -eu
 root=$(CDPATH='' cd "$(dirname "$0")/.." && pwd)
 repository="$root/examples/target/repository"
 cache=${MAVEN_REPO_LOCAL:-$HOME/.m2/repository}
-version=0.1.0-SNAPSHOT
+version=0.1.0
 
 usage() {
     printf 'Usage: sh examples/verify.sh [models | kotlin [-o] | local [-o] | reference [-o]]\n' >&2
@@ -16,7 +16,7 @@ esac
 
 stage() {
     artifact=incognito-$1
-    destination="$repository/dev/incognito/$artifact/$version"
+    destination="$repository/io/github/abrxu/$artifact/$version"
     mkdir -p "$destination"
     cp "$root/$2/pom.xml" "$destination/$artifact-$version.pom"
     if [ "$2" != . ]; then
