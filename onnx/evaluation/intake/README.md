@@ -65,6 +65,20 @@ It left 223 PT-BR and 181 English units exposed. Of the 27 incomplete messages,
 `incompleteWithHits` count isolates these cases. Rejecting only empty hit lists
 would still let these messages through. Review the whole candidate locally.
 
+## Regression after changes to document fields
+
+With the rules at `7728d1f`, all profiles returned PASSPORT for the two
+Portuguese passports and DRIVER_LICENSE for the CNH. The tests check these
+subtypes separately. The frozen DOCUMENT labels still count all five
+Portuguese subtypes as unmatched predictions. Balanced still covered 76/76
+spans across both languages, with 67 exact matches and no excess masking.
+
+Performance covered two additional passports. PT-BR coverage rose to 28/40
+and exposed units fell to 207/736. Exact precision fell to 82.1% (23 TP, 5 FP,
+17 FN) because the two new matches used the specific passport type. English
+scores were unchanged. Across both languages, 25 messages still had exposed
+values and 11 of those already had another detection. No control was flagged.
+
 ## Reproduce
 
 Run from the repository root after [model setup](../../../ONNX.md). The regular
