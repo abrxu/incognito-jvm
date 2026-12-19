@@ -16,6 +16,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -31,9 +32,9 @@ public class IncognitoAdvisorAutoConfiguration {
     private static final String BUILDER_NAME = "incognitoChatClientBuilder";
     private static final String OWNERSHIP_ERROR = "Spring Incognito requires exclusive ownership of ChatClient.Builder";
 
-    public record Settings(DetectionProfile profile, Advisor advisor) {}
+    @ConfigurationProperties("spring.incognito")
+    public record Settings(@DefaultValue("BALANCED") DetectionProfile profile, @DefaultValue Advisor advisor) {}
 
-    @ConfigurationProperties("spring.incognito.advisor")
     public record Advisor(String trustedSystemPrompt) {}
 
     static final class GuardedBuilderFactory {
@@ -72,13 +73,8 @@ public class IncognitoAdvisorAutoConfiguration {
     @ConditionalOnClass({ChatClient.class, ChatModel.class, IncognitoAdvisor.class, DispatchReview.class,
             ProtectedChat.class, ProtectedTools.class})
     @Import(DetectionConfiguration.class)
-    @EnableConfigurationProperties(Advisor.class)
+    @EnableConfigurationProperties(Settings.class)
     static class Guard {
-
-        @Bean
-        Settings incognitoAdvisorSettings(DetectionConfiguration.Settings settings, Advisor advisor) {
-            return new Settings(settings.profile(), advisor);
-        }
 
         @Bean
         @Lazy(false)
