@@ -35,8 +35,11 @@ class CorpusInventoryTests {
             }
             assertThat(line).as("%s rows", path).isPositive();
         }
+        for (var row : Corpus.load(IntakeTests.ROOT, IntakeTests.LANGUAGES)) {
+            inventory.add(row);
+        }
         System.out.printf("corpus files=%d rows=%d controls=%d spans=%d uniqueRows=%d templates=%d%n",
-                files.size(), inventory.rows, inventory.controls, inventory.spans,
+                files.size() + IntakeTests.LANGUAGES.size(), inventory.rows, inventory.controls, inventory.spans,
                 inventory.texts.size(), inventory.templates.size());
     }
 

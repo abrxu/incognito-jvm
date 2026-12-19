@@ -71,6 +71,8 @@ The manual **Verify** workflow offers the same check on JDK 21 when you select *
   -Dincognito.en.directory="$PWD/../models/pii-en" -Dincognito.holdout=true
 ```
 
+Use `-Dincognito.breakdown=true` to inspect type and domain counts. [CorpusInventoryTests](onnx/src/test/java/incognito/onnx/CorpusInventoryTests.java) checks for normalized duplicates, and [model-free challenge tests](onnx/CHALLENGE.md#checks-without-model-files) catch regressions in the rules.
+
 Check each module's `target/surefire-reports` for executed and skipped tests. In [ChallengeTests](onnx/CHALLENGE.md), the reserve, acceptance and audit batches run inside the language tests only when `incognito.holdout=true`. Check for those batches in the output even if the language tests report zero skips.
 
 ## Open a pull request
