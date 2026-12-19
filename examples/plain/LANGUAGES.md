@@ -1,6 +1,6 @@
 # Extend detection with a local language rule
 
-[LanguageExtensionTest](src/test/java/example/LanguageExtensionTest.java) protects an insurance policy number in Spanish and German. It uses only `incognito-core`. These are two synthetic forms with a known format. They do not establish general Spanish or German detection quality.
+[LanguageExtensionTest](src/test/java/example/LanguageExtensionTest.java) protects an insurance policy number in Spanish and German. A Chinese label exercises the Unicode word boundary. It uses only `incognito-core`. These are synthetic forms with a known format. They do not establish general language coverage.
 
 ## Try another label
 
@@ -8,7 +8,7 @@
 2. Run the [consumer tests](../README.md) from the repository root. Check both the complete protected text and the exact restored text. The example also checks that allowing only the email cannot restore the policy number.
 3. Adapt the pattern to the actual identifier format. Add near misses, names with diacritics, punctuation, mixed languages and cases where another detector could match the same span. Use synthetic data only.
 
-The factory quotes the field label and captures only the value. For another format, implement [`Detector`](../../core/src/main/java/incognito/Detector.java) and return one `Hit` per sensitive span. Use offsets into the original Java string, in UTF-16 code units, with an inclusive start and an exclusive end. The emoji before the label in both fixtures catches many offset mistakes. Keep the same type across languages for the same concept. The second test checks that the same policy number retains its token when a conversation switches languages.
+The factory quotes the field label and captures only the value. For another format, implement [`Detector`](../../core/src/main/java/incognito/Detector.java) and return one `Hit` per sensitive span. Use offsets into the original Java string, in UTF-16 code units, with an inclusive start and an exclusive end. The emoji before the label in each fixture catches many offset mistakes. Keep the same type across languages for the same concept. The second test checks that the same policy number retains its token when a conversation switches languages.
 
 ## Choose how to run it
 

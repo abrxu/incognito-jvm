@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class LanguageExtensionTest {
 
     private static Detector policyNumber(String label) {
-        var pattern = Pattern.compile("(?iu)\\b" + Pattern.quote(label)
+        var pattern = Pattern.compile("(?iU)\\b" + Pattern.quote(label)
                 + "\\h{0,3}:\\h{0,3}([a-z]{2}-[0-9]{4})(?![\\p{L}\\p{M}\\p{N}_-])");
         return text -> pattern.matcher(text).results()
                 .map(hit -> new Detector.Hit("POLICY_ID", hit.start(1), hit.end(1))).toList();
@@ -28,7 +28,8 @@ class LanguageExtensionTest {
     @ParameterizedTest
     @CsvSource({
             "número de póliza, 📄 NÚMERO DE PÓLIZA: QX-7041. Contacto, Lote",
-            "Versicherungsnummer, 📄 Versicherungsnummer: QX-7041. Rückfragen, Baureihe"
+            "Versicherungsnummer, 📄 Versicherungsnummer: QX-7041. Rückfragen, Baureihe",
+            "保单号, 📄 保单号: QX-7041. 联系, 批次"
     })
     void protectsTheValueAlongsideAnEmail(String label, String message, String control) {
         var detector = DetectionProfile.BALANCED.detector(policyNumber(label));
@@ -44,6 +45,7 @@ class LanguageExtensionTest {
             assertThrows(IllegalArgumentException.class, () -> scope.restore(result.text(), Set.of(email)));
             assertEquals(input, scope.restore(result.text(), Set.of(policy, email)));
         }
+        assertEquals(List.of(), detector.detect("é" + label + ": QX-7041"));
         assertEquals(List.of(), detector.detect(control + ": QX-7041"));
         assertEquals(List.of(), detector.detect(label + ": QX-7041B"));
     }
