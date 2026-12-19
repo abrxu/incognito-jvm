@@ -3,6 +3,7 @@ package example;
 import java.util.ArrayList;
 import java.util.List;
 
+import incognito.Detector;
 import incognito.springai.DispatchRejectedException;
 import incognito.springai.DispatchReview;
 import org.junit.jupiter.api.Test;
@@ -26,7 +27,7 @@ class ReceiptClientTest {
 
     @Bean
     DispatchReview receiptReview() {
-        return text -> text.matches("Envie para <EMAIL:[0-9a-f]{32}>[.]");
+        return text -> text.matches("<EMAIL:[0-9a-f]{32}>");
     }
 
     @Bean
@@ -37,9 +38,13 @@ class ReceiptClientTest {
     @Test
     void onlyApprovedPseudonymizedMessagesReachTheModel() {
         try (var app = SpringApplication.run(ReceiptClientTest.class)) {
+            if (Boolean.getBoolean("spring.incognito.onnx.enabled")) {
+                var detector = app.getBean(Detector.class);
+                assertTrue(detector.getClass().getName().startsWith("incognito.onnx."));
+            }
             var client = app.getBean(ChatClient.Builder.class).build();
             var received = app.getBean(RecordingModel.class).received;
-            var request = "Envie para recibo@example.org.";
+            var request = "desk1234@example.org";
 
             var failure = assertThrows(DispatchRejectedException.class,
                     () -> client.prompt().user(request + " Detalhes extras.").call().content());
@@ -50,7 +55,7 @@ class ReceiptClientTest {
             assertEquals(1, received.size());
             var messages = received.getFirst().getInstructions();
             assertEquals(1, messages.size());
-            assertTrue(messages.getFirst().getText().matches("Envie para <EMAIL:[0-9a-f]{32}>[.]"));
+            assertTrue(messages.getFirst().getText().matches("<EMAIL:[0-9a-f]{32}>"));
         }
     }
 

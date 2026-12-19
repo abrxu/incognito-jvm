@@ -26,7 +26,7 @@ dependencies {
 
 Enable the advisor in [application.yml](src/test/resources/application.yml), supply a local `DispatchReview` and use the Boot-managed `ChatClient.Builder`. The [migration guide](../boot/README.md) covers clients that bypass the advisor.
 
-The example uses rules only. The review allows one receipt template. The model gets a single message containing an email token for `Envie para recibo@example.org.`. Adding unexpected text triggers `REVIEW_DENIED` before the model receives a call. Adjust the review and the [detector profile](../../STARTER.md) for your own message formats.
+The default example uses rules only. [Select a model at build time](../../ONNX.md#provision-once) to test the same guard with local inference. The review allows one receipt template. The model gets a single message containing an email token for `desk1234@example.org`. Adding unexpected text triggers `REVIEW_DENIED` before the model receives a call. Adjust the review and the [detector profile](../../STARTER.md) for your own message formats.
 
 ## Check the resolved Boot version
 

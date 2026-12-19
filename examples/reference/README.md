@@ -15,7 +15,7 @@ The [build script](../verify.sh) stages library snapshots in `examples/target/re
 
 ### Brazilian Portuguese
 
-If you have no model files, review [the terms](../../THIRD-PARTY.md) and run `python3 onnx/setup.py ../models/pii-br` once with network access. Skip this step for an existing model directory. Start the service in the foreground.
+If you have no model files, review [the terms](../../THIRD-PARTY.md) and follow the [Gradle or Maven setup](../../ONNX.md#provision-once) for `pii-br` in `../models/pii-br`. Skip this step for an existing model directory. Start the service in the foreground.
 
 ```sh
 java -Xms256m -Xmx256m -XX:+AlwaysPreTouch \
@@ -25,7 +25,7 @@ java -Xms256m -Xmx256m -XX:+AlwaysPreTouch \
 
 ### English
 
-Stop the previous process with Ctrl+C. If needed, provision the English model once with `python3 onnx/setup.py ../models/pii-en pii-distilbert-en`.
+Stop the previous process with Ctrl+C. If needed, provision the English model once with the [Maven or Gradle setup](../../ONNX.md#provision-once) for `pii-distilbert-en` in `../models/pii-en`.
 
 ```sh
 java -Xms256m -Xmx256m -XX:+AlwaysPreTouch \
