@@ -2,6 +2,8 @@
 
 Run a guarded Spring AI request over HTTP or server-sent events (SSE). The service binds to `127.0.0.1`. It uses a real local ONNX detector and an in-process `ChatModel` that returns a fixed answer. No provider key, database, Prometheus server or separate inference service is required.
 
+For a sustained test, the [combined launcher](LOAD.md) starts and stops the service, sends HTTP requests and runs bilingual conversations in a second JVM. Choose an eight-second smoke test or a full hour.
+
 ## Build and start
 
 Run these commands from the repository root with JDK 21. The first build needs Maven Central for the wrapper, plugins and dependencies. Skip the first command if you already packaged the current library.

@@ -22,8 +22,7 @@ public enum DetectionProfile {
             labeled("DATE_OF_BIRTH", "nascimento|nascido|nascida|data_nasc|birthdate", "\\d{4}-\\d{2}-\\d{2}|\\d{2}/\\d{2}/\\d{4}"),
             labeled("CEP", "cep|zipcode", "\\d{5}-?\\d{3}"));
 
-    private static final Detector BROAD = Detector.combine(
-            NameFields::broad,
+    private static final Detector BROAD_NUMBERS = Detector.combine(
             rule("DOCUMENT", "(?<!\\d)\\d{6,20}(?!\\d)"),
             rule("DATE", "(?<!\\d)\\d{4}-\\d{2}-\\d{2}(?!\\d)"),
             rule("DATE", "(?<!\\d)\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4}(?!\\d)"),
@@ -41,7 +40,10 @@ public enum DetectionProfile {
             if (this != STRICT) {
                 return hits;
             }
-            var broad = DetectionText.additional(hits, BROAD.detect(text), (hit, candidate) -> true);
+            var names = NameFields.broad(text, hits);
+            var candidates = names.isEmpty() ? BROAD_NUMBERS.detect(text)
+                    : Detector.combine(ignored -> names, BROAD_NUMBERS).detect(text);
+            var broad = DetectionText.additional(hits, candidates, (hit, candidate) -> true);
             return broad.isEmpty() ? hits : Detector.combine(ignored -> hits, ignored -> broad).detect(text);
         };
     }

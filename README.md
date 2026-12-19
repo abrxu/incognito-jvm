@@ -6,7 +6,7 @@ Use the Java core on its own, call Spring AI with explicitly labeled fields, or 
 
 **Pre-release · Local snapshots only** · Java 21 bytecode · Tested on JDK 21 and 25 · Spring Boot 4.2.1 · Spring AI 2.1.1 · [Apache-2.0](LICENSE)
 
-[Kotlin](examples/kotlin/README.md) · [Gradle](examples/gradle/README.md) · [Maven](STARTER.md) · [Quarkus JVM](examples/quarkus/README.md) · [Migrate a client](examples/boot/README.md) · [Run the service](examples/reference/README.md) · [Explore conversations](CONVERSATIONS.md) · [Read the measurements](PERFORMANCE.md)
+[Início rápido em português](INICIO.md) · [Kotlin](examples/kotlin/README.md) · [Gradle](examples/gradle/README.md) · [Maven](STARTER.md) · [Quarkus JVM](examples/quarkus/README.md) · [Migrate a client](examples/boot/README.md) · [Run the service](examples/reference/README.md) · [Explore conversations](CONVERSATIONS.md) · [Read the measurements](PERFORMANCE.md)
 
 ## What does the provider see?
 

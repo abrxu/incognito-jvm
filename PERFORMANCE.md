@@ -2,6 +2,8 @@
 
 For one hour of concurrent PT-BR and English conversations under Linux CPU and memory limits, see the [bilingual stability test](examples/reference/MIXED.md).
 
+To run both a packaged HTTP service and those conversations concurrently, use the [combined load test](examples/reference/LOAD.md). It includes a short smoke test and completion checks for both drivers.
+
 The long-input and HTTP experiments ran on a different machine. The first measures how local detection changes with message length. The second drives a packaged Spring Boot application over loopback HTTP with short synthetic messages. Both use the [pinned model files](ONNX.md), the `balanced` profile and a local CPU on an Apple M4 with 10 cores, 16 GiB of RAM, macOS arm64, Microsoft JDK 21.0.10 and ONNX Runtime 1.22.0. No container quota was applied. See [container measurements](OPERATIONS.md) for constrained environments.
 
 ## How much memory do the rules allocate?
@@ -42,6 +44,27 @@ done
 ```
 
 The recorded run also used `nice -n 10 taskset -c 4` before each Java command. Choose an available logical CPU on your host if using Linux affinity. Allocation counters require a compatible JDK.
+
+### Cost of checking personal name fields
+
+After adding more field and record patterns, we compared `9ec83bf` with `ad6c07b`.
+The latter skips two pattern scans if the normalized text lacks a required name cue.
+All 4,820 outputs matched on 1,205 synthetic inputs across the baseline and the
+three profiles with an empty local model. That comparison checks equivalence on
+these inputs. It does not measure model accuracy.
+
+Using the same 42 turns and 8,400 measured calls per JVM, we ran the performance
+profile before, after, after and before the change on one logical CPU with JDK 21,
+Serial GC, a fixed 128 MiB heap and nice level 12. The HTTP and mixed workloads
+shared the same host. The mean of the two p50s fell by 9.8%. The p95s show
+no reliable improvement.
+
+| Revision | Allocated bytes/call | p50 (µs) | p95 (µs) |
+| --- | ---: | ---: | ---: |
+| `9ec83bf` | 56,404 | 573.20 | 1,773.84 |
+| `ad6c07b` | 55,507 | 521.42 | 1,801.35 |
+| `ad6c07b` | 55,591 | 514.77 | 1,771.10 |
+| `9ec83bf` | 56,425 | 575.12 | 1,775.40 |
 
 ## How much does a long prompt cost?
 

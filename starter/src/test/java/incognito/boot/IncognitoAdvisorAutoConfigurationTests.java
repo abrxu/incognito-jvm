@@ -10,6 +10,7 @@ import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationHandler;
 import io.micrometer.observation.ObservationRegistry;
 
+import incognito.DetectionProfile;
 import incognito.Detector;
 import incognito.Scope;
 import incognito.springai.DispatchRejectedException;
@@ -29,6 +30,8 @@ import org.springframework.ai.chat.observation.ChatModelObservationDocumentation
 import org.springframework.ai.chat.observation.DefaultChatModelObservationConvention;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.test.context.FilteredClassLoader;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.annotation.Order;
@@ -57,6 +60,57 @@ class IncognitoAdvisorAutoConfigurationTests {
         runner.run(context -> assertThat(context).doesNotHaveBean("incognitoChatClientBuilder"));
         enabled.withPropertyValues("spring.incognito.enabled=false")
                 .run(context -> assertThat(context).doesNotHaveBean("incognitoChatClientBuilder"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"incognito.springai", "org.springframework.ai"})
+    void refusesAnExplicitGuardWhenItsDependenciesAreMissing(String excluded) {
+        enabled.withClassLoader(new FilteredClassLoader(excluded))
+                .withPropertyValues("spring.incognito.profile=performance")
+                .run(context -> assertThat(context.getStartupFailure())
+                        .hasMessageContaining("spring.incognito.advisor.enabled requires incognito-spring-ai"));
+    }
+
+    @Test
+    void globalDisableAlsoSuppressesTheGuardDependencyCheck() {
+        enabled.withClassLoader(new FilteredClassLoader("incognito.springai"))
+                .withPropertyValues("spring.incognito.enabled=false")
+                .run(context -> assertThat(context).hasNotFailed().doesNotHaveBean("incognitoChatClientBuilder"));
+    }
+
+    @Test
+    void preservesTheAdvisorSettingsBeanNameAndDefaults() {
+        enabled.withBean(Detector.class, Detector::baseline)
+                .withBean(DispatchReview.class, () -> text -> false)
+                .run(context -> {
+                    assertThat(context).hasNotFailed().hasSingleBean(IncognitoAdvisorAutoConfiguration.Settings.class);
+                    var settings = context.getBean(IncognitoAdvisorAutoConfiguration.Settings.class);
+                    assertThat(context.getBean("spring.incognito-incognito.boot.IncognitoAdvisorAutoConfiguration$Settings"))
+                            .isSameAs(settings);
+                    assertThat(settings.profile()).isEqualTo(DetectionProfile.BALANCED);
+                    assertThat(settings.advisor().trustedSystemPrompt()).isNull();
+                });
+    }
+
+    @EnableConfigurationProperties(IncognitoAdvisorAutoConfiguration.Settings.class)
+    record SettingsConsumer(IncognitoAdvisorAutoConfiguration.Settings settings) {}
+
+    @Test
+    void hostCanEnableAndInjectAdvisorSettingsAlongsideConfiguredDetectionRules() {
+        enabled.withUserConfiguration(SettingsConsumer.class)
+                .withPropertyValues("spring.incognito.profile=performance",
+                        "spring.incognito.advisor.trusted-system-prompt=Write a receipt.",
+                        "spring.incognito.rules[0].type=LOT", "spring.incognito.rules[0].pattern=LOT-[A-Z]{3}")
+                .withBean(DispatchReview.class, () -> text -> text.matches("<LOT:[0-9a-f]{32}>"))
+                .run(context -> {
+                    assertThat(context).hasNotFailed().hasSingleBean(IncognitoAdvisorAutoConfiguration.Settings.class);
+                    var settings = context.getBean(SettingsConsumer.class).settings();
+                    assertThat(settings.profile()).isEqualTo(DetectionProfile.PERFORMANCE);
+                    assertThat(settings.advisor().trustedSystemPrompt()).isEqualTo("Write a receipt.");
+                    var client = context.getBean(ChatClient.Builder.class).build();
+                    client.prompt().system("Write a receipt.").user("LOT-XYZ").call().content();
+                    assertThat(outbound).singleElement().asString().contains("<LOT:").doesNotContain("LOT-XYZ");
+                });
     }
 
     @Test

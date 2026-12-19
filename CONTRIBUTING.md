@@ -79,3 +79,5 @@ Check each module's `target/surefire-reports` for executed and skipped tests. In
 ## Open a pull request
 
 Link any related issue and list the checks you ran or skipped. For behavior changes, describe the difference and link the regression test. Update the affected guide and any relevant consumer example when an API or default changes. Report aggregate metrics and explain trade-offs such as increased masking of public codes.
+
+For a public API change, check both source and binary compatibility. Compile an isolated consumer against the previous JARs, run it with the new JARs and then recompile it. Keep the matching Spring dependency versions for each run. Compare constructors and method descriptors with `javap -public -s` and check record patterns and runtime annotations separately. Describe any migration steps in the [starter guide](STARTER.md#updating-a-local-snapshot).
