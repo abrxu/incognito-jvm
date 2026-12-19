@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ConversationEvaluationTests {
 
-    private static final Pattern OWNER = Pattern.compile("⟦([A-Z_]+)#([a-z0-9?]+):");
+    static final Pattern OWNER = Pattern.compile("⟦([A-Z_]+)#([a-z0-9?]+):");
     static final Pattern TOKEN = Pattern.compile("<([A-Z][A-Z0-9_]{0,47}):[0-9a-f]{32}>");
     private static final List<String> DOMAINS = List.of("benefits", "delivery", "university", "lodging", "insurance");
 

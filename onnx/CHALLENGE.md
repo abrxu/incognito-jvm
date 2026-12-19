@@ -13,7 +13,11 @@ The comparison uses the source archive from before the phone classification chan
 | **BALANCED** | **Both** | **323 → 375 of 415** | **24 → 39 of 40** | **7 → 4 of 88** | **56 → 50** |
 | STRICT | Both | 308 → 362 of 415 | 24 → 39 of 40 | 25 → 22 of 88 | 401 → 382 |
 
+On the original 360 messages, BALANCED at `f76582b` produced 375 exact matches, 52 unmatched predictions and 40 unmatched annotations. These totals give 87.8% micro precision, 90.4% recall and 89.1% F1. The detector masked all 7,232 labeled UTF-16 units and 50 of 20,683 unlabeled units. The classification cases below form a separate batch.
+
 A model can label the tail of a phone number as a document. The profile now prefers a complete structured number over contained numeric guesses. Conflicting structured labels or crossing spans still produce a protected union. On the original set, BALANCED predictions without an exact annotation fell from 108 to 52. That count includes wrong types, extended spans and fragments. It differs from the number of clean messages flagged.
+
+A disagreement can also reflect the annotation policy. In the [PT-BR legal probe](src/test/resources/challenge-v2/pt/probe/legal.txt#L5) the frozen label for a CNH is `DOCUMENT`. PERFORMANCE predicts `DRIVER_LICENSE` at the same offsets. This counts as one covered span, one false positive and one false negative. Preserve this result when comparing revisions.
 
 The remaining [phone mismatch](src/test/resources/challenge-v2/pt/reserve/tech_support.txt#L7) has 11 digits and no explicit phone label. The fallback masks it as `CPF`. Use a trusted binding when the application knows the field. Four controls still trigger substitutions, including a highway location and invoice number in Portuguese and a return reference and ticket in English. The English detector now discards a single short `ADDRESS` prediction in narrow status code and quantity contexts. A nearby address cue or another detected value keeps the prediction.
 
@@ -83,20 +87,42 @@ For each committed turn, the test reconstructs original offsets from the tokens,
 - **Full coverage** requires every UTF-16 unit inside the annotation to be masked. A merged token or several adjacent tokens can cover a value.
 - **Exact** requires one prediction with matching start, end and type. Overlapping rules and model predictions can produce a generic `SENSITIVE` token. Type conflicts matter for applications that use typed links.
 - **Controls flagged** counts unmarked messages with any substitution. **Extra units** counts masked positions outside annotations on all messages.
-- Each language, batch and profile must retain full coverage, a minimum exact count and ceilings on control alarms and extra masked units. A detector that hides the entire message fails these checks.
+- For BALANCED and STRICT, each language and batch must retain full coverage, a minimum exact count and ceilings on control alarms and extra masked units. A detector that hides the entire message fails these checks.
+
+## Checks without model files
+
+Run the corpus audit and the rules-only diagnostic probes from the repository root. These tests also run during the default Maven build.
+
+```sh
+./mvnw -pl onnx -am test -Dtest=CorpusInventoryTests,ChallengeTests \
+  -Dsurefire.failIfNoSpecifiedTests=false -Dincognito.breakdown=true
+```
+
+[CorpusInventoryTests](src/test/java/incognito/onnx/CorpusInventoryTests.java) reads all ONNX test resource text files, including those with ownership markers and annotated controls. It compares independent messages and files after Unicode NFC normalization, lowercasing and folding whitespace. It also repeats the check with each sensitive value replaced by a placeholder to catch reused message templates. The detector still receives the original text with annotation markup removed. Repeated templates within a single thread can represent corrections, as in [the claims fixture](src/test/resources/conversations/claims.txt).
+
+The inventory at `f76582b` contains 78 files, 1,153 messages, 248 control rows and 1,434 labeled spans. The two repeated templates occur within the claims thread. It covers several tasks, from stateless detection through trusted identity binding. There is no single accuracy score for this collection. Duplicate checks cannot detect paraphrases, verify the author's intent or guarantee an independent split. Before adding a new blind batch, ask a second reviewer to verify its types, boundaries, negative controls and domain assumptions. Freeze the annotations and record the first run before tuning.
+
+[ChallengeTests](src/test/java/incognito/onnx/ChallengeTests.java) replays the 12 diagnostic conversations with PERFORMANCE, including 24 negative turns. The model-free checks enforce a minimum covered count and exact count and a maximum unmatched prediction count **per domain**. They also require exact phones and emails, zero masked controls and zero excess units across each language. A gain on one thread cannot offset a regression below another thread's limits.
+
+| Diagnostic baseline at `f76582b` | Fully covered | Exact | Fully covered names | Controls flagged |
+| --- | ---: | ---: | ---: | ---: |
+| PT-BR PERFORMANCE | 32/41 | 29/41 | 0/8 | 0/12 |
+| English PERFORMANCE | 50/74 | 50/74 | 1/24 | 0/12 |
+
+The name counts illustrate why these synthetic probes alone cannot qualify a profile for free-text use. Each domain has only one eight-turn conversation per split and language. Use `-Dincognito.breakdown=true` for per-thread metrics and per-type totals within each batch and profile. The flag prints counts without message text. A type's precision uses predictions of that type. Its recall and coverage use annotations of that type. A wrong label reduces exact recall and can still provide full coverage. A dash means the denominator is zero. The [local evaluation guide](LOCAL-EVALUATION.md#read-the-results) describes the unit and control denominators.
 
 ## Reproduce offline
 
 Use Java 21, cached Maven dependencies and the [two local model directories](../ONNX.md). From the project root run
 
 ```sh
-./mvnw -o -pl onnx -am test -Dtest=ChallengeTests,ConversationSemanticTests \
+./mvnw -o -pl onnx -am test -Dtest=CorpusInventoryTests,ChallengeTests,ConversationSemanticTests \
   -Dsurefire.failIfNoSpecifiedTests=false -Dincognito.holdout=true \
   -Dincognito.ptbr.directory="$PWD/../models/pii-br" \
   -Dincognito.en.directory="$PWD/../models/pii-en"
 ```
 
-Expect seven tests and zero skips. Without model paths, only fixture integrity and the rules-only graph test run. Omitting `incognito.holdout` selects diagnostics, evasion and the new classification cases for model inference. Add `-Dincognito.trace=true` for local failure analysis by row, offset and type. Trace output omits raw message text.
+Expect ten tests and zero skips. Without model paths, five tests run and five model-dependent tests skip. Omitting `incognito.holdout` selects diagnostics, evasion and the new classification cases for model inference. Add `-Dincognito.trace=true` for local failure analysis by row, offset and type. Trace output omits raw message text.
 
 ## Limits and next tests
 

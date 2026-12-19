@@ -479,6 +479,13 @@ final class EnglishConversationTests {
         return new String(bytes, StandardCharsets.UTF_8).lines().map(EnglishConversationTests::message).toList();
     }
 
+    static Corpus.Example unboundExample(String dataset, int line, String annotated) {
+        var message = message(annotated);
+        var spans = message.gold().stream().filter(gold -> !gold.control())
+                .map(gold -> new Detector.Hit(gold.type(), gold.start(), gold.end())).toList();
+        return new Corpus.Example(dataset, line, message.text(), spans);
+    }
+
     private static Message message(String annotated) {
         var text = new StringBuilder();
         var gold = new ArrayList<Gold>();
