@@ -14,10 +14,14 @@ final class StructuredDataDetector implements Detector {
             + "(?:(?:[a-z0-9]{4}" + BREAK + "){1,5}\\d{1,4}|\\d{3,4}))";
     private static final String CNPJ = "\\d{2}\\.?" + SPACE + "\\d{3}\\.?" + SPACE + "\\d{3}"
             + SPACE + "/?" + SPACE + "\\d{4}" + SPACE + "-?" + SPACE + "\\d{2}";
+    // The first twelve positions can contain letters. Require the standard punctuation or a CNPJ label.
+    private static final String FORMATTED_CNPJ = "[a-z0-9]{2}\\." + SPACE + "[a-z0-9]{3}\\." + SPACE
+            + "[a-z0-9]{3}" + SPACE + "/" + SPACE + "[a-z0-9]{4}" + SPACE + "-" + SPACE + "\\d{2}";
     private static final String CPF = "\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}";
     private static final String CARD = "\\d{4}(?:[.\\h-]?\\d{4}){3}";
     private static final Pattern ACCOUNT = Pattern.compile("(?i)(?<![a-z0-9])(?<iban>" + IBAN
-            + ")(?![a-z0-9])|(?<!\\d)(?<card>" + CARD + ")(?!\\d)|(?<!\\d)" + CNPJ + "(?!\\d)");
+            + ")(?![a-z0-9])|(?<!\\d)(?<card>" + CARD + ")(?!\\d)|(?<!\\d)" + CNPJ + "(?!\\d)"
+            + "|(?<![\\p{L}\\d])" + FORMATTED_CNPJ + "(?![\\p{L}\\d])");
     private static final String ID = "(?:[a-z]{1,10}+(?:-[a-z]{1,10}+)?-?[a-z]?)?\\d{4,20}+[a-z]?";
     private static final String SPLIT_ID = "[a-z](?:" + BREAK + "[a-z]){0,7}(?:" + SPACE + "-" + SPACE
             + "[a-z](?:" + BREAK + "[a-z]){0,7}){0,2}" + SPACE + "-" + SPACE + "\\d(?:" + SPACE + "\\d){3,17}+";
@@ -46,6 +50,8 @@ final class StructuredDataDetector implements Detector {
             match("SSN", "\\b(?:ssn|social security number)" + CONNECTOR + "(\\d{9})(?!\\d)"),
             match("CPF", "(?<!\\d)(" + CPF + ")(?!\\d)"),
             match("CPF", "\\bcpf(?: d[ao] (?:cliente|titular))?" + CONNECTOR + "(\\d(?:[.\\h-]{0,4}\\d){10})(?!\\d)"),
+            match("CNPJ", "\\bcnpj(?: d[ao] (?:cliente|titular|empresa|fornecedor))?" + CONNECTOR
+                    + "([a-z0-9]{12}\\d{2})(?![\\p{L}\\d])"),
             match("DRIVER_LICENSE", "\\bcnh(?:,?\\h{1,4}(?:que é|escrevi)|\\.\\h{1,4}é)?" + CONNECTOR + "(" + digits(11) + ")(?!\\d)"),
             match("RG", "(?<!\\d)(\\d{8}-[0-9X]|\\d{2}[.\\h]\\d{3}[.\\h]\\d{3}[\\h-][0-9X])(?!\\d)"),
             text -> ACCOUNT.matcher(text).results().map(hit -> {
