@@ -11,13 +11,13 @@ import java.util.regex.Pattern;
 final class ObfuscationDetector implements Detector {
     private static final String WORD = "[\\p{L}\\p{M}\\p{N}]";
     private static final String LATIN_LETTER = "\\p{IsLatin}\\p{M}{0,3}";
-    private static final String LOCAL = "[\\p{L}\\p{M}0-9._%+-]";
+    private static final String LOCAL = EmailPatterns.LOCAL;
     private static final String SPELLED_LOCAL = "[\\p{L}0-9](?:\\h{1,3}[\\p{L}0-9]){2,31}";
     private static final String DOMAIN = "[\\p{L}\\p{M}0-9-]{1,63}";
     private static final String SPACE = "\\h{0,8}";
     private static final String AT = separator("@", "at|arroba");
     private static final String DOT = "(?:\\.|\\h{1,8}\\.\\h{0,8}|" + separator("", "dot|ponto") + ")";
-    private static final Pattern EMAIL = Pattern.compile("(?iu)(?<!" + LOCAL + ")"
+    private static final Pattern EMAIL = Pattern.compile("(?iu)" + EmailPatterns.START
             + "((?:" + SPELLED_LOCAL + "|" + LOCAL + "{1,64}+)(?:" + DOT + LOCAL + "{1,64}+){0,5})" + "(" + AT + ")" + "(" + DOMAIN + "(?:" + DOT + DOMAIN + "){0,8}"
             + DOT + "[\\p{L}\\p{M}]{2,24})(?![\\p{L}\\p{M}0-9-])");
     private static final Pattern PLAIN_AT = Pattern.compile("(?iu)\\h+(?:at|arroba)\\h+");
@@ -25,7 +25,7 @@ final class ObfuscationDetector implements Detector {
     private static final Pattern LOCAL_SPACE = Pattern.compile("\\h");
     private static final Pattern EMAIL_CUE = cue("e[- ]?mail(?:\\h+(?:address|é|is))?|correio\\h+eletr[oô]nico");
     private static final Pattern SPOKEN_AT = Pattern.compile("(?iu)\\barroba\\b");
-    private static final Pattern MAILBOX_PREFIX = Pattern.compile("(?<!" + LOCAL + ")(" + LOCAL + "{2,32}+)\\h{1,4}$");
+    private static final Pattern MAILBOX_PREFIX = Pattern.compile(EmailPatterns.START + "(" + LOCAL + "{2,32}+)\\h{1,4}$");
     private static final Set<String> MAILBOX_CONTEXT = Set.of("para", "por", "em", "no", "na", "de", "do", "da",
             "agora", "apenas", "somente", "esse", "este", "meu", "seu", "nosso");
     private static final Pattern DELIVERY_CUE = cue("use|utilize|(?:envie|mande|escreva|responda)\\h{1,4}para");
@@ -34,7 +34,22 @@ final class ObfuscationDetector implements Detector {
     private static final Pattern RG_CUE = cue("rg|registro\\h+geral");
     private static final String FAMILY_NAME = "(?:sobrenome|surname|(?:last|family)\\h{1,4}name)";
     private static final String NAME_PART = "\\p{Lu}\\p{M}{0,3}(?:[-'’]?" + LATIN_LETTER + "){1,47}+";
-    private static final String FAMILY_PART = "(?:(?iu:da|de|do|das|dos)\\h{1,4})?" + NAME_PART;
+    private static final String PARTICLE = "(?:(?iu:d[aeo]s?|de\\h{1,4}l[ao]s?|van(?:\\h{1,4}de[rn])?|von)\\h{1,4})?";
+    private static final String FAMILY_PART = PARTICLE + NAME_PART;
+    private static final String JOIN = "(?:[-_]|\\h{1,4}+)?";
+    private static final String NAME_FIELD = "(?:nome" + JOIN + "(?:completo|(?:d[ao]" + JOIN + ")?(?:paciente|cliente|titular))"
+            + "|(?:first|given|full|last|family|patient|customer)" + JOIN + "name)";
+    static final String NAME_LABEL = "(?iu:" + NAME_FIELD + "\\b[\"']?" + SPACE + "[:=>])";
+    private static final String INTRODUCTION = "(?:me\\h{1,4}chamo|chamo-me|meu\\h{1,4}nome\\h{1,4}[eé]"
+            + "|my\\h{1,4}name\\h{1,4}is|" + NAME_FIELD + "\\h{1,4}(?:is|é))";
+    private static final String PLACEHOLDER = "(?:unknown|missing|pending|tbd|null|not\\h{1,4}(?:provided|available)"
+            + "|em\\h{1,4}branco|cadastro\\h{1,4}pendente|n[ãa]o\\h{1,4}informad[oa])";
+    private static final String FIELD_PART = "(?!" + NAME_LABEL + "|(?:CPF|CNPJ|CNH|RG|SSN|CEP|DOB)\\b)"
+            + "(?:\\p{Lu}\\.\\h{1,4}){0,2}(?:d['’])?" + NAME_PART
+            + "(?!" + WORD + "|@|" + SPACE + "[:=])";
+    private static final Detector DECLARED_NAME = new RegexDetector("PERSON", Pattern.compile(
+            "(?iu:\\b(?:" + INTRODUCTION + "\\h{1,4}|" + NAME_LABEL + SPACE + ")[\"']?(?!" + PLACEHOLDER + "\\b))"
+                    + "(" + FIELD_PART + "(?:\\h{1,4}" + PARTICLE + FIELD_PART + "){0,5})"), 1);
     private static final Pattern INVERTED_NAME = Pattern.compile("(?iu:\\b" + FAMILY_NAME + SPACE + "," + SPACE
             + "(?:nomes?|(?:given|first)\\h{1,4}names?))" + SPACE + "[:=]" + SPACE
             + "(" + FAMILY_PART + "(?:\\h{1,4}" + FAMILY_PART + "){0,3}" + SPACE + "," + SPACE
@@ -104,6 +119,7 @@ final class ObfuscationDetector implements Detector {
         detectHanNames(raw, view, names);
         detectSpelledNames(text, names);
         names = extendNameSpans(raw, view, names);
+        names.addAll(DECLARED_NAME.detect(text));
         var inverted = INVERTED_NAME.matcher(text);
         while (inverted.find()) {
             names.add(new Hit("PERSON", inverted.start(1), inverted.end(1)));
@@ -139,13 +155,13 @@ final class ObfuscationDetector implements Detector {
                     && !LOCAL_SPACE.matcher(matcher.group(1)).find() && !hasCue(EMAIL_CUE, text, matcher.start())) {
                 continue;
             }
-            int start = matcher.start();
+            int start = matcher.start(1);
             if (SPOKEN_AT.matcher(matcher.group(2)).find() && !LOCAL_SPACE.matcher(matcher.group(1)).find()
                     && !hasCue(EMAIL_CUE, text, start)) {
                 var prefix = MAILBOX_PREFIX.matcher(text).region(Math.max(0, start - 40), start);
                 if (prefix.find() && !MAILBOX_CONTEXT.contains(prefix.group(1).toLowerCase(Locale.ROOT))
                         && (hasCue(EMAIL_CUE, text, prefix.start()) || hasCue(DELIVERY_CUE, text, prefix.start()))) {
-                    start = prefix.start();
+                    start = prefix.start(1);
                 }
             }
             hits.add(new Hit("EMAIL", start, matcher.end()));
