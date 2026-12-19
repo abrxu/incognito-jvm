@@ -1,0 +1,74 @@
+package example;
+
+import java.util.List;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+import incognito.Conversation;
+import incognito.DetectionProfile;
+import incognito.Detector;
+import incognito.Scope;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class LanguageExtensionTest {
+
+    private static Detector policyNumber(String label) {
+        var pattern = Pattern.compile("(?iu)\\b" + Pattern.quote(label)
+                + "\\h{0,3}:\\h{0,3}([a-z]{2}-[0-9]{4})(?![\\p{L}\\p{M}\\p{N}_-])");
+        return text -> pattern.matcher(text).results()
+                .map(hit -> new Detector.Hit("POLICY_ID", hit.start(1), hit.end(1))).toList();
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "número de póliza, 📄 NÚMERO DE PÓLIZA: QX-7041. Contacto, Lote",
+            "Versicherungsnummer, 📄 Versicherungsnummer: QX-7041. Rückfragen, Baureihe"
+    })
+    void protectsTheValueAlongsideAnEmail(String label, String message, String control) {
+        var detector = DetectionProfile.BALANCED.detector(policyNumber(label));
+        String input = message + ": desk@example.org";
+        try (var scope = new Scope()) {
+            var result = scope.detectAndProtect(input, detector);
+            assertEquals(2, result.tokens().size());
+            var policy = result.tokens().getFirst();
+            var email = result.tokens().getLast();
+            assertTrue(policy.startsWith("<POLICY_ID:"));
+            assertTrue(email.startsWith("<EMAIL:"));
+            assertEquals(input.replace("QX-7041", policy).replace("desk@example.org", email), result.text());
+            assertThrows(IllegalArgumentException.class, () -> scope.restore(result.text(), Set.of(email)));
+            assertEquals(input, scope.restore(result.text(), Set.of(policy, email)));
+        }
+        assertEquals(List.of(), detector.detect(control + ": QX-7041"));
+        assertEquals(List.of(), detector.detect(label + ": QX-7041B"));
+    }
+
+    @Test
+    void usesTheSameTokenWhenTheConversationSwitchesLanguages() {
+        var spanish = policyNumber("número de póliza");
+        var german = policyNumber("Versicherungsnummer");
+        try (var chat = new Conversation()) {
+            var first = accept(chat, "Número de póliza: QX-7041", spanish);
+            var second = accept(chat, "Versicherungsnummer: QX-7041", german);
+            var references = chat.referencesFor("POLICY_ID", "QX-7041");
+            assertEquals(1, references.size());
+            var token = references.iterator().next();
+            assertEquals("Número de póliza: " + token, first);
+            assertEquals("Versicherungsnummer: " + token, second);
+            assertEquals("Versicherungsnummer: QX-7041", chat.restore(second, references));
+        }
+    }
+
+    private String accept(Conversation chat, String text, Detector detector) {
+        try (var turn = chat.begin()) {
+            var result = turn.protect(text, detector, List.of());
+            turn.commit();
+            return result;
+        }
+    }
+}
