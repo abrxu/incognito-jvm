@@ -11,6 +11,7 @@ import io.micrometer.observation.ObservationHandler;
 import io.micrometer.observation.ObservationRegistry;
 
 import incognito.Detector;
+import incognito.Scope;
 import incognito.springai.DispatchRejectedException;
 import incognito.springai.DispatchReview;
 import incognito.springai.IncognitoAdvisor;
@@ -105,6 +106,61 @@ class IncognitoAdvisorAutoConfigurationTests {
                     var client = context.getBean(ChatClient.Builder.class).build();
                     client.prompt().user("demo@example.org ABC123 EMP-1234 LOT-XYZ 2024-06-17").call().content();
                     assertThat(outbound).singleElement().asString().matches(expected);
+                });
+    }
+
+    @Test
+    void guardedAndLocalProtectionShareAdditiveConfiguredRules() {
+        String expected = "<SENSITIVE:[0-9a-f]{32}> <LOT:[0-9a-f]{32}>";
+        String input = "team/demo@example.org LOT-XYZ";
+        enabled.withPropertyValues("spring.incognito.pseudonymization.enabled=true",
+                        "spring.incognito.profile=performance",
+                        "spring.incognito.rules[0].type=ALIAS", "spring.incognito.rules[0].pattern=team/demo")
+                .withBean(DetectionRule.class, () ->
+                        new DetectionRule(Detector.pattern("LOT", Pattern.compile("LOT-[A-Z]{3}"))))
+                .withBean(DispatchReview.class, () -> text -> text.matches(expected))
+                .run(context -> {
+                    try (var scope = new Scope()) {
+                        var candidate = context.getBean(Pseudonymizer.class).protect(scope, input);
+                        assertThat(candidate.text()).matches(expected);
+                        assertThat(outbound).isEmpty();
+                    }
+                    context.getBean(ChatClient.Builder.class).build().prompt().user(input).call().content();
+                    assertThat(outbound).singleElement().asString().matches(expected);
+                });
+    }
+
+    @Test
+    void customLocalBeanCannotReplaceGuardedDetection() {
+        Pseudonymizer custom = (scope, text) -> {
+            throw new AssertionError("Guard invoked the custom local bean");
+        };
+        enabled.withBean(Pseudonymizer.class, () -> custom)
+                .withPropertyValues("spring.incognito.pseudonymization.enabled=true",
+                        "spring.incognito.profile=performance",
+                        "spring.incognito.rules[0].type=BADGE", "spring.incognito.rules[0].pattern=EMP-[0-9]{4}")
+                .withBean(DispatchReview.class, () -> text -> text.matches("<BADGE:[0-9a-f]{32}>"))
+                .run(context -> {
+                    assertThat(context.getBean(Pseudonymizer.class)).isSameAs(custom);
+                    context.getBean(ChatClient.Builder.class).build().prompt().user("EMP-1234").call().content();
+                    assertThat(outbound).singleElement().asString().matches("<BADGE:[0-9a-f]{32}>");
+                });
+    }
+
+    @Test
+    void configuredRulesWorkWithoutLocalBeanAndBlockRuntimeEmptySpansBeforeReview() {
+        enabled.withPropertyValues("spring.incognito.profile=performance",
+                        "spring.incognito.rules[0].type=BADGE", "spring.incognito.rules[0].pattern=(?=EMP)")
+                .withBean(DispatchReview.class, () -> text -> {
+                    throw new AssertionError("Unexpected review");
+                })
+                .run(context -> {
+                    assertThat(context).doesNotHaveBean(Pseudonymizer.class);
+                    var client = context.getBean(ChatClient.Builder.class).build();
+                    assertThatThrownBy(() -> client.prompt().user("EMP-1234 demo@example.org").call().content())
+                            .isInstanceOfSatisfying(DispatchRejectedException.class,
+                                    failure -> assertThat(failure.reason()).isEqualTo(DispatchRejectedException.Reason.DETECTION_FAILED));
+                    assertThat(outbound).isEmpty();
                 });
     }
 

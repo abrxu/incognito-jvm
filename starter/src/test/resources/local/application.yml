@@ -1,0 +1,10 @@
+spring:
+  incognito:
+    pseudonymization:
+      enabled: true
+    profile: performance
+    rules:
+      - type: BADGE
+        pattern: '\bEMP-[0-9]{4}\b'
+      - type: LOT
+        pattern: '\bLOT-[A-Z]{3}\b'
