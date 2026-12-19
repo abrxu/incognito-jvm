@@ -13,7 +13,7 @@ Use Java 21 on Unix. On a fresh checkout, run `./mvnw -pl starter -am clean pack
 sh examples/verify.sh
 ```
 
-The script copies the parent POM, module POMs and JARs into `examples/target/repository`. The Maven 3.9.11 wrapper uses that directory as the writable repository and reads cached third-party dependencies from `~/.m2/repository`. The script does not install snapshots into the shared cache. Both projects should report one passing test. Run the script again after rebuilding the library.
+The script copies the parent POM, module POMs and JARs into `examples/target/repository`. The Maven 3.9.11 wrapper uses that directory as the writable repository and reads cached third-party dependencies from `~/.m2/repository`. The script does not install snapshots into the shared cache. Expect one passing Java test and six Boot tests, including the [existing application migration](boot/README.md). Run the script again after rebuilding the library.
 
 If your dependency cache lives elsewhere, run `MAVEN_REPO_LOCAL=/absolute/path/to/repository sh examples/verify.sh`. To use a separate application outside the checkout, [install the local snapshots](../STARTER.md) and copy the single `dev.incognito` dependency from the relevant POM. JUnit is only for tests.
 

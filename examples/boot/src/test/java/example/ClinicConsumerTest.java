@@ -90,7 +90,7 @@ class ClinicConsumerTest {
 
         @Override
         public Flux<ChatResponse> stream(Prompt prompt) {
-            return Flux.just(call(prompt));
+            return Flux.defer(() -> Flux.just(call(prompt)));
         }
     }
 }
