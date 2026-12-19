@@ -18,6 +18,26 @@ The [existing application example](examples/boot/README.md) checks the actual me
 
 Set `spring.incognito.advisor.enabled=true` and provide a local `DispatchReview` bean to opt in. The default `balanced` profile and `strict` need a local Detector. The `performance` profile uses only rules. The guarded builder replaces the standard Spring AI builder for this context, requires exclusive ownership and skips ChatClient customizers and client observation hooks. Use the [Advisor guide](ADVISOR.md) for examples, restrictions and streaming tool calls. The explicit adapters remain available separately.
 
+### Add language or domain rules
+
+With the guarded builder enabled, each module can contribute one or more `incognito.boot.DetectionRule` beans. For example, add these methods to a Spring configuration class using `incognito.Detector`, `java.util.regex.Pattern` and Spring's `@Bean` annotation.
+
+```java
+@Bean
+DetectionRule employeeBadges() {
+    return new DetectionRule(Detector.pattern("BADGE", Pattern.compile("\\bEMP-[0-9]{4}\\b")));
+}
+
+@Bean
+DetectionRule inventoryLots() {
+    return new DetectionRule(Detector.pattern("LOT", Pattern.compile("\\bLOT-[A-Z]{3}\\b")));
+}
+```
+
+The guarded builder runs the profile detector first, then each rule on the same original text. Use Spring's `@Order` on the bean methods to control the sequence. Keep rules local and thread-safe, and avoid logging sensitive text. `Detector.combine` merges overlapping spans and uses `SENSITIVE` when their types differ. A rule failure blocks dispatch before `DispatchReview`.
+
+The `performance` profile uses built-in and contributed rules without invoking a local model. The `balanced` and `strict` profiles still require a local `Detector` from ONNX or the application. Registering a `DetectionRule` leaves ONNX auto-configuration active when enabled. Registering a standalone `Detector` selects a custom local detector instead. Only the guarded builder assembles these rules.
+
 ## Optional local inference
 
 Add `dev.incognito:incognito-onnx:0.1.0-SNAPSHOT` as a separate application dependency and provision the files in [ONNX.md](ONNX.md). The starter never fetches weights. Configure the model folder in application.yml.

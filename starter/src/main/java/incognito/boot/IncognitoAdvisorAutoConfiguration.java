@@ -1,5 +1,7 @@
 package incognito.boot;
 
+import java.util.stream.Stream;
+
 import incognito.DetectionProfile;
 import incognito.Detector;
 import incognito.springai.DispatchReview;
@@ -63,10 +65,13 @@ public class IncognitoAdvisorAutoConfiguration {
     @Bean
     @Lazy(false)
     GuardedBuilderFactory incognitoBuilderFactory(Settings settings, ObjectProvider<Detector> detectors,
-            DispatchReview review, ChatModel model) {
+            ObjectProvider<DetectionRule> rules, DispatchReview review, ChatModel model) {
         var profile = settings.profile();
         var local = profile == DetectionProfile.PERFORMANCE ? null : detectors.getObject();
-        var template = IncognitoAdvisor.builder(model, profile.detector(local), review, settings.advisor().trustedSystemPrompt());
+        var sources = Stream.concat(Stream.of(profile.detector(local)), rules.orderedStream().map(DetectionRule::detector))
+                .toArray(Detector[]::new);
+        var detector = sources.length == 1 ? sources[0] : Detector.combine(sources);
+        var template = IncognitoAdvisor.builder(model, detector, review, settings.advisor().trustedSystemPrompt());
         return new GuardedBuilderFactory(template);
     }
 
