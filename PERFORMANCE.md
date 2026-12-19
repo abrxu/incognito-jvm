@@ -2,6 +2,14 @@
 
 ## One hour of HTTP traffic alongside bilingual conversations
 
+The [Boot 4.2.1 run](examples/reference/runs/boot4/README.md) at `5eabad4`
+completed 107,931 of 108,000 regular requests. Of 69 refusals, 60 hit the
+admission deadline and 9 found the queue full. A single 30-second window
+accounted for 29 refusals and the highest steady-window p95 (80.08 ms).
+Both endpoints recovered after the separate burst. All 97,923 mixed turns
+passed review, including the Portuguese postal code. A single hour on a
+shared machine cannot isolate the cost of a framework upgrade.
+
 On [the original Boot 3.5.14 build](examples/reference/runs/boot3/README.md) at `f76582b`,
 the service completed 107,998 of 108,000 regular HTTP and SSE requests at an
 offered rate of 30/s. Two reached the 100 ms admission deadline. During a

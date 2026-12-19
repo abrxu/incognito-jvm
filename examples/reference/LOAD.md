@@ -54,6 +54,8 @@ A zero launcher exit requires both drivers to exit successfully and both monitor
 
 The [Boot 3 baseline](runs/boot3/README.md) includes the raw windows, a plot of latency and overload, and a separate account of the interrupted attempt. The archive checks compare each language's denial count with its warm-up outcomes. The [model regression test](MIXED.md) independently requires successful review of every annotated message.
 
+The [Boot 4 run](runs/boot4/README.md) uses the same 30/s workload and CPU placement. Its 69 steady refusals include a 90-second interval with 39 refusals. Inspect individual windows when setting a latency or availability budget.
+
 Each started driver leaves a CSV, UTC launch and finish records (`.start` and `.finish`) and its exit status (`.rc`, encoded as 128 plus the signal number when signaled). Keep `app.log`, `http.err`, `mixed.log` and the JAR digest in `artifact.sha256` alongside the results. Record your Java versions and resource settings for comparisons. Treat interrupted output as partial.
 
 For help or isolated supervisor tests, the following commands need no build, models or live service.
