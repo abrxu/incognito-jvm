@@ -1,6 +1,6 @@
-# Pseudonimização local com Spring Boot em 5 minutos
+# Incognito for Spring Boot em 5 minutos
 
-Transforme `Envie para demo@example.org.` em `Envie para <EMAIL:…>.` na própria JVM, sem modelo de IA nem credenciais. Aqui, o identificador do token está abreviado.
+Com o starter `incognito-spring-boot-starter`, transforme `Envie para demo@example.org.` em `Envie para <EMAIL:…>.` na própria JVM, sem modelo de IA nem credenciais. Aqui, o identificador do token está abreviado.
 
 Se a aplicação usa Quarkus, siga o [guia da extensão CDI](QUARKUS.md). O comando `sh examples/verify-quarkus.sh` testa a extensão em uma aplicação independente.
 

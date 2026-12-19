@@ -1,6 +1,6 @@
-# Incognito Advisor for Spring AI
+# Incognito for Spring AI
 
-Use this opt-in integration for a dedicated, text-only Spring AI 2.1.1 client. It supports synchronous calls and streaming. The local application reviews the complete proposed message before it can leave the JVM. Both the detector and the review code must be trusted and local. No model call is made to resolve ambiguity.
+The `incognito-spring-ai` adapter provides an opt-in advisor for a dedicated, text-only Spring AI 2.1.1 client. It supports synchronous calls and streaming. The local application reviews the complete proposed message before it can leave the JVM. Both the detector and the review code must be trusted and local. No model call is made to resolve ambiguity.
 
 ## Configure the Boot-managed builder
 

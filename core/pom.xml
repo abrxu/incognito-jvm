@@ -7,4 +7,5 @@
         <version>0.1.0-SNAPSHOT</version>
     </parent>
     <artifactId>incognito-core</artifactId>
+    <name>Incognito Core</name>
 </project>

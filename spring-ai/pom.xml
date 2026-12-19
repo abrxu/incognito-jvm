@@ -6,6 +6,7 @@
         <version>0.1.0-SNAPSHOT</version>
     </parent>
     <artifactId>incognito-spring-ai</artifactId>
+    <name>Incognito for Spring AI</name>
     <dependencyManagement>
         <dependencies>
             <dependency>

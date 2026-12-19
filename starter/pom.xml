@@ -6,6 +6,7 @@
         <version>0.1.0-SNAPSHOT</version>
     </parent>
     <artifactId>incognito-spring-boot-starter</artifactId>
+    <name>Incognito for Spring Boot</name>
     <dependencyManagement>
         <dependencies>
             <dependency>

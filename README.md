@@ -2,9 +2,9 @@
 
 Incognito JVM **replaces sensitive details about people and companies with typed tokens before a prompt reaches an external AI provider**. Keep names, email addresses, tax IDs and contract numbers in your application while the model works with the rest of the request.
 
-Use the Java core on its own, inject a pseudonymizer in Quarkus, call Spring AI with explicitly labeled fields, or guard a Spring Boot `ChatClient`. Detection runs in the same JVM. Optional local models support Brazilian Portuguese and English without a separate inference service.
+Run the Java core on its own, use [Incognito for Spring](STARTER.md) with Spring Boot and Spring AI, or inject a pseudonymizer with [Incognito for Quarkus](QUARKUS.md). Detection runs in the same JVM. Optional local models support Brazilian Portuguese and English without a separate inference service.
 
-**Pre-release · Local snapshots only** · Java 21 bytecode · Tested on JDK 21 and 25 · [Spring Boot 4.2.1](STARTER.md) · [Spring AI 2.1.1](ADVISOR.md) · [Quarkus 3.40.2.1 (experimental)](QUARKUS.md) · [Apache-2.0](LICENSE)
+**Pre-release · Local snapshots only** · Java 21 bytecode · Tested on JDK 21 and 25 · [Apache-2.0](LICENSE)
 
 [Início rápido em português](INICIO.md) · [Kotlin](examples/kotlin/README.md) · [Gradle](examples/gradle/README.md) · [Maven](STARTER.md) · [Quarkus JVM](QUARKUS.md) · [Migrate a client](examples/boot/README.md) · [Run the service](examples/reference/README.md) · [Explore conversations](CONVERSATIONS.md) · [Read the measurements](PERFORMANCE.md)
 
@@ -56,6 +56,17 @@ Use the [guarded client](ADVISOR.md) for free text. Local rules and optional ONN
 > **Detection can miss sensitive data.** A successful match on an email can still leave a name exposed. Dispatch stops on zero matches, detection failure, overload or denied review. Direct model calls, independently built clients, embeddings, retrieval, external memory and application logs are outside this guard. Check the [migration tests](examples/boot/README.md) before enabling it on an existing service.
 
 ## Compatibility
+
+All modules use Maven group `dev.incognito` and version `0.1.0-SNAPSHOT`. Build the snapshots locally before adding them to an application.
+
+| Integration | Maven artifact | Tested with |
+| --- | --- | --- |
+| [Incognito Core](#try-it-locally) | `incognito-core` | JDK 21 and 25 |
+| [Incognito for Spring Boot](STARTER.md) | `incognito-spring-boot-starter` | Spring Boot 4.2.1 |
+| [Incognito for Spring AI](ADVISOR.md) | `incognito-spring-ai` | Spring AI 2.1.1 |
+| [Incognito for Quarkus](QUARKUS.md) | `incognito-quarkus` | Quarkus 3.40.2.1 on the JVM (experimental) |
+
+The Spring Boot starter includes the Spring AI adapter. For local processing without a chat model, see the [minimal Boot example](examples/local/README.md).
 
 The library targets Java 21 so applications on either JDK can use the same JARs. [CI](.github/workflows/verify.yml) runs the JVM tests and packaged examples on both JDKs without model weights. This branch targets Boot 4.2 and Spring AI 2.1. Applications using Boot 3 and Spring AI 1.1 should keep the [previous integration](https://github.com/abrxu/incognito-jvm/tree/5426616a8b981e55de1071f65e9b4136a7f94d86) in a separate checkout. The snapshots share coordinates, so stage each checkout independently. See the [migration checks](SPRING-PRACTICES.md#upgrading-a-host-application) before enabling the guard.
 
