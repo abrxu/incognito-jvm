@@ -14,6 +14,8 @@ Provide a dedicated ChatModel without default tools, history or context injectio
 
 ## Guarded builder
 
+The [existing application example](examples/boot/README.md) checks the actual messages delivered before and after enabling the guard, including what happens to a pre-existing system instruction. Check every client creation path before adopting the starter.
+
 Set `spring.incognito.advisor.enabled=true` and provide a local `DispatchReview` bean to opt in. The default `balanced` profile and `strict` need a local Detector. The `performance` profile uses only rules. The guarded builder replaces the standard Spring AI builder for this context, requires exclusive ownership and skips ChatClient customizers and client observation hooks. Use the [Advisor guide](ADVISOR.md) for examples, restrictions and streaming tool calls. The explicit adapters remain available separately.
 
 ## Optional local inference

@@ -46,6 +46,8 @@ The baseline recognizes a small set of patterns. It preserves unmatched text. Us
 
 ## Bring it to Spring AI
 
+Already have an application? Follow the [migration example](examples/boot/README.md) to check builder injection, customizers and direct model calls.
+
 Install the [starter from source](STARTER.md), provide a dedicated `ChatModel` and enable the guarded builder. This example uses the rules-only profile for a fixed input format.
 
 ```yaml
