@@ -205,7 +205,7 @@ final class ObfuscationDetector implements Detector {
             if (TITLECASE.matcher(value).matches() && (hasCue(SURNAME_CUE, view.text(), hit.start())
                     || hasCue(IDENTIFIER_OWNER, view.text(), hit.start())
                     || SURNAME_SUFFIX.matcher(view.text()).region(hit.end(), view.text().length()).lookingAt())
-                    && !NameFields.isLabel(view.text(), hit.start())) {
+                    && !NameFields.isFormText(view.text(), hit.start())) {
                 hits.add(hit);
             }
             else if (compoundName(value) || (changed || punctuated || mixed) && (knownName(value)

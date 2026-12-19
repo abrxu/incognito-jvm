@@ -47,6 +47,15 @@ class NameDisclosureTests {
         assertForm("Nome Completo: ", "Ana", " Data de Nascimento: ", "01/01/1999", "DATE_OF_BIRTH");
         assertForm("Nome Do Titular: ", "Ana", " Data De Nascimento: ", "01/01/1999", "DATE_OF_BIRTH");
         assertForm("Full Name: ", "Dana", " Phone Number: ", "312-555-0188", "PHONE");
+        assertDeclaration("Full Name: ", "Dana", " Product Name: ECHO");
+        assertDeclaration("First Name: ", "Dana", " Company Name: TIDAL LLC");
+    }
+
+    @Test
+    void keepsNamesSeparateFromAdjacentMailboxesStartingWithTheSameName() {
+        assertForm("Nome completo: ", "ANA COSTA", " ", "ANA.COSTA@example.org", "EMAIL");
+        assertForm("Full Name: ", "Dana Zane", " ", "DANA+test@example.org", "EMAIL");
+        assertForm("Full Name: ", "Dana Zane", " ", "Dana.Zane@example.org", "EMAIL");
     }
 
     @Test
@@ -62,6 +71,7 @@ class NameDisclosureTests {
         assertDeclaration("My name in the patient record should read “", "ZARA J. FINCH", "”.");
         assertDeclaration("The name on my membership card must be ", "OLIVIA-MAE YOUNG", ".");
         assertDeclaration("O nome na ficha de inscrição deve constar como ", "ÍRIS D’ÁVILA", ".");
+        assertDeclaration("O nome na etiqueta de envio deve ser ", "ANA SOARES", ".");
     }
 
     private static void assertDeclaration(String before, String value, String after) {
@@ -76,10 +86,13 @@ class NameDisclosureTests {
     void keepsCorporateLabelsInstructionsAndAlphanumericReferencesVisible() {
         for (var text : List.of("The company name on my badge should read PUBLIC SERVICE.",
                 "Product name: ECHO SIX.", "O nome da empresa é CLARO NORTE.",
-                "The name on the invoice should read TIDAL SHIPPING LLC.",
-                "O nome no contrato deve ser MONTANHA LTDA.",
-                "O nome no contrato deve ser MONTANHA S.A.",
-                "The name on the invoice must be OCEAN VIEW, INC.",
+                "The name on the product label should read BLUE RIVER.",
+                "O nome na etiqueta de produto deve ser RIO AZUL.",
+                "Product legal name: WINTER FESTIVAL.", "Surname: Unknown.",
+                "The name on the badge should read TIDAL SHIPPING LLC.",
+                "O nome no cadastro deve ser MONTANHA LTDA.",
+                "O nome no cadastro deve ser MONTANHA S.A.",
+                "The name on the form must be OCEAN VIEW, INC.",
                 "The name on the badge should be PRINTED IN CAPITAL LETTERS.",
                 "The name on the form should read DO NOT PRINT.",
                 "O nome na ficha deve ser PREENCHIDO EM LETRA DE FORMA.",
