@@ -22,6 +22,7 @@ class Sample(NamedTuple):
     elapsed_ms: float
     lag_ms: float
     response_ms: float
+    catch_up: bool
 
 
 def exchange(port, path, body=None):
@@ -46,7 +47,7 @@ def outcome(stream, status, media, data):
     return f"invalid_{status}"
 
 
-def post(port, index, stream, scheduled):
+def post(port, index, stream, scheduled, next_scheduled):
     started = time.monotonic()
     path = "/stream" if stream else "/chat"
     try:
@@ -55,7 +56,10 @@ def post(port, index, stream, scheduled):
         response = None
     end = time.monotonic()
     result = "transport_error" if response is None else outcome(stream, *response)
-    return Sample(result, (end - scheduled) * 1000, (started - scheduled) * 1000, (end - started) * 1000)
+    # Subtracting two clock readings can round a full interval just below the threshold.
+    catch_up = next_scheduled is not None and started >= next_scheduled
+    return Sample(result, (end - scheduled) * 1000, (started - scheduled) * 1000,
+                  (end - started) * 1000, catch_up)
 
 
 def percentiles(times, ranks=(.5, .95, .99)):
@@ -63,11 +67,11 @@ def percentiles(times, ranks=(.5, .95, .99)):
     return [round(values[math.ceil(len(values) * p) - 1], 2) if values else "" for p in ranks]
 
 
-def timing(results, rate):
+def timing(results):
     # Every started worker contributes to lag, even when it hits overload.
     lags = [r.lag_ms for r in results]
     p99, maximum = percentiles(lags, (.99, 1))
-    catch_up = sum(lag >= 1000 / rate for lag in lags) if rate else 0
+    catch_up = sum(r.catch_up for r in results)
     response = percentiles(r.response_ms for r in results if r.outcome in ("chat", "stream"))
     return p99, maximum, catch_up, *response, sum(r.outcome == "transport_error" for r in results)
 
@@ -111,7 +115,8 @@ def measure(pool, options, phase, count, rate):
             time.sleep(delay)
         if slots.acquire(blocking=False):
             stream = phase != "burst" and index % 2 == 1
-            task = pool.submit(post, options.port, index, stream, scheduled)
+            next_scheduled = start + (index + 1) / rate if rate else None
+            task = pool.submit(post, options.port, index, stream, scheduled, next_scheduled)
             task.add_done_callback(lambda _: slots.release())
             tasks.append(task)
     results = [task.result() for task in tasks]
@@ -158,7 +163,7 @@ def run(options):
                              overload, len(outcomes) - completed - overload, count - len(results), round(completed / elapsed, 2),
                              *percentiles(times), attempts, success, full, timeout, dispatches,
                              current["active"], current["pending"], current["heap_mib"], rss,
-                             *timing(results, rate)])
+                             *timing(results)])
             sys.stdout.flush()
             if errors or len(results) != count:
                 raise SystemExit(f"Unexpected responses {sorted(errors)} or driver drops")

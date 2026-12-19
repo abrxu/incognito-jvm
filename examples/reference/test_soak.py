@@ -31,8 +31,9 @@ class Clock:
 
 
 class SoakTests(unittest.TestCase):
-    def measure(self, stall=0, rate=8, reject=False):
+    def measure(self, stall=0, rate=8, reject=False, start=0):
         clock = Clock(stall)
+        clock.now = start
 
         def exchange(port, path, body):
             clock.sleep(.005)
@@ -51,23 +52,29 @@ class SoakTests(unittest.TestCase):
         results = self.measure()
         self.assertEqual([r.outcome for r in results], ["chat", "stream", "chat", "stream"])
         self.assertEqual(soak.percentiles(r.elapsed_ms for r in results), [5, 5, 5])
-        self.assertEqual(soak.timing(results, 8), (0, 0, 0, 5, 5, 5, 0))
+        self.assertEqual(soak.timing(results), (0, 0, 0, 5, 5, 5, 0))
 
     def test_stall_preserves_the_schedule_and_counts_late_rejections(self):
         results = self.measure(stall=.250, reject=True)
         self.assertEqual([r.outcome for r in results], ["overload", "stream", "overload", "stream"])
         self.assertEqual([round(r.lag_ms) for r in results], [250, 130, 10, 0])
         self.assertEqual(soak.percentiles(r.elapsed_ms for r in results if r.outcome == "stream"), [5, 135, 135])
-        self.assertEqual(soak.timing(results, 8), (250, 250, 2, 5, 5, 5, 0))
+        self.assertEqual(soak.timing(results), (250, 250, 2, 5, 5, 5, 0))
 
     def test_one_full_interval_counts_even_when_the_p99_misses_the_maximum(self):
         results = self.measure(stall=.125)
         results.extend([results[-1]] * 96)
-        self.assertEqual(soak.timing(results, 8), (5, 125, 1, 5, 5, 5, 0))
+        self.assertEqual(soak.timing(results), (5, 125, 1, 5, 5, 5, 0))
+
+    def test_catch_up_uses_the_next_scheduled_start_before_rounding_lag(self):
+        for shift, expected in [(-.000001, 0), (0, 1), (.000001, 1)]:
+            with self.subTest(shift=shift):
+                results = self.measure(stall=1 / 30 + shift, rate=30, start=10)
+                self.assertEqual(soak.timing(results)[1:3], (33.33, expected))
 
     def test_intentional_burst_has_no_catch_up_or_success_latency_for_rejections(self):
         results = self.measure(stall=.250, rate=0, reject=True)
-        self.assertEqual(soak.timing(results, 0), (265, 265, 0, "", "", "", 0))
+        self.assertEqual(soak.timing(results), (265, 265, 0, "", "", "", 0))
 
     def test_transport_error_and_missing_worker_are_counted_before_abort(self):
         options = SimpleNamespace(port=8080, pid=None, workers=1)

@@ -57,6 +57,8 @@ class SoakStatusTests(unittest.TestCase):
     def test_rejects_impossible_lag_response_percentiles_and_mixed_schemas(self):
         for updates in [dict(lag_p99_ms=-1), dict(lag_max_ms="nan"), dict(lag_max_ms="inf"),
                         dict(lag_max_ms=3001), dict(lag_max_ms=.5), dict(catch_up=-1), dict(catch_up=7),
+                        dict(lag_max_ms=2), dict(catch_up=1), dict(lag_p99_ms=550, lag_max_ms=550),
+                        dict(p99_ms=4001, response_p99_ms=4000),
                         dict(response_p50_ms=11), dict(response_p95_ms=8), dict(response_p99_ms="nan"),
                         dict(response_p95_ms=15),
                         dict(transport_errors=1), dict(transport_errors=-1)]:
@@ -71,6 +73,21 @@ class SoakStatusTests(unittest.TestCase):
             self.write(PROBE, STEADY, header=header)
             with self.assertRaises(soak_status.InvalidRun):
                 soak_status.report(self.path)
+
+    def test_long_drain_does_not_change_the_scheduled_interval(self):
+        # Six offers at 2/s, then one additional second draining responses.
+        self.write(PROBE, change(DELAYED, seconds=4, completed_per_s=1), header=soak_status.HEADER)
+        self.assertIn("catch_up=2", soak_status.report(self.path, 3))
+
+    def test_lag_p99_can_miss_one_late_worker_in_a_hundred(self):
+        row = change(REGULAR, offered=100, chat_ok=49, stream_ok=49, onnx_attempts=100,
+                     onnx_success=98, dispatches=98, seconds=1, completed_per_s=98,
+                     lag_max_ms=15, catch_up=1)
+        self.write(PROBE, row, header=soak_status.HEADER)
+        self.assertIn("catch_up=1", soak_status.report(self.path, 1))
+        self.write(PROBE, change(row, catch_up=2), header=soak_status.HEADER)
+        with self.assertRaises(soak_status.InvalidRun):
+            soak_status.report(self.path)
 
     def test_counts_transport_errors_separately_from_invalid_responses_drops_and_refusals(self):
         failed = change(REGULAR, chat_ok=0, stream_ok=1, errors=2, driver_drops=1, transport_errors=1)

@@ -51,9 +51,23 @@ def driver_timing(row, scheduled, offered, elapsed):
     catch_up = int(row[23])
     # Elapsed seconds have millisecond resolution. Lag is rounded to 0.01 ms.
     if (not 0 <= lag_p99 <= lag_max <= elapsed * 1000 + .505 or not math.isfinite(lag_max)
+            or (offered < 100 and lag_p99 != lag_max)
             or not 0 <= catch_up <= offered or (row[0] == "burst" and catch_up)):
         raise InvalidRun("Invalid driver lag or catch-up count")
+    if row[0] != "burst":
+        # Probes run at 5/s. A steady schedule lasts at least one second, but elapsed
+        # includes the drain, so it only supplies an upper bound on the interval.
+        shortest = longest = 200
+        if row[0] == "steady":
+            shortest = 1000 / offered
+            longest = min(1000, (elapsed * 1000 + .5) / offered)
+        # Nearest-rank p99 excludes the slowest floor(n/100) starts.
+        for lag, late in ((lag_max, catch_up > 0), (lag_p99, catch_up > offered // 100)):
+            if (late and lag + .005 < shortest) or (not late and lag > longest + .005):
+                raise InvalidRun("Catch-up count disagrees with driver lag")
     if scheduled:
+        if scheduled[-1] > elapsed * 1000 + .505:
+            raise InvalidRun("Scheduled latency exceeds elapsed time")
         response = percentiles(row[24:27])
         if any(r > s for r, s in zip(response, scheduled)):
             raise InvalidRun("Response latency exceeds scheduled latency")
