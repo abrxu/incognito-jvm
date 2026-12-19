@@ -31,11 +31,30 @@ class BilingualEvaluationTests {
     }
 
     @Test
+    void checksRulesWithoutModels() throws Exception {
+        rules("portuguese", 28, 28, 0);
+        rules("english", 28, 27, 1);
+        rules("evasions-pt", 24, 24, 1);
+        rules("evasions-en", 24, 24, 1);
+    }
+
+    private static void rules(String dataset, int minimumCovered, int minimumExact, int maximumUnmatched)
+            throws Exception {
+        var rows = Corpus.load(ROOT, List.of(dataset));
+        var scores = measure(dataset + " performance", DetectionProfile.PERFORMANCE.detector(null), rows);
+        assertThat(scores.full).as("%s rules coverage", dataset).isGreaterThanOrEqualTo(minimumCovered);
+        assertThat(scores.exact).as("%s rules exact", dataset).isGreaterThanOrEqualTo(minimumExact);
+        assertThat(scores.predicted - scores.exact).as("%s rules unmatched", dataset).isLessThanOrEqualTo(maximumUnmatched);
+        assertThat(scores.falseAlarms).as("%s rules control alarms", dataset).isZero();
+        assertThat(scores.excessUnits).as("%s rules excess", dataset).isZero();
+    }
+
+    @Test
     @EnabledIfSystemProperty(named = "incognito.ptbr.directory", matches = ".+")
     void evaluatesPortuguese() throws Exception {
         try (var model = new PtBrDetector(Path.of(System.getProperty("incognito.ptbr.directory")))) {
-            evaluate("portuguese", model, 52, 37, 0);
-            evaluate("evasions-pt", model, 32, 24, 0);
+            evaluate("portuguese", model, 48, 0, 0);
+            evaluate("evasions-pt", model, 25, 0, 0);
         }
     }
 
@@ -43,26 +62,27 @@ class BilingualEvaluationTests {
     @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
     void evaluatesEnglish() throws Exception {
         try (var model = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
-            evaluate("english", model, 53, 49, 0);
-            evaluate("evasions-en", model, 32, 25, 2);
+            evaluate("english", model, 52, 0, 0);
+            evaluate("evasions-en", model, 30, 2, 13);
         }
     }
 
-    private static void evaluate(String dataset, Detector model, int minimumCoverage, int minimumExact,
-            int maximumAlarms) throws Exception {
+    private static void evaluate(String dataset, Detector model, int minimumExact, int maximumAlarms,
+            int maximumExcess) throws Exception {
         var rows = Corpus.load(ROOT, List.of(dataset));
         var direct = measure(dataset + " direct", model, rows);
-        var performance = measure(dataset + " performance", DetectionProfile.PERFORMANCE.detector(model), rows);
         var balanced = measure(dataset + " balanced", DetectionProfile.BALANCED.detector(model), rows);
         var strict = measure(dataset + " strict", DetectionProfile.STRICT.detector(model), rows);
-        assertThat(performance.falseAlarms).as("%s rules-only control alarms", dataset).isZero();
-        assertThat(balanced.full).as("%s balanced coverage", dataset)
-                .isGreaterThanOrEqualTo(Math.max(direct.full, minimumCoverage));
-        assertThat(strict.full).as("%s strict coverage", dataset).isGreaterThanOrEqualTo(balanced.full);
+        assertThat(balanced.full).as("%s balanced coverage", dataset).isEqualTo(balanced.expected);
+        assertThat(strict.full).as("%s strict coverage", dataset).isEqualTo(strict.expected);
         assertThat(balanced.exact).as("%s balanced exact", dataset).isGreaterThanOrEqualTo(minimumExact);
+        assertThat(strict.exact).as("%s strict exact", dataset).isGreaterThanOrEqualTo(minimumExact);
         assertThat(balanced.predicted - balanced.exact).as("%s balanced false positives", dataset)
                 .isLessThanOrEqualTo(direct.predicted - direct.exact);
         assertThat(balanced.falseAlarms).as("%s balanced control alarms", dataset).isLessThanOrEqualTo(maximumAlarms);
+        assertThat(strict.falseAlarms).as("%s strict control alarms", dataset).isLessThanOrEqualTo(maximumAlarms);
+        assertThat(balanced.excessUnits).as("%s balanced excess", dataset).isLessThanOrEqualTo(maximumExcess);
+        assertThat(strict.excessUnits).as("%s strict excess", dataset).isLessThanOrEqualTo(maximumExcess);
     }
 
     private static Corpus.Scores measure(String name, Detector detector, List<Corpus.Example> rows) {
@@ -71,12 +91,8 @@ class BilingualEvaluationTests {
         if (trace) {
             System.out.println(name);
         }
-        int controls = 0;
         int tokenized = 0;
         for (var row : rows) {
-            if (row.expected().isEmpty()) {
-                controls++;
-            }
             try (var scope = new Scope()) {
                 var hits = detector.detect(row.text());
                 scores.add(row, hits, trace);
@@ -94,7 +110,7 @@ class BilingualEvaluationTests {
                 assertThat(restored.equals(row.text())).as("%s %s round trip", name, row).isTrue();
             }
         }
-        System.out.printf("%s %s controls=%d roundTrips=%d tokenized=%d%n", name, scores, controls, rows.size(), tokenized);
+        System.out.printf("%s %s controls=%d roundTrips=%d tokenized=%d%n", name, scores, scores.controls, rows.size(), tokenized);
         return scores;
     }
 }

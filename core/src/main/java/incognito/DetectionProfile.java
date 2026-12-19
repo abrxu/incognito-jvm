@@ -22,7 +22,7 @@ public enum DetectionProfile {
             labeled("DATE_OF_BIRTH", "nascimento|nascido|nascida|data_nasc|birthdate", "\\d{4}-\\d{2}-\\d{2}|\\d{2}/\\d{2}/\\d{4}"),
             labeled("CEP", "cep|zipcode", "\\d{5}-?\\d{3}"));
 
-    private static final String NAME_WORD = "(?!" + ObfuscationDetector.NAME_LABEL + ")\\p{Lu}[\\p{Ll}\\p{M}]{1,48}";
+    private static final String NAME_WORD = "(?=\\p{Lu})(?!" + ObfuscationDetector.FIELD_LABEL + ")\\p{Lu}[\\p{Ll}\\p{M}]{1,48}";
 
     private static final Detector BROAD = Detector.combine(
             rule("PERSON", "(?<![\\p{L}\\p{M}])(?!(?:Text|Call|Email|Contact|Put|For|Leave)(?:\\h{1,4}" + NAME_WORD + "){2}(?![\\p{L}\\p{M}]))"
@@ -38,7 +38,8 @@ public enum DetectionProfile {
         return text -> {
             var structured = STRUCTURED.detect(text);
             var rules = DetectionText.additional(structured, FALLBACK.detect(text), DetectionProfile::preferNumber);
-            var predictions = DetectionText.additional(structured, model.detect(text), DetectionProfile::preferNumber);
+            var predictions = DetectionText.additional(structured, model.detect(text), (hit, prediction) ->
+                    preferNumber(hit, prediction) || isPostalFragment(text, hit, prediction));
             var hits = Detector.combine(ignored -> structured, ignored -> rules, ignored -> predictions).detect(text);
             if (this != STRICT) {
                 return hits;
@@ -51,6 +52,13 @@ public enum DetectionProfile {
     private static boolean preferNumber(Detector.Hit structured, Detector.Hit candidate) {
         return NUMBER_TYPES.contains(structured.type())
                 && (NUMBER_TYPES.contains(candidate.type()) || candidate.type().equals("SENSITIVE"));
+    }
+
+    // Called only for contained predictions. A model can classify part of a labeled CEP as an address.
+    private static boolean isPostalFragment(String text, Detector.Hit hit, Detector.Hit prediction) {
+        return hit.type().equals("CEP") && prediction.type().equals("ADDRESS")
+                && (prediction.start() > hit.start() || prediction.end() < hit.end())
+                && StructuredDataDetector.hasPostalCue(text, hit.start());
     }
 
     private static Detector labeled(String type, String names, String value) {
