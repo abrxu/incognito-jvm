@@ -71,6 +71,22 @@ class EvaluationTests {
     }
 
     @Test
+    void rejectsFragmentationEvenWhenCoverageAndExactCountStayTheSame() {
+        var row = Corpus.parse("fixture", 1, "⟦PERSON:Ada⟧ ⟦PHONE:000⟧");
+        var name = row.expected().getFirst();
+        var original = new Corpus.Scores();
+        original.add(row, List.of(name, new Hit("SENSITIVE", 4, 7)), false);
+        var split = new Corpus.Scores();
+        split.add(row, List.of(name, new Hit("SENSITIVE", 4, 5), new Hit("SENSITIVE", 5, 7)), false);
+        assertThat(split.full).isEqualTo(original.full);
+        assertThat(split.exact).isEqualTo(original.exact);
+        var limits = new ScoreLimits(1, 1, 0, 0);
+        limits.verify("original", original);
+        assertThatThrownBy(() -> limits.verify("split", split))
+                .isInstanceOf(AssertionError.class).hasMessageContaining("split unmatched predictions");
+    }
+
+    @Test
     void validatesAllPredictionsBeforeIncrementingCounters() {
         var row = Corpus.parse("fixture", 1, "⟦PERSON:Ana⟧");
         var scores = new Corpus.Scores();

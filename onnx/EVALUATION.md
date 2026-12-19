@@ -136,6 +136,8 @@ All paths accepted all 36 sensitive turns. The first three numeric columns below
 
 Retaining conversation state left complete coverage and exact scores unchanged. In BALANCED it increased excess masking from 6 to 11 UTF-16 units. STRICT masked extra text in two sensitive turns and flagged five controls.
 
+The test requires full coverage and uses each row's exact count as a minimum. Unmatched predictions, flagged controls and excess units must stay at or below the reported counts. The output's `endToEndFalseAlarms` includes all 12 controls in the denominator, giving 1/12 for BALANCED and 5/12 for STRICT. The `acceptedOnly` counts exclude refused controls.
+
 ### Historical comparison
 
 In an early run, BALANCED fully covered 63/68 spans and STRICT covered 64/68. Both profiles left parts of names exposed in the grant and electricity threads. BALANCED also missed a birth date in a Spanish passage. A later run achieved full coverage with 65 exact matches for BALANCED and 62 for STRICT. Each profile now matches two more spans exactly. The unchanged digest protects the original annotations. It cannot restore independence once observed mistakes have informed rule changes.

@@ -46,7 +46,7 @@ outside all labels. No profile flagged any of the ten controls per language.
 | EN | Strict | 31 / 5 / 5 | 86.1% | 86.1% | 86.1% | 35/36 | 14/608 | 13/2447 |
 
 - Both model-backed profiles missed the uppercase name on English line 32. The line had zero hits, so the guarded client would refuse it. This test evaluates detection and never dispatches.
-- Balanced covered all ten document spans. Eight received a different label, including passports and licenses classified more specifically than the coarse DOCUMENT annotation. One English email became SENSITIVE. We retained the original labels.
+- Balanced covered all ten DOCUMENT spans. Of eight type disagreements, five were accurate finer labels for two Brazilian identity cards, two passports and a driver's license. Three contradicted the Portuguese text. The model-backed profile classified the passports on lines [11](portuguese.txt#L11) and [26](portuguese.txt#L26) as RG and the driver's license on [line 35](portuguese.txt#L35) as CPF. One English email became SENSITIVE. We retained the original labels.
 - Performance missed every annotated name on this first pass. Its rules can be useful on a bounded format. An email match alone does not establish that a message can be sent.
 
 ## Regression after changes to name fields
