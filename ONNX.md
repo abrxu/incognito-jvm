@@ -1,5 +1,7 @@
 # Local detection in Brazilian Portuguese and English
 
+[Evaluate your own labeled messages](onnx/LOCAL-EVALUATION.md) offline before choosing a profile. The test utility compares exact types and coverage and reports false alarms.
+
 See [the long-input measurements](PERFORMANCE.md) for the cost of 32 to 510 content tokens and [the reference application](examples/reference/README.md) for a complete local service.
 
 The optional `incognito-onnx` module runs two CPU token classifiers through Microsoft ONNX Runtime Java 1.22.0. Brazilian Portuguese is the default. The application selects a detector. No text is sent to a language identification service. [Starter configuration](STARTER.md) also shows how to combine the models or plug in an application-owned local engine.
