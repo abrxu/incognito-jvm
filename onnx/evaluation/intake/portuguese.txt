@@ -24,7 +24,7 @@ Na lista de presença consta ⟦PERSON:MIRELA CÉU DE ALVANO⟧, mas a vaga dela
 O sistema pede o CPF duas vezes e volta pra tela inicial.
 Para a entrevista, agendem com ⟦PERSON:Otávio N. Miraluz⟧ pelo endereço ⟦EMAIL:otavio-miraluz@example.org⟧.
 Renovei meu passaporte e agora o número é ⟦DOCUMENT:WX391865⟧. Onde atualizo isso na passagem?
-Conferi o cadastro e acho que errei o último dígito do CPF ⟦CPF:068.297.565-99⟧.
+Conferi o cadastro e acho que digitei o CPF errado ⟦CPF:068.297.565-99⟧.
 A diária inclui café da manhã e estacionamento?
 Queria cancelar só os avisos de promoção que chegam em ⟦EMAIL:janela.marinha@example.com⟧.
 Nasci em ⟦DATE_OF_BIRTH:3 de maio de 1988⟧, mas o formulário não aceita o mês por extenso.

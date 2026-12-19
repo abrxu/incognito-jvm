@@ -22,5 +22,8 @@ Brazilian phone coverage. CPF and CNPJ values deliberately fail checksum checks.
 They are marked sensitive to test protection of mistyped identifiers. DOCUMENT
 covers invented passport, identity card, driver's license and student ID numbers.
 
-This is a small, targeted sample awaiting independent review. Preserve the
-original messages and labels before running inference.
+A second model reviewed every label and control without running a detector.
+One PT-BR sentence about a mistyped number was reworded before inference.
+This small sample has no human adjudication. It cannot estimate production
+performance or protection of valid tax IDs. The files were frozen before the
+first run. Keep further tuning examples separate.
