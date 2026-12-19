@@ -95,6 +95,20 @@ class DetectionProfileTests {
     }
 
     @Test
+    void documentEntryLabelsOutrankConflictingNumberTypes() {
+        String text = "No campo “passaporte” digitei ZZ000184. A CNH tem o número de registro 00000000328.";
+        int passport = text.indexOf("ZZ");
+        int license = text.lastIndexOf(' ') + 1;
+        Detector guesses = ignored -> List.of(new Detector.Hit("RG", passport, passport + 8),
+                new Detector.Hit("CPF", license, license + 11));
+        for (var profile : DetectionProfile.values()) {
+            assertThat(profile.detector(guesses).detect(text)).as(profile.name()).containsExactly(
+                    new Detector.Hit("PASSPORT", passport, passport + 8),
+                    new Detector.Hit("DRIVER_LICENSE", license, license + 11));
+        }
+    }
+
+    @Test
     void explicitLabelsBeatGuessesButDoNotResolveContradictoryFormats() {
         Detector guess = Detector.pattern("PHONE", Pattern.compile("\\d{11}"));
         for (var profile : DetectionProfile.values()) {
