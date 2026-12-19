@@ -1,5 +1,6 @@
 package incognito.boot;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -10,6 +11,7 @@ import io.micrometer.observation.ObservationHandler;
 import io.micrometer.observation.ObservationRegistry;
 
 import incognito.Detector;
+import incognito.springai.DispatchRejectedException;
 import incognito.springai.DispatchReview;
 import incognito.springai.IncognitoAdvisor;
 import org.junit.jupiter.api.Test;
@@ -19,8 +21,13 @@ import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.chat.observation.ChatModelObservationContext;
+import org.springframework.ai.chat.observation.ChatModelObservationDocumentation;
+import org.springframework.ai.chat.observation.DefaultChatModelObservationConvention;
+import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import reactor.core.publisher.Flux;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -152,6 +159,68 @@ class IncognitoAdvisorAutoConfigurationTests {
                     assertThat(second.build().prompt().user("demo@example.org").call().content()).isEqualTo("ok");
                     assertThat(observations).hasValue(0);
                     assertThat(outbound).singleElement().asString().matches("<EMAIL:[0-9a-f]{32}>");
+                });
+    }
+
+    @Test
+    void modelObservationsSeeOnlyApprovedTokenizedPrompts() {
+        var registry = ObservationRegistry.create();
+        var observations = new ArrayList<Observation.Context>();
+        var approved = new ArrayList<String>();
+        registry.observationConfig().observationHandler(new ObservationHandler<Observation.Context>() {
+            @Override
+            public boolean supportsContext(Observation.Context context) {
+                return true;
+            }
+
+            @Override
+            public void onStart(Observation.Context context) {
+                observations.add(context);
+            }
+        });
+        var instrumentedModel = new ChatModel() {
+            @Override
+            public ChatResponse call(Prompt prompt) {
+                var observationContext = ChatModelObservationContext.builder().prompt(prompt).provider("test").build();
+                return ChatModelObservationDocumentation.CHAT_MODEL_OPERATION
+                        .observation(null, new DefaultChatModelObservationConvention(), () -> observationContext, registry)
+                        .observe(() -> model.call(prompt));
+            }
+
+            @Override
+            public Flux<ChatResponse> stream(Prompt prompt) {
+                return Flux.defer(() -> Flux.just(call(prompt)));
+            }
+        };
+        new ApplicationContextRunner().withUserConfiguration(Consumer.class)
+                .withPropertyValues("spring.incognito.advisor.enabled=true", "spring.incognito.profile=performance")
+                .withBean(ChatModel.class, () -> instrumentedModel)
+                .withBean(ObservationRegistry.class, () -> registry)
+                .withBean(DispatchReview.class, () -> text -> {
+                    if (text.matches("Check <EMAIL:[0-9a-f]{32}>")) {
+                        assertThat(observations).hasSize(approved.size());
+                        approved.add(text);
+                        return true;
+                    }
+                    return false;
+                })
+                .run(context -> {
+                    var client = context.getBean(ChatClient.Builder.class).build();
+                    assertThat(client.prompt().user("Check demo@example.org").call().content()).isEqualTo("ok");
+                    assertThat(client.prompt().user("Check demo@example.org").stream().content()
+                            .blockLast(Duration.ofSeconds(10))).isEqualTo("ok");
+                    assertThatThrownBy(() -> client.prompt().user("More demo@example.org").call().content())
+                            .isInstanceOfSatisfying(DispatchRejectedException.class,
+                                    failure -> assertThat(failure.reason()).isEqualTo(DispatchRejectedException.Reason.REVIEW_DENIED));
+                    assertThatThrownBy(() -> client.prompt().user("More demo@example.org").stream().content()
+                            .blockLast(Duration.ofSeconds(10))).isInstanceOfSatisfying(DispatchRejectedException.class,
+                                    failure -> assertThat(failure.reason()).isEqualTo(DispatchRejectedException.Reason.REVIEW_DENIED));
+                    assertThat(approved).hasSize(2);
+                    assertThat(observations).allSatisfy(observation ->
+                            assertThat(observation).isInstanceOf(ChatModelObservationContext.class))
+                            .extracting(observation -> ((ChatModelObservationContext) observation).getRequest().getContents())
+                            .containsExactlyElementsOf(approved);
+                    assertThat(outbound).containsExactlyElementsOf(approved);
                 });
     }
 }
