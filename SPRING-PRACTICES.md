@@ -1,6 +1,6 @@
 # Spring integration design notes
 
-The prototype verifies Java 21 and Spring AI 1.1.8. The links below illustrate upstream patterns on development branches. The starter targets Spring Boot 3.5.14.
+The project targets Java 21 bytecode. The [verification workflow](.github/workflows/verify.yml) exercises Spring AI 1.1.8 on JDK 21 and 25, including the separate consumer builds. The links below illustrate upstream patterns on development branches. The starter targets Spring Boot 3.5.14.
 
 ## Current checks
 
