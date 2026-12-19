@@ -89,7 +89,10 @@ class DetectionProfileTests {
                         .containsExactly(new Detector.Hit("PHONE", cue.length(), cue.length() + digits.length()));
             }
             assertThat(detector.detect("CPF: " + digits)).containsExactly(new Detector.Hit("CPF", 5, 16));
-            assertThat(detector.detect("CNH: " + digits)).containsExactly(new Detector.Hit("DRIVER_LICENSE", 5, 16));
+            for (String cue : List.of("CNH: ", "CNH n.º ", "CNH nº: ", "CNH n° = ", "\"CNH N.°\":\"")) {
+                assertThat(detector.detect(cue + digits)).as(cue)
+                        .containsExactly(new Detector.Hit("DRIVER_LICENSE", cue.length(), cue.length() + digits.length()));
+            }
             assertThat(detector.detect("Documento: " + digits)).containsExactly(new Detector.Hit("DOCUMENT", 11, 22));
         }
     }

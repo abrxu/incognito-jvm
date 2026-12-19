@@ -19,7 +19,7 @@ A model can label the tail of a phone number as a document. The profile now pref
 
 A disagreement can also reflect the annotation policy. In the [PT-BR legal probe](src/test/resources/challenge-v2/pt/probe/legal.txt#L5) the frozen label for a CNH is `DOCUMENT`. PERFORMANCE predicts `DRIVER_LICENSE` at the same offsets. This counts as one covered span, one false positive and one false negative. Preserve this result when comparing revisions.
 
-The remaining [phone mismatch](src/test/resources/challenge-v2/pt/reserve/tech_support.txt#L7) has 11 digits and no explicit phone label. The fallback masks it as `CPF`. Use a trusted binding when the application knows the field. Four controls still trigger substitutions, including a highway location and invoice number in Portuguese and a return reference and ticket in English. The English detector now discards a single short `ADDRESS` prediction in narrow status code and quantity contexts. A nearby address cue or another detected value keeps the prediction.
+The remaining [phone mismatch](src/test/resources/challenge-v2/pt/reserve/tech_support.txt#L7) has 11 digits and no explicit phone label. The fallback masks it as `CPF`. Use a trusted binding when the application knows the field. Four controls still trigger substitutions, including a highway location and invoice number in Portuguese and a return reference and ticket in English. The [English filtering rules](../ONNX.md#model-and-rule-boundaries) cover isolated status codes and quantities, including a status such as `HTTP 503` split into two `ADDRESS` predictions.
 
 ### New synthetic messages
 

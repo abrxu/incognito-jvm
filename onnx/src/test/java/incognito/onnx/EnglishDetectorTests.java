@@ -43,14 +43,54 @@ class EnglishDetectorTests {
     @Test
     void ignoresOnlyIsolatedStatusTokensAndQueueCounts() {
         var status = List.of(new Hit("ADDRESS", 0, 4), new Hit("ADDRESS", 5, 8));
+        var joined = new Hit("ADDRESS", 0, 8);
         assertThat(EnglishDetector.isCountOrStatus("HTTP 503. Retry?", status)).isTrue();
+        assertThat(EnglishDetector.isCountOrStatus("HTTP 503. Retry?", joined)).isTrue();
+        assertThat(EnglishDetector.isCountOrStatus("HTTP 503. Retry?", new Hit("ADDRESS", 5, 8))).isTrue();
+        assertThat(EnglishDetector.isCountOrStatus("HTTP 503. Retry?", new Hit("DOCUMENT", 0, 8))).isFalse();
+        assertThat(EnglishDetector.isCountOrStatus("HTTP 503. Retry?", new Hit("ADDRESS", 0, 7))).isFalse();
+        assertThat(EnglishDetector.isCountOrStatus("HTTP 503. Room 9",
+                List.of(joined, new Hit("ADDRESS", 15, 16)))).isFalse();
         for (var text : List.of("HTTP 503-517", "HTTP 503.42", "HTTP 503. Unit 2", "HTTP 503 Main St.")) {
             assertThat(EnglishDetector.isCountOrStatus(text, status)).as(text).isFalse();
+            assertThat(EnglishDetector.isCountOrStatus(text, joined)).as(text).isFalse();
         }
         assertThat(EnglishDetector.isCountOrStatus("HTTP 503.", List.of(status.getFirst(), new Hit("PHONE", 5, 8)))).isFalse();
         var count = List.of(new Hit("ADDRESS", 12, 14));
         assertThat(EnglishDetector.isCountOrStatus("Queue shows 18 jobs.", count)).isTrue();
         assertThat(EnglishDetector.isCountOrStatus("Queue shows 18 Jobs Lane.", count)).isFalse();
+    }
+
+    @Test
+    void matchesOnlyThePredictedSpanWhenSeveralStatusesAppear() {
+        var text = "HTTP 200. HTTP 503.";
+        var digits = new Hit("ADDRESS", 15, 18);
+        for (var hits : List.of(List.of(digits), List.of(new Hit("ADDRESS", 10, 18)),
+                List.of(new Hit("ADDRESS", 10, 14), digits))) {
+            assertThat(EnglishDetector.isCountOrStatus(text, hits)).as("%s", hits).isTrue();
+            assertThat(EnglishDetector.isCountOrStatus(text + " Unit 2.", hits)).as("%s", hits).isFalse();
+        }
+        assertThat(EnglishDetector.isCountOrStatus("HTTP 503. Send 503 Main St.", digits)).isFalse();
+    }
+
+    @Test
+    void preservesLocationCodesEvenWhenTheyLookLikeHttpStatuses() {
+        for (String prefix : List.of("I live at ", "My room is ", "My dorm is ", "My building number is ",
+                "I live in room ", "My building: ", "Please deliver to ", "Please send my mail to ", "The delivery location is ")) {
+            assertHttpFiltering(prefix + "HTTP 503. Please come.", false);
+        }
+        assertHttpFiltering("The request failed at HTTP 503. Please retry.", true);
+        assertHttpFiltering("The server room reported HTTP 503. Please retry.", true);
+    }
+
+    private static void assertHttpFiltering(String text, boolean expected) {
+        int start = text.indexOf("HTTP");
+        var digits = new Hit("ADDRESS", start + 5, start + 8);
+        var joined = new Hit("ADDRESS", start, start + 8);
+        var split = List.of(new Hit("ADDRESS", start, start + 4), digits);
+        for (var hits : List.of(List.of(digits), List.of(joined), split)) {
+            assertThat(EnglishDetector.isCountOrStatus(text, hits)).as("%s %s", text, hits).isEqualTo(expected);
+        }
     }
 
     @Test
@@ -72,10 +112,14 @@ class EnglishDetectorTests {
     void distinguishesShortAddressNumbersFromStatusCodesAndCounts() {
         try (var detector = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
             for (var text : List.of("The HTTP status is 502.", "The application returned status 408 after a timeout.",
+                    "The HTTP status is 503. Please help.",
+                    "All of the data was saved locally, so I went back to try again. The application returned HTTP 503. "
+                            + "Is there anything else I should try before reporting the problem to the administrator?",
                     "The inventory currently has one in stock and 9 pending.", "The cake recipe serves 12 guests.")) {
                 assertThat(detector.detect(text)).as(text).isEmpty();
             }
-            Map.of("The house number is 502.", "502", "My flat is 7; the floor is 5.", "7",
+            Map.of("I live in room HTTP 503.", "HTTP 503", "My room is HTTP 503.", "HTTP 503",
+                    "The house number is 502.", "502", "My flat is 7; the floor is 5.", "7",
                     "The parcel is for 12 oaks.", "12", "My address is 7 Pending.", "7 Pending")
                     .forEach((text, value) -> {
                         int start = text.indexOf(value);

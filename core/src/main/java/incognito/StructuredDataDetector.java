@@ -7,8 +7,11 @@ final class StructuredDataDetector implements Detector {
 
     private static final String SPACE = "\\h{0,4}+";
     private static final String BREAK = "\\h{1,4}+";
+    private static final String FIELD_SEPARATOR = "[\\h:=,#\"'>]";
     private static final String CONNECTOR = "(?:\\h{1,4}+(?:de|da|do|dela|dele|el|foi|consta|como|teste|test|is|was|as|"
-            + "number|code|says|should be|número|é|em|para|deveria ser|deve ser|on|to)){0,4}[\\h:=,#\"'>]{1,8}+";
+            + "number|code|says|should be|número|é|em|para|deveria ser|deve ser|on|to)){0,4}"
+            + FIELD_SEPARATOR + "{1,8}+";
+    private static final String PT_NUMBER_MARK = "(?:n\\.?[º°]" + FIELD_SEPARATOR + "{0,8}+)?";
     // Longer field entries require a specific Brazilian document format. Never skip arbitrary words.
     private static final String PT_DOCUMENT_ENTRY = "[\"'”’]?,?" + BREAK
             + "(?:digitei|informei|preenchi|escrevi|(?:(?:e )?agora |tem )?(?:o )?n[uú]mero(?: de registro)?(?: é)?)"
@@ -56,9 +59,10 @@ final class StructuredDataDetector implements Detector {
             match("SSN", "\\b(?:ssn|social security number)" + CONNECTOR + "(\\d{9})(?!\\d)"),
             match("CPF", "(?<!\\d)(" + CPF + ")(?!\\d)"),
             match("CPF", "\\bcpf(?: d[ao] (?:cliente|titular))?" + CONNECTOR + "(\\d(?:[.\\h-]{0,4}\\d){10})(?!\\d)"),
-            match("CNPJ", "\\bcnpj(?: d[ao] (?:cliente|titular|empresa|fornecedor))?" + CONNECTOR
+            match("CNPJ", "\\bcnpj(?: d[ao] (?:cliente|titular|empresa|fornecedor))?" + CONNECTOR + PT_NUMBER_MARK
                     + "([a-z0-9]{12}\\d{2})(?![\\p{L}\\d])"),
-            match("DRIVER_LICENSE", "\\bcnh(?:,?\\h{1,4}(?:que é|escrevi)|\\.\\h{1,4}é)?" + CONNECTOR + "(" + digits(11) + ")(?!\\d)"),
+            match("DRIVER_LICENSE", "\\bcnh(?:,?\\h{1,4}(?:que é|escrevi)|\\.\\h{1,4}é)?" + CONNECTOR
+                    + PT_NUMBER_MARK + "(" + digits(11) + ")(?!\\d)"),
             match("DRIVER_LICENSE", "\\bcnh" + PT_DOCUMENT_ENTRY + "(\\d{11})\\b"),
             match("RG", "(?<!\\d)(\\d{8}-[0-9X]|\\d{2}[.\\h]\\d{3}[.\\h]\\d{3}[\\h-][0-9X])(?!\\d)"),
             text -> ACCOUNT.matcher(text).results().map(hit -> {
