@@ -7,6 +7,7 @@ import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
+import org.springframework.util.ClassUtils;
 import reactor.core.publisher.Flux;
 
 final class DedicatedChatModel implements ChatModel {
@@ -18,6 +19,20 @@ final class DedicatedChatModel implements ChatModel {
 
     private DedicatedChatModel(ChatModel delegate) {
         this.delegate = Objects.requireNonNull(delegate);
+        if (hasOnlyLegacyDefaults(delegate.getClass())) {
+            throw new IllegalStateException("Expose model defaults through ChatModel.getOptions()");
+        }
+    }
+
+    private static boolean hasOnlyLegacyDefaults(Class<?> type) {
+        // Spring AI 2's inherited getOptions() returns empty settings even when
+        // an older adapter overrides getDefaultOptions(). Inspect signatures only.
+        if (ClassUtils.getMethod(type, "getOptions").getDeclaringClass() != ChatModel.class) {
+            return false;
+        }
+        var legacy = ClassUtils.getMethodIfAvailable(type, "getDefaultOptions");
+        return legacy != null && legacy.getDeclaringClass() != ChatModel.class
+                && ChatOptions.class.isAssignableFrom(legacy.getReturnType());
     }
 
     static DedicatedChatModel wrap(ChatModel model) {
