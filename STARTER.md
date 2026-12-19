@@ -40,7 +40,7 @@ spring:
         pattern: '\bLOT-[A-Z]{3}\b'
 ```
 
-Inject `incognito.boot.Pseudonymizer` and create a fresh `incognito.Scope` for each request. The service retains the detection policy. Only the scope keeps the mappings.
+Inject `incognito.boot.Pseudonymizer` and create a fresh `incognito.Scope` for each request. The service retains the detection policy. Only the scope keeps the mappings. A successful local call adds them immediately, before any application review. Close the scope to discard them.
 
 ```java
 try (var scope = new Scope()) {

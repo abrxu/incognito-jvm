@@ -5,12 +5,12 @@ cache=${MAVEN_REPO_LOCAL:-$HOME/.m2/repository}
 version=0.1.0-SNAPSHOT
 
 usage() {
-    printf 'Usage: sh examples/verify.sh [models | reference [-o]]\n' >&2
+    printf 'Usage: sh examples/verify.sh [models | kotlin [-o] | reference [-o]]\n' >&2
     exit 2
 }
 
 case "$#:${1:-}:${2:-}" in
-    0::|1:reference:|1:models:|2:reference:-o) ;;
+    0::|1:reference:|1:models:|1:kotlin:|2:kotlin:-o|2:reference:-o) ;;
     *) usage ;;
 esac
 
@@ -40,11 +40,14 @@ if [ "${1:-}" = models ]; then
     exit 0
 fi
 
-if [ "${1:-}" = reference ]; then
+if [ "${1:-}" = reference ] || [ "${1:-}" = kotlin ]; then
+    app=$1
     shift
-    stage onnx onnx
+    if [ "$app" = reference ]; then
+        stage onnx onnx
+    fi
     exec "$root/mvnw" -B -ntp "-Dmaven.repo.local=$repository" "-Dmaven.repo.local.tail=$cache" \
-        -f "$root/examples/reference/pom.xml" clean verify "$@"
+        -f "$root/examples/$app/pom.xml" clean verify "$@"
 fi
 
 for app in plain boot; do

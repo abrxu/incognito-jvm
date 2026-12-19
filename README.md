@@ -6,7 +6,7 @@ Use the Java core on its own, call Spring AI with explicitly labeled fields, or 
 
 **Pre-release · Local snapshots only** · Java 21 bytecode · Tested on JDK 21 and 25 · Spring Boot 3.5.14 · Spring AI 1.1.8 · [Apache-2.0](LICENSE)
 
-[Gradle](examples/gradle/README.md) · [Maven](STARTER.md) · [Quarkus JVM](examples/quarkus/README.md) · [Migrate a client](examples/boot/README.md) · [Run the service](examples/reference/README.md) · [Explore conversations](CONVERSATIONS.md) · [Read the measurements](PERFORMANCE.md)
+[Kotlin](examples/kotlin/README.md) · [Gradle](examples/gradle/README.md) · [Maven](STARTER.md) · [Quarkus JVM](examples/quarkus/README.md) · [Migrate a client](examples/boot/README.md) · [Run the service](examples/reference/README.md) · [Explore conversations](CONVERSATIONS.md) · [Read the measurements](PERFORMANCE.md)
 
 ## What does the provider see?
 
@@ -81,6 +81,26 @@ try (var scope = new Scope()) {
 ```
 
 The baseline recognizes a small set of patterns. It preserves unmatched text. Use this printout only with the synthetic input above.
+
+## Use Spring Boot without a chat model
+
+Install the [starter](STARTER.md) and add two lines to `application.properties` for local rules. No service or model download is needed.
+
+```properties
+spring.incognito.pseudonymization.enabled=true
+spring.incognito.profile=performance
+```
+
+Inject `incognito.boot.Pseudonymizer` and open a scope per request.
+
+```java
+try (var scope = new Scope()) {
+    var candidate = pseudonymizer.protect(scope, "Email demo@example.org.");
+    // candidate.text() contains "Email <EMAIL:…>."
+}
+```
+
+Review the entire result locally. A missed value remains in the text. Closing the scope discards its mappings. See [YAML, custom rules and bean overrides](STARTER.md#local-pseudonymization) or the [Kotlin example](examples/kotlin/README.md).
 
 ## Bring it to Spring AI
 
