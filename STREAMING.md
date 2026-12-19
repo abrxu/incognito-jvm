@@ -1,6 +1,6 @@
 # Streaming with Spring AI
 
-For a Boot application using `ChatClient.Builder`, see [the guarded Advisor](ADVISOR.md). Both `.stream().content()` and `.call().content()` can use one explicitly bound lookup. Start a fresh prompt for every new attempt. Spring AI 1.1.8 can consume its advisor chain on the first subscription. The guarded model rejects subsequent attempts that lack a fresh approval.
+For a Boot application using `ChatClient.Builder`, see [the guarded Advisor](ADVISOR.md). Both `.stream().content()` and `.call().content()` can use one explicitly bound lookup. Start a fresh prompt for every new attempt. Spring AI 2.1.1 can consume its advisor chain on the first subscription. The guarded model rejects subsequent attempts that lack a fresh approval.
 
 For record-based requests with a tool, use [ProtectedTools.stream](TOOLS.md). It validates assembled tool calls, protects the local result and runs at most one follow-up.
 
@@ -21,7 +21,7 @@ public Flux<ChatResponse> receiptStream(ProtectedChat chat, Receipt receipt) {
 
 Each subscription validates the record, issues fresh references and calls the model once. Invalid input or a closed scope fails before dispatch. Cancellation propagates upstream. The adapter has no retry, synchronous fallback or response-driven follow-up. A new subscription or an application-level retry can incur another request. Providers can have separate retry policies.
 
-A token may span multiple events. Chunks are forwarded as received, with no restoration. Never treat a fragment as a complete token. Keep model output untrusted. The adapter requests disabled internal tool execution through Spring AI options. Use a dedicated model with no default tools, automatic history or custom interceptors that inject private context. ProtectedChat streams do not run tools.
+A token may span multiple events. Chunks are forwarded as received, with no restoration. Never treat a fragment as a complete token. Keep model output untrusted. The guarded advisor owns the tool lifecycle via the Spring AI 2 `ToolAdvisor` marker. This prevents automatic registration of a second tool loop. Use a dedicated model with no default tools, automatic history or custom interceptors that inject private context. ProtectedChat streams do not run tools.
 
 The cold publisher retains its input until released. Avoid caching publishers, logging records, or closing a caller-owned scope before subscription. Keep conversation scopes isolated and close them on expiry.
 

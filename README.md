@@ -4,7 +4,7 @@ Spring Incognito is a Java library that **replaces sensitive details about peopl
 
 Use the Java core on its own, call Spring AI with explicitly labeled fields, or guard a Spring Boot `ChatClient`. Detection runs in the same JVM. Optional local models support Brazilian Portuguese and English without a separate inference service.
 
-**Pre-release · Local snapshots only** · Java 21 bytecode · Tested on JDK 21 and 25 · Spring Boot 3.5.14 · Spring AI 1.1.8 · [Apache-2.0](LICENSE)
+**Pre-release · Local snapshots only** · Java 21 bytecode · Tested on JDK 21 and 25 · Spring Boot 4.2.1 · Spring AI 2.1.1 · [Apache-2.0](LICENSE)
 
 [Kotlin](examples/kotlin/README.md) · [Gradle](examples/gradle/README.md) · [Maven](STARTER.md) · [Quarkus JVM](examples/quarkus/README.md) · [Migrate a client](examples/boot/README.md) · [Run the service](examples/reference/README.md) · [Explore conversations](CONVERSATIONS.md) · [Read the measurements](PERFORMANCE.md)
 
@@ -57,7 +57,7 @@ Use the [guarded client](ADVISOR.md) for free text. Local rules and optional ONN
 
 ## Compatibility
 
-The library targets Java 21 so applications on either JDK can use the same JARs. [CI](.github/workflows/verify.yml) runs the JVM tests and packaged examples on both JDKs without model weights. The Spring integration currently targets Boot 3.5 and Spring AI 1.1. The [Boot 4 migration](https://github.com/abrxu/spring-incognito/issues/8) also requires adapting tool execution and reviewing provider options in Spring AI 2.
+The library targets Java 21 so applications on either JDK can use the same JARs. [CI](.github/workflows/verify.yml) runs the JVM tests and packaged examples on both JDKs without model weights. This branch targets Boot 4.2 and Spring AI 2.1. Applications using Boot 3 and Spring AI 1.1 should keep the [previous integration](https://github.com/abrxu/spring-incognito/pull/26) in a separate checkout. The snapshots share coordinates, so stage each checkout independently. See the [migration checks](SPRING-PRACTICES.md#upgrading-a-host-application) before enabling the guard.
 
 ## Try it locally
 
