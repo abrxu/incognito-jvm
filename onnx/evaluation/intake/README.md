@@ -27,3 +27,38 @@ One PT-BR sentence about a mistyped number was reworded before inference.
 This small sample has no human adjudication. It cannot estimate production
 performance or protection of valid tax IDs. The files were frozen before the
 first run. Keep further tuning examples separate.
+
+## First measurement
+
+The first run used commit `0aedff1`, Temurin 21.0.13.1 and both [pinned models](../../../ONNX.md).
+The two files were frozen in that commit. All subsequent runs are regression checks.
+A true positive requires the exact span and type. Coverage ignores the type and
+checks that every labeled UTF-16 unit was masked. Excess counts masked units
+outside all labels. No profile flagged any of the ten controls per language.
+
+| Language | Profile | TP / FP / FN | Precision | Recall | F1 | Fully covered | Exposed units | Excess units |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| PT-BR | Performance | 23 / 3 / 17 | 88.5% | 57.5% | 69.7% | 26/40 | 223/736 | 0/2142 |
+| PT-BR | Balanced | 35 / 5 / 5 | 87.5% | 87.5% | 87.5% | 40/40 | 0/736 | 0/2142 |
+| PT-BR | Strict | 35 / 5 / 5 | 87.5% | 87.5% | 87.5% | 40/40 | 0/736 | 0/2142 |
+| EN | Performance | 21 / 1 / 15 | 95.5% | 58.3% | 72.4% | 22/36 | 195/608 | 0/2447 |
+| EN | Balanced | 31 / 4 / 5 | 88.6% | 86.1% | 87.3% | 35/36 | 14/608 | 0/2447 |
+| EN | Strict | 31 / 5 / 5 | 86.1% | 86.1% | 86.1% | 35/36 | 14/608 | 13/2447 |
+
+- Both model-backed profiles missed the uppercase name on English line 32. The line had zero hits, so the guarded client would refuse it. This test evaluates detection and never dispatches.
+- Balanced covered all ten document spans. Eight received a different label, including passports and licenses classified more specifically than the coarse DOCUMENT annotation. One English email became SENSITIVE. We retained the original labels.
+- Performance missed every annotated name on this first pass. Its rules can be useful on a bounded format. An email match alone does not establish that a message can be sent.
+
+## Reproduce
+
+Run from the repository root after [model setup](../../../ONNX.md). The regular
+build checks the file digests, cross-corpus overlap and rules-only results.
+The [intake tests](../../src/test/java/incognito/onnx/IntakeTests.java) also run
+the model profiles when supplied with paths.
+
+```sh
+./mvnw -pl onnx -am test -Dtest=CorpusInventoryTests,IntakeTests \
+  -Dsurefire.failIfNoSpecifiedTests=false -Dincognito.breakdown=true \
+  -Dincognito.ptbr.directory="$PWD/../models/pii-br" \
+  -Dincognito.en.directory="$PWD/../models/pii-en"
+```

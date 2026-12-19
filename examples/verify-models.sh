@@ -27,12 +27,34 @@ python3 - <<'PY'
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
-for module in ('onnx', 'starter', 'demo'):
+required = {
+    'onnx': {
+        'ChallengeTests.brazilianPortuguese', 'ChallengeTests.english',
+        'IntakeTests.portuguese', 'IntakeTests.english',
+        'ConversationHoldoutTests.comparesFreshAndRetainedStateOnTheSameInputs',
+        'IdentityTurnsTests.portugueseWithAndWithoutBindings', 'IdentityTurnsTests.englishWithAndWithoutBindings',
+    },
+    'starter': {
+        'OnnxAutoConfigurationTests.canCombineBothManagedModels',
+        'ReviewedStreamingTests.bootDiscoversDetectorAndSendsOnlyReviewedTokensToStream',
+        'ReviewedStreamingTests.concurrentCallsAndStreamsShareTheModelButKeepSeparateReferences',
+    },
+    'demo': {'TraceDemoTests.producesLocalReplayThroughTheBootConsumer'},
+}
+for module, expected in required.items():
     reports = Path(module, 'target/surefire-reports').glob('TEST-*.xml')
     suites = [ET.parse(report).getroot() for report in reports]
     tests = sum(int(s.attrib['tests']) for s in suites)
     skipped = sum(int(s.attrib['skipped']) for s in suites)
     print(f'{module} tests={tests} skipped={skipped}')
-    if not tests or skipped:
-        raise SystemExit(f'Incomplete model qualification in {module}')
+    executed = {case.attrib['classname'].split('.')[-1] + '.' + case.attrib['name']
+                for suite in suites for case in suite.findall('testcase')
+                if all(case.find(tag) is None for tag in ('skipped', 'failure', 'error'))}
+    missing = expected - executed
+    if missing or skipped:
+        raise SystemExit(f'Incomplete model qualification in {module}, missing tests {sorted(missing)}')
+    for suite in suites:
+        if suite.attrib['name'].endswith('.ChallengeTests') and suite.find(
+                "./properties/property[@name='incognito.holdout'][@value='true']") is None:
+            raise SystemExit('Challenge holdouts were not enabled')
 PY
