@@ -167,6 +167,59 @@ class ConversationAdvisorTests {
     }
 
     @Test
+    void isolatesConcurrentTurnsOnTheSameClientAndDiscardsCancelledTokens() throws Exception {
+        replies = prompt -> prompt.getContents().startsWith("A ")
+                ? Flux.just(answer("partial", "")).concatWith(Flux.never())
+                : Flux.just(answer("finished", "stop"));
+        var client = client(text -> text.matches("[AB] " + TOKEN));
+        var received = new CopyOnWriteArrayList<String>();
+        var first = new CountDownLatch(1);
+        try (var conversation = new Conversation(); var other = new Conversation()) {
+            var subscription = client.prompt().user("A " + EMAIL)
+                    .advisors(IncognitoAdvisor.withHistory(conversation, 10)).stream().content().subscribe(text -> {
+                        received.add(text);
+                        first.countDown();
+                    });
+            String discarded;
+            String otherToken;
+            try {
+                assertThat(first.await(5, TimeUnit.SECONDS)).isTrue();
+                discarded = requests.getFirst().getContents().substring(2);
+                assertThat(discarded).matches(TOKEN);
+                assertThat(received).containsExactly("partial");
+                assertThat(conversation.history()).isEmpty();
+                assertThat(conversation.referencesFor("EMAIL", EMAIL)).isEmpty();
+                assertThat(client.prompt().user("B " + EMAIL)
+                        .advisors(IncognitoAdvisor.withHistory(other, 10)).call().content()).isEqualTo("finished");
+                otherToken = other.referencesFor("EMAIL", EMAIL).iterator().next();
+                assertThat(otherToken).matches(TOKEN).isNotEqualTo(discarded);
+                assertThat(other.history()).containsExactly("B " + otherToken);
+                assertThat(requests.getLast().getInstructions()).extracting(Message::getText)
+                        .containsExactly("B " + otherToken);
+                assertThat(conversation.history()).isEmpty();
+                assertThat(conversation.referencesFor("EMAIL", EMAIL)).isEmpty();
+            }
+            finally {
+                subscription.dispose();
+            }
+            replies = prompt -> Flux.just(answer("finished", "stop"));
+            client.prompt().user("A " + EMAIL).advisors(IncognitoAdvisor.withHistory(conversation, 10)).call().content();
+            var retried = conversation.referencesFor("EMAIL", EMAIL).iterator().next();
+            assertThat(retried).matches(TOKEN).isNotEqualTo(discarded).isNotEqualTo(otherToken);
+            assertThat(conversation.history()).containsExactly("A " + retried);
+            assertThat(other.history()).containsExactly("B " + otherToken);
+            assertThat(other.referencesFor("EMAIL", EMAIL)).containsExactly(otherToken);
+            assertThat(conversation.referencesFor("EMAIL", EMAIL)).containsExactly(retried);
+            assertThat(requests).extracting(prompt -> prompt.getInstructions().stream().map(Message::getText).toList())
+                    .containsExactly(List.of("A " + discarded), List.of("B " + otherToken), List.of("A " + retried));
+            assertThatThrownBy(() -> conversation.restore(discarded, java.util.Set.of(discarded)))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> other.restore(discarded, java.util.Set.of(discarded)))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Test
     void rollsBackACancelledCorrectionAndUpdatesOnlyOneOwnerOnRetry() {
         try (var conversation = new Conversation()) {
             var initial = "Ana Lia " + EMAIL;
