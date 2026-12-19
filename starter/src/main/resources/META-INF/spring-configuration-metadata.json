@@ -13,6 +13,12 @@
       "defaultValue": false
     },
     {
+      "name": "spring.incognito.metrics.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Record detection time and final span counts for the auto-configured Pseudonymizer and guarded builder in the application's unique or primary Micrometer registry.",
+      "defaultValue": false
+    },
+    {
       "name": "spring.incognito.rules",
       "type": "java.util.List<incognito.boot.DetectionConfiguration$Rule>",
       "description": "Additional rules for the auto-configured Pseudonymizer and guarded builder. Each entry requires a type and a Java regular expression named pattern."
