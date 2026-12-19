@@ -121,6 +121,31 @@ class PseudonymizationAutoConfigurationTests {
     }
 
     @Test
+    void childCanDisableDetectionMetricsWhileTheParentMeasuresItsOwnProfile() {
+        new ApplicationContextRunner().withUserConfiguration(DetectionConfiguration.class)
+                .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
+                .withPropertyValues("spring.incognito.profile=performance", "spring.incognito.metrics.enabled=true")
+                .run(parent -> {
+                    var measured = parent.getBean(DetectionConfiguration.ProfileDetector.class);
+                    measured.detector().detect("demo@example.org");
+                    enabled.withParent(parent)
+                            .withPropertyValues("spring.incognito.profile=balanced", "spring.incognito.metrics.enabled=false")
+                            .withBean(Detector.class, () -> Detector.pattern("BADGE", Pattern.compile("EMP-1234")))
+                            .run(child -> {
+                                assertThat(child.getBean(DetectionConfiguration.ProfileDetector.class)).isNotSameAs(measured);
+                                try (var scope = new Scope()) {
+                                    var text = child.getBean(Pseudonymizer.class).protect(scope, "EMP-1234");
+                                    assertThat(text.text()).matches("<BADGE:[0-9a-f]{32}>");
+                                }
+                            });
+                    var meters = parent.getBean(MeterRegistry.class);
+                    assertThat(meters.getMeters()).hasSize(4);
+                    assertThat(meters.get("incognito.detection").tag("outcome", "matched").timer().count()).isOne();
+                    assertThat(meters.get("incognito.detection.spans").counter().count()).isEqualTo(1);
+                });
+    }
+
+    @Test
     void requiresOptInAndHonorsGlobalSwitch() {
         runner.withPropertyValues("spring.incognito.rules[0].type=INVALID-KEY")
                 .run(context -> assertThat(context).hasNotFailed().doesNotHaveBean(Pseudonymizer.class));
