@@ -31,6 +31,8 @@ jobs:
         if: matrix.java != '21' || !inputs.models
       - run: sh examples/verify-models.sh "$RUNNER_TEMP/models"
         if: matrix.java == '21' && inputs.models
+      - name: Verify that the core JAR needs only java.base
+        run: test "$(jdeps --print-module-deps core/target/incognito-core-*.jar)" = java.base
       - run: sh examples/verify.sh
       - run: sh examples/verify.sh reference
         if: matrix.java != '21' || !inputs.models
@@ -38,3 +40,5 @@ jobs:
       - run: sh examples/verify.sh local
       - run: python3 -m unittest discover -s examples/reference -p 'test_*.py'
         if: matrix.java == '21'
+      - run: sh examples/verify-quarkus.sh "$RUNNER_TEMP/models"
+        if: matrix.java == '21' && inputs.models

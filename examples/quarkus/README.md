@@ -1,5 +1,7 @@
 # Protect a reminder in Quarkus on the JVM
 
+This example constructs a detector directly. For injection, configuration in `application.properties`, optional models and metrics, see the [Incognito Quarkus extension](../../QUARKUS.md).
+
 This standalone Maven project uses [Quarkus 3.40 LTS](https://quarkus.io/releases/) with ArC for CDI. Its only Incognito dependency is `dev.incognito:incognito-core`. The [POM](pom.xml) pins the platform and adds `quarkus-junit` for tests. The plugin’s `<extensions>true</extensions>` enables the [standard Quarkus Maven lifecycle](https://quarkus.io/version/3.40/guides/maven-tooling/).
 
 ## Why the application needs no Incognito extension

@@ -17,6 +17,15 @@
         <module>demo</module>
     </modules>
 
+    <profiles>
+        <profile>
+            <id>quarkus</id>
+            <modules>
+                <module>quarkus</module>
+            </modules>
+        </profile>
+    </profiles>
+
     <properties>
         <maven.compiler.release>21</maven.compiler.release>
         <spring-boot.version>4.2.1</spring-boot.version>

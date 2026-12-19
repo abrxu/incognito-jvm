@@ -1,0 +1,12 @@
+name: Incognito
+metadata:
+  short-name: incognito
+  keywords:
+    - pseudonymization
+    - pii
+    - privacy
+  categories:
+    - security
+  status: experimental
+  config:
+    - quarkus.incognito.

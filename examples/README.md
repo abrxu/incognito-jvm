@@ -6,6 +6,8 @@ For Spring Boot in Kotlin, see the [packaged Kotlin consumer](kotlin/README.md).
 
 For local pseudonymization without Spring AI, see the [minimal Boot consumer](local/README.md). Run `sh examples/verify.sh local` after packaging the starter.
 
+[Quarkus on the JVM](../QUARKUS.md) has a [core-only consumer](quarkus/README.md), a [CDI extension consumer](quarkus-extension/src/main/java/example/TicketService.java) and a [local model test](quarkus-onnx/src/test/java/example/LocalModelTest.java). Use `sh examples/verify-quarkus.sh` from the repository root.
+
 ## Two Java examples without model weights
 
 Both examples use packaged snapshots from the current checkout. They run without provider credentials or model weights. Each project has its own POM and sits outside the main reactor. JUnit drives the examples and verifies what a consumer receives.

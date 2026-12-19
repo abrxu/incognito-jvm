@@ -1,0 +1,120 @@
+# Incognito for Quarkus
+
+The experimental JVM extension provides an injectable `Pseudonymizer` backed by the same [Java detection profiles](core/src/main/java/incognito/DetectionProfile.java) as the Spring Boot starter. It targets Quarkus 3.40.2.1 and Java 21 or later. Applications call it explicitly before dispatch. There is no automatic HTTP or AI client interception.
+
+## Install the local snapshot
+
+From the library checkout, run
+
+```sh
+./mvnw -Pquarkus -pl quarkus/deployment -am clean install
+```
+
+Quarkus resolves the deployment artifact at build time. In your application's Maven project, add only the runtime dependency below. The [consumer POM](examples/quarkus-extension/pom.xml) shows the platform BOM and plugin.
+
+```xml
+<dependency>
+  <groupId>dev.incognito</groupId>
+  <artifactId>incognito-quarkus</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+</dependency>
+```
+
+The default application runs without Spring, ONNX Runtime, a metrics registry or model files. The `incognito-micrometer` bridge ships with the extension. Its Micrometer and ONNX dependencies are optional.
+
+## Protect a request
+
+Inject the service once and open a fresh scope per operation. Check the entire candidate before sending it. An undetected name or a second field can remain in a partially protected message.
+
+```java
+import java.util.function.Consumer;
+import incognito.Scope;
+import incognito.quarkus.Pseudonymizer;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+
+@ApplicationScoped
+public class ReminderService {
+    @Inject Pseudonymizer pseudonymizer;
+
+    public void send(String request, Consumer<String> provider) {
+        try (var scope = new Scope()) {
+            var candidate = pseudonymizer.protect(scope, request);
+            var tokens = candidate.tokens();
+            if (tokens.size() != 1 || !tokens.getFirst().startsWith("<EMAIL:")
+                    || !candidate.text().equals("Send to " + tokens.getFirst() + ".")) {
+                throw new IllegalArgumentException("Unexpected reminder format");
+            }
+            provider.accept(candidate.text());
+        }
+    }
+}
+```
+
+The [ticket example](examples/quarkus-extension/src/main/java/example/TicketService.java) handles both Portuguese and English. It restores only the ticket token in an approved response. The application owns the scope and must keep it open until any authorized restoration finishes. Never share mappings across users.
+
+## Configure detection
+
+Put the following in `src/main/resources/application.properties`. In a properties file, escape regex backslashes twice.
+
+```properties
+quarkus.incognito.profile=performance
+quarkus.incognito.rules[0].type=TICKET
+quarkus.incognito.rules[0].pattern=\\bTKT-[0-9]{4}\\b
+```
+
+| Profile | Local detection |
+| --- | --- |
+| `performance` (default) | Built-in rules. Works without weights. Free-text names can pass through. |
+| `balanced` | Built-in rules plus one application detector or a local ONNX model. |
+| `strict` | Balanced detection plus broader rules. Check false positives against your domain. |
+
+Configured rules apply to every profile. Use a trusted Java regex and an uppercase token type matching `[A-Z][A-Z0-9_]{0,47}`. Invalid patterns and patterns that match empty input fail at startup. Use `true` or `false` for switches.
+
+- To add a rule in code, implement [DetectionRule](quarkus/runtime/src/main/java/incognito/quarkus/DetectionRule.java) as a CDI bean. Its detector must support concurrent calls. See [BadgeRule](examples/quarkus-extension/src/main/java/example/BadgeRule.java).
+- To supply local inference, provide one unqualified `incognito.Detector` bean for `balanced` or `strict`. Multiple competing beans or a missing detector fail startup. The application controls its detector's lifecycle.
+- To own the whole policy, provide an unqualified [Pseudonymizer](quarkus/runtime/src/main/java/incognito/quarkus/Pseudonymizer.java) bean. It replaces the default producer, including the producer's rule composition and instrumentation.
+
+## Enable a local model
+
+Add `dev.incognito:incognito-onnx` at the same version. Review [model terms](THIRD-PARTY.md) and [provision the files](ONNX.md#provision-once) separately. The extension opens a verified local model at startup and closes it on shutdown.
+
+```properties
+quarkus.incognito.profile=balanced
+quarkus.incognito.onnx.enabled=true
+quarkus.incognito.onnx.model=pii-br
+quarkus.incognito.onnx.directory=/data/models/pii-br
+```
+
+For English, set the model to `pii-distilbert-en` and point the directory at the English weights and vocabulary. Select one model per configured service. Enabling ONNX with `performance` or with an application detector fails startup.
+
+The defaults below match the Spring starter. The timeout covers waiting for a slot. Run blocking inference on a worker thread. Handle overload locally and never retry by sending the original text. See [admission and overload](OPERATIONS.md#handle-saturation) and [the bilingual workload](PERFORMANCE.md#choosing-onnx-concurrency-for-longer-messages) before changing limits.
+
+```properties
+quarkus.incognito.onnx.intra-op-threads=2
+quarkus.incognito.onnx.max-concurrent-inferences=1
+quarkus.incognito.onnx.max-pending-inferences=16
+quarkus.incognito.onnx.queue-timeout=1s
+```
+
+## Enable metrics
+
+Add `io.quarkus:quarkus-micrometer` and configure the application's registry or exporter. The switches are independent and default to `false`.
+
+```properties
+quarkus.incognito.metrics.enabled=true
+quarkus.incognito.onnx.metrics-enabled=true
+```
+
+The first records `incognito.detection` and `incognito.detection.spans` for the composed detector. The second records [ONNX queue and execution metrics](OPERATIONS.md#inspect-onnx-admission-and-execution) for the managed model. The application controls export. Detection continues without metrics when Micrometer or a resolvable registry is absent. The library uses bounded tags and never adds input text or returned tokens to meters.
+
+## Verify the extension
+
+The [verification script](examples/verify-quarkus.sh) installs the snapshot into an isolated Maven repository. It tests startup and CDI overrides, the [core-only consumer](examples/quarkus/README.md) and the [packaged extension consumer](examples/quarkus-extension/src/test/java/example/TicketServiceTest.java). To also run the [model and meter tests](examples/quarkus-onnx/src/test/java/example/LocalModelTest.java), supply a directory with `pii-br` and `pii-en` subdirectories.
+
+```sh
+sh examples/verify-quarkus.sh
+sh examples/verify-quarkus.sh /data/models
+```
+
+These checks cover the JVM. GraalVM Native Image has not been qualified.
