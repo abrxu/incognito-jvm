@@ -7,6 +7,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import incognito.onnx.InferenceObserver.Outcome;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.Tag;
+import io.micrometer.core.instrument.composite.CompositeMeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -73,6 +74,30 @@ class MicrometerInferenceObserverTests {
 
         assertThat(registry.get("incognito.onnx.active").gauge()).isSameAs(active);
         assertThat(registry.get("incognito.onnx.pending").gauge()).isSameAs(pending);
+    }
+
+    @Test
+    void cleanupCannotRemoveAGaugeOwnedByAChildRegistry() {
+        var active = Gauge.builder("incognito.onnx.active", () -> 2).tag("model", "pii-br").register(registry);
+        var composite = new CompositeMeterRegistry();
+        try {
+            composite.add(registry);
+            var observer = new MicrometerInferenceObserver(composite, "pii-br");
+            observer.removeSessionGauges(composite);
+            assertThat(registry.get("incognito.onnx.active").gauge()).isSameAs(active);
+        }
+        finally {
+            composite.close();
+        }
+    }
+
+    @Test
+    void failedPendingGaugeRegistrationReleasesTheActiveGauge() {
+        var conflict = registry.counter("incognito.onnx.pending", "model", "pii-br");
+        assertThatThrownBy(() -> new MicrometerInferenceObserver(registry, "pii-br"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(registry.find("incognito.onnx.active").gauge()).isNull();
+        assertThat(registry.get("incognito.onnx.pending").counter()).isSameAs(conflict);
     }
 
     @Test
