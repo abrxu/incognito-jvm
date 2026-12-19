@@ -9,6 +9,9 @@ import java.util.function.IntFunction;
 import incognito.Scope;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.part.StreamingParts;
+import org.springframework.ai.chat.messages.part.TextPart;
+import org.springframework.ai.chat.messages.part.ToolCallPart;
 import org.springframework.ai.chat.metadata.ChatGenerationMetadata;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
@@ -58,6 +61,38 @@ class StreamToolTests {
 
     private ChatResponse lookup() {
         return call("status", "{}", "TOOL_CALLS");
+    }
+
+    private ChatResponse fragment(boolean mixed) {
+        var call = new AssistantMessage.ToolCall("id_1", "function", "status", "{");
+        var part = StreamingParts.partial(ToolCallPart.of(call), 0);
+        var output = AssistantMessage.builder().parts(mixed ? List.of(part, TextPart.of("ignored")) : List.of(part)).build();
+        return new ChatResponse(List.of(new Generation(output)));
+    }
+
+    @Test
+    void incompleteOrMixedArgumentsDoNotReachTheCallerOrStartARead() {
+        try (var scope = new Scope()) {
+            for (var replies : List.of(Flux.just(fragment(false)), Flux.just(fragment(true)),
+                    Flux.just(fragment(false), call("status", "{\"private\":1}", "tool_calls")))) {
+                assertThatThrownBy(() -> stream(scope, model(index -> replies)).doOnNext(chunk -> {
+                    throw new AssertionError("Unexpected tool fragment");
+                }).blockLast(TIMEOUT)).isInstanceOf(IllegalStateException.class);
+            }
+            assertThat(reads.get()).isZero();
+        }
+    }
+
+    @Test
+    void secondTurnToolFragmentsAreSuppressedBeforeTheBudgetRejection() {
+        try (var scope = new Scope()) {
+            var sequence = model(index -> Flux.just(fragment(false), lookup()));
+            assertThatThrownBy(() -> stream(scope, sequence).doOnNext(chunk -> {
+                throw new AssertionError("Unexpected tool fragment");
+            }).blockLast(TIMEOUT)).hasMessage("Tool budget exhausted");
+            assertThat(invocations.get()).isEqualTo(2);
+            assertThat(reads.get()).isOne();
+        }
     }
 
     @Test

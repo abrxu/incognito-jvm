@@ -83,7 +83,7 @@ class AdvisorToolTests {
             assertThat(prompt.getSystemMessage().getText()).isEqualTo(SYSTEM);
             assertThat(prompt.getUserMessage().getText()).matches("<EMAIL:[a-f0-9]{32}>");
             assertThat(prompt.getContents()).doesNotContain("example.org", "Ignored text");
-            assertThat(ToolCallingChatOptions.isInternalToolExecutionEnabled(prompt.getOptions())).isFalse();
+            assertThat(((ToolCallingChatOptions) prompt.getOptions()).getToolContext()).isNullOrEmpty();
         }
         var initial = outbound.getFirst();
         var followUp = outbound.getLast();
@@ -93,7 +93,7 @@ class AdvisorToolTests {
         var options = (ToolCallingChatOptions) initial.getOptions();
         assertThat(options.getToolCallbacks()).singleElement().satisfies(callback ->
                 assertThat(callback.getToolDefinition().name()).isEqualTo("status"));
-        assertThat(((ToolCallingChatOptions) followUp.getOptions()).getToolCallbacks()).isEmpty();
+        assertThat(((ToolCallingChatOptions) followUp.getOptions()).getToolCallbacks()).isNullOrEmpty();
         var result = (ToolResponseMessage) followUp.getInstructions().getLast();
         assertThat(result.getResponses()).singleElement().satisfies(response ->
                 assertThat(response.responseData()).matches("Active[.] Contact <EMAIL:[a-f0-9]{32}>[.]"));
@@ -123,7 +123,7 @@ class AdvisorToolTests {
     void disallowsExtraAdvisorParametersToolsAndChangedSystemTextBeforeDispatch() {
         assertThatThrownBy(() -> approved().advisors(spec -> spec.param("extra", "private")).call().content())
                 .isInstanceOf(RuntimeException.class);
-        assertThatThrownBy(() -> approved().toolNames("restore").stream().content().blockLast(TIMEOUT))
+        assertThatThrownBy(() -> approved().toolContext(java.util.Map.of("action", "restore")).stream().content().blockLast(TIMEOUT))
                 .isInstanceOf(RuntimeException.class);
         assertThatThrownBy(() -> approved().system("Changed").call().content())
                 .isInstanceOf(RuntimeException.class);

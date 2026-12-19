@@ -13,8 +13,6 @@ import incognito.ConversationStore;
 import incognito.Detector;
 import incognito.IdentityBinding;
 import org.junit.jupiter.api.Test;
-import org.springframework.ai.openai.OpenAiChatModel;
-import org.springframework.ai.openai.api.OpenAiApi;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -36,9 +34,7 @@ class ConversationPayloadTests {
         var server = provider(requests);
         server.start();
         try (var store = new ConversationStore(Duration.ofMinutes(5), 2, 8, 16)) {
-            var api = OpenAiApi.builder().baseUrl("http://127.0.0.1:" + server.getAddress().getPort())
-                    .apiKey("loopback-only").build();
-            var model = OpenAiChatModel.builder().openAiApi(api).build();
+            var model = LoopbackModel.create(server);
             var reviews = new CopyOnWriteArrayList<String>();
             var denied = new AtomicReference<String>();
             var client = IncognitoAdvisor.builder(model, Detector.baseline(), candidate -> {

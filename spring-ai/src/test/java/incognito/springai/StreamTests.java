@@ -55,7 +55,7 @@ class StreamTests {
             assertThat(prompts).hasSize(1);
             var prompt = prompts.getFirst();
             assertThat(text).isEqualTo(prompt.getContents()).matches("<PERSON:[0-9a-f]{32}>");
-            assertThat(((ToolCallingChatOptions) prompt.getOptions()).getInternalToolExecutionEnabled()).isFalse();
+            assertThat(((ToolCallingChatOptions) prompt.getOptions()).getToolCallbacks()).isNullOrEmpty();
         }
     }
 

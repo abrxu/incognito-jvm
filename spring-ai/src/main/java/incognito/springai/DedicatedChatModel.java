@@ -25,8 +25,8 @@ final class DedicatedChatModel implements ChatModel {
     }
 
     @Override
-    public ChatOptions getDefaultOptions() {
-        var defaults = delegate.getDefaultOptions();
+    public ChatOptions getOptions() {
+        var defaults = delegate.getOptions();
         if (!supported(defaults)) {
             throw new IllegalStateException("Unsupported model defaults");
         }
@@ -35,25 +35,36 @@ final class DedicatedChatModel implements ChatModel {
 
     @Override
     public ChatResponse call(Prompt prompt) {
-        getDefaultOptions();
-        return delegate.call(prompt);
+        return delegate.call(forProvider(prompt));
     }
 
     @Override
     public Flux<ChatResponse> stream(Prompt prompt) {
-        return Flux.defer(() -> {
-            getDefaultOptions();
-            return delegate.stream(prompt);
-        });
+        return Flux.defer(() -> delegate.stream(forProvider(prompt)));
+    }
+
+    private Prompt forProvider(Prompt prompt) {
+        var defaults = getOptions();
+        // Spring AI 2 expects fully resolved provider options. Only carry the
+        // declaration created by ProtectedTools across the review boundary.
+        if (defaults instanceof ToolCallingChatOptions tools) {
+            var approved = (ToolCallingChatOptions) prompt.getOptions();
+            var options = tools.mutate().toolCallbacks(approved.getToolCallbacks()).build();
+            return new Prompt(prompt.getInstructions(), options);
+        }
+        return prompt;
     }
 
     static boolean supported(ChatOptions options) {
+        if (options != null && options.getStopSequences() != null && !options.getStopSequences().isEmpty()) {
+            return false;
+        }
         if (options == null || options.getClass() == CHAT_OPTIONS) {
             return true;
         }
-        if (!(options instanceof ToolCallingChatOptions tools) || !tools.getToolNames().isEmpty()
-                || !tools.getToolCallbacks().isEmpty() || !tools.getToolContext().isEmpty()
-                || Boolean.TRUE.equals(tools.getInternalToolExecutionEnabled())) {
+        if (!(options instanceof ToolCallingChatOptions tools)
+                || (tools.getToolCallbacks() != null && !tools.getToolCallbacks().isEmpty())
+                || (tools.getToolContext() != null && !tools.getToolContext().isEmpty())) {
             return false;
         }
         if (options.getClass() == TOOL_OPTIONS) {
@@ -67,14 +78,21 @@ final class DedicatedChatModel implements ChatModel {
 
         private static boolean supported(ChatOptions options) {
             var openAi = (org.springframework.ai.openai.OpenAiChatOptions) options;
-            return (openAi.getTools() == null || openAi.getTools().isEmpty())
+            // Transport belongs to the dedicated SDK clients, never to request options.
+            return openAi.getBaseUrl() == null && openAi.getApiKey() == null && openAi.getCredential() == null
+                    && openAi.getProxy() == null && openAi.getOrganizationId() == null
+                    && openAi.getDeploymentName() == null && openAi.getMicrosoftFoundryServiceVersion() == null
+                    && !openAi.isGitHubModels() && !openAi.isMicrosoftFoundry()
                     && openAi.getToolChoice() == null && openAi.getResponseFormat() == null
-                    && openAi.getUser() == null && openAi.getWebSearchOptions() == null
-                    && openAi.getPromptCacheKey() == null && openAi.getSafetyIdentifier() == null
+                    && (openAi.getLogitBias() == null || openAi.getLogitBias().isEmpty())
+                    && openAi.getVerbosity() == null && openAi.getReasoningEffort() == null
+                    && openAi.getServiceTier() == null && openAi.getUser() == null && openAi.getStreamOptions() == null
+                    && openAi.getPromptCacheKey() == null && openAi.getOutputAudio() == null
+                    && openAi.getOutputModalities() == null && !Boolean.TRUE.equals(openAi.getReplayReasoningContent())
                     && !Boolean.TRUE.equals(openAi.getStore())
                     && (openAi.getN() == null || openAi.getN() == 1)
                     && (openAi.getExtraBody() == null || openAi.getExtraBody().isEmpty())
-                    && (openAi.getHttpHeaders() == null || openAi.getHttpHeaders().isEmpty())
+                    && (openAi.getCustomHeaders() == null || openAi.getCustomHeaders().isEmpty())
                     && (openAi.getMetadata() == null || openAi.getMetadata().isEmpty());
         }
     }

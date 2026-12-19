@@ -31,14 +31,21 @@ class DedicatedChatModelTests {
     record Request(@Sensitive("PERSON") String name) {}
 
     private static Stream<ChatOptions> unsupportedDefaults() {
-        return Stream.of(OpenAiChatOptions.builder().user("private").build(),
-                OpenAiChatOptions.builder().httpHeaders(Map.of("trace", "private")).build(),
+        return Stream.of(ChatOptions.builder().stopSequences(List.of("private")).build(),
+                OpenAiChatOptions.builder().logitBias(Map.of("private", 1)).build(),
+                OpenAiChatOptions.builder().serviceTier("private").build(),
+                OpenAiChatOptions.builder().reasoningEffort("private").build(),
+                OpenAiChatOptions.builder().verbosity("private").build(),
+                OpenAiChatOptions.builder().user("private").build(),
+                OpenAiChatOptions.builder().customHeaders(Map.of("trace", "private")).build(),
                 OpenAiChatOptions.builder().metadata(Map.of("tenant", "private")).build(),
                 OpenAiChatOptions.builder().extraBody(Map.of("messages", "private")).build(),
                 OpenAiChatOptions.builder().promptCacheKey("private").build(),
-                OpenAiChatOptions.builder().safetyIdentifier("private").build(),
+                OpenAiChatOptions.builder().apiKey("private").build(),
+                OpenAiChatOptions.builder().baseUrl("https://example.invalid").build(),
+                OpenAiChatOptions.builder().organizationId("private").build(),
                 OpenAiChatOptions.builder().store(true).build(),
-                ToolCallingChatOptions.builder().toolNames("private").build());
+                ToolCallingChatOptions.builder().toolContext("key", "private").build());
     }
 
     private static final class RecordingModel implements ChatModel {
@@ -47,7 +54,7 @@ class DedicatedChatModelTests {
         private ChatOptions defaults = ChatOptions.builder().build();
 
         @Override
-        public ChatOptions getDefaultOptions() {
+        public ChatOptions getOptions() {
             return defaults;
         }
 

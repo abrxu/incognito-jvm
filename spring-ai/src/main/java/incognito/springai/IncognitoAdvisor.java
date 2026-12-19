@@ -21,6 +21,7 @@ import org.springframework.ai.chat.client.advisor.api.CallAdvisor;
 import org.springframework.ai.chat.client.advisor.api.CallAdvisorChain;
 import org.springframework.ai.chat.client.advisor.api.StreamAdvisor;
 import org.springframework.ai.chat.client.advisor.api.StreamAdvisorChain;
+import org.springframework.ai.chat.client.advisor.api.ToolAdvisor;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
@@ -28,12 +29,13 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.model.tool.ToolCallingChatOptions;
 import org.springframework.core.Ordered;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
-public final class IncognitoAdvisor implements CallAdvisor, StreamAdvisor {
+public final class IncognitoAdvisor implements CallAdvisor, StreamAdvisor, ToolAdvisor {
 
     private static final String LOOKUP = IncognitoAdvisor.class.getName() + ".lookup";
     private static final String CONVERSATION = IncognitoAdvisor.class.getName() + ".conversation";
@@ -208,8 +210,12 @@ public final class IncognitoAdvisor implements CallAdvisor, StreamAdvisor {
         }
 
         @Override
-        public ChatOptions getDefaultOptions() {
-            return delegate.getDefaultOptions();
+        public ChatOptions getOptions() {
+            // A plain builder would silently discard caller-supplied tool callbacks
+            // before we could reject them in the advisor.
+            var options = delegate.getOptions();
+            return options instanceof ToolCallingChatOptions
+                    ? options : ProtectedChat.protectedOptions();
         }
 
         @Override

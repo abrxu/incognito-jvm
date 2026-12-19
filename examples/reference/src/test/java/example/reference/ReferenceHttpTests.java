@@ -13,7 +13,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.actuate.observability.AutoConfigureObservability;
+import org.springframework.boot.micrometer.metrics.test.autoconfigure.AutoConfigureMetrics;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -23,7 +23,7 @@ import org.springframework.context.annotation.Bean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@AutoConfigureObservability
+@AutoConfigureMetrics
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "spring.incognito.onnx.enabled=false")
 class ReferenceHttpTests {
@@ -56,7 +56,7 @@ class ReferenceHttpTests {
         var stream = post("/stream", "desk5678@example.org");
         assertThat(stream.statusCode()).isEqualTo(200);
         assertThat(stream.headers().firstValue("Content-Type").orElseThrow()).startsWith("text/event-stream");
-        assertThat(stream.body().replace("\r\n", "\n")).isEqualTo("data:O\n\ndata:K\n\n");
+        assertThat(stream.body().replace("\r\n", "\n")).matches("data: ?O\n\ndata: ?K\n\n");
         assertThat(dispatches()).isEqualTo(before + 2);
     }
 
