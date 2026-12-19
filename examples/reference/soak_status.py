@@ -57,6 +57,9 @@ def driver_timing(row, scheduled, offered, elapsed):
         response = percentiles(row[24:27])
         if any(r > s for r, s in zip(response, scheduled)):
             raise InvalidRun("Response latency exceeds scheduled latency")
+        # Each scheduled response includes at most the maximum lag. All three values are rounded.
+        if any(s > r + lag_max + .015 for r, s in zip(response, scheduled)):
+            raise InvalidRun("Scheduled latency exceeds response latency plus maximum lag")
     else:
         if any(row[24:27]):
             raise InvalidRun("Unexpected response latency without successes")

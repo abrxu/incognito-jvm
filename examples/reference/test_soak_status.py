@@ -58,6 +58,7 @@ class SoakStatusTests(unittest.TestCase):
         for updates in [dict(lag_p99_ms=-1), dict(lag_max_ms="nan"), dict(lag_max_ms="inf"),
                         dict(lag_max_ms=3001), dict(lag_max_ms=.5), dict(catch_up=-1), dict(catch_up=7),
                         dict(response_p50_ms=11), dict(response_p95_ms=8), dict(response_p99_ms="nan"),
+                        dict(response_p95_ms=15),
                         dict(transport_errors=1), dict(transport_errors=-1)]:
             self.write(PROBE, change(REGULAR, **updates), header=soak_status.HEADER)
             with self.subTest(updates=updates), self.assertRaises(soak_status.InvalidRun):
