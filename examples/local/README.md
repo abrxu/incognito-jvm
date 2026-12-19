@@ -4,7 +4,7 @@ Use the [starter dependency and its two Maven exclusions](pom.xml) when a Boot a
 
 Keep the full [starter](../../STARTER.md) if you need `@ProtectedPrompt`, `@Sensitive` or the guarded `ChatClient.Builder`.
 
-Enable the local bean in `application.properties`.
+Enable the local bean in `application.properties`. To use YAML, include SnakeYAML on the runtime classpath. A conventional Spring Boot starter usually supplies it. This minimal example omits it.
 
 ```properties
 spring.incognito.pseudonymization.enabled=true
@@ -24,15 +24,11 @@ The service preserves unmatched text. Review the entire candidate before sharing
 
 ## Run from the repository root
 
-Use Java 21 or 25. The first two commands build and [stage the snapshots](../README.md). Maven may download additional Spring dependencies on the first run.
+Use Java 21 or 25. These commands build and [stage the snapshots](../README.md) and test the consumer. Maven may download additional Spring dependencies on the first run. For later offline runs, append `-o` to the second command.
 
 ```sh
 ./mvnw -B -ntp -pl starter -am clean package
-sh examples/verify.sh
-./mvnw -B -ntp \
-  "-Dmaven.repo.local=$PWD/examples/target/repository" \
-  "-Dmaven.repo.local.tail=$HOME/.m2/repository" \
-  -f examples/local/pom.xml clean test
+sh examples/verify.sh local
 ```
 
 The tests start Boot with the packaged JARs and check the three substitutions and the absence of Spring AI, the Incognito AI adapter, ONNX Runtime and Micrometer's `MeterRegistry`. Spring Context still uses Micrometer Observation and Commons. No provider credentials or model files are needed.

@@ -34,5 +34,6 @@ jobs:
       - run: sh examples/verify.sh
       - run: sh examples/verify.sh reference
       - run: sh examples/verify.sh kotlin
+      - run: sh examples/verify.sh local
       - run: python3 -m unittest discover -s examples/reference -p 'test_*.py'
         if: matrix.java == '21'

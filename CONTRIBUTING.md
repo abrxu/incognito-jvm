@@ -44,10 +44,11 @@ The [Verify workflow](.github/workflows/verify.yml) runs these checks on JDK 21 
 sh examples/verify.sh
 sh examples/verify.sh reference
 sh examples/verify.sh kotlin
+sh examples/verify.sh local
 ```
 
 - Maven tests the reactor modules, including scoring logic and fixture checks. It skips tests that require model paths, including real inference, model-backed starter streaming and the demo replay.
-- The first script invocation stages the snapshot JARs and POMs and tests the [plain Java and Boot consumers](examples/README.md). Rebuild and stage again after changes. The second runs the [reference service tests](examples/reference/src/test/java/example/reference), including HTTP, streams, overload recovery and metrics. The third verifies the [Kotlin JVM consumer](examples/kotlin/README.md).
+- The first script invocation stages the snapshot JARs and POMs and tests the [plain Java and Boot consumers](examples/README.md). Rebuild and stage again after changes. The second runs the [reference service tests](examples/reference/src/test/java/example/reference), including HTTP, streams, overload recovery and metrics. The last two verify the [Kotlin JVM consumer](examples/kotlin/README.md) and the [local Boot consumer without Spring AI](examples/local/README.md).
 - The JDK 21 job also tests the load monitors using `python3 -m unittest discover -s examples/reference -p 'test_*.py'`. This reads synthetic CSVs and starts no services.
 - [Gradle](.github/workflows/gradle.yml) and the [path-filtered Quarkus JVM job](.github/workflows/quarkus.yml) run separately. The [load tests](PERFORMANCE.md) and [bilingual soak](examples/reference/MIXED.md) are separate experiments. For performance changes, report the input mix, CPU and memory limits, warmup, throughput, latency percentiles and refusals before and after.
 

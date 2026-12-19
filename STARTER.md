@@ -14,6 +14,8 @@ The starter targets Java 21, Spring Boot 3.5.14 and Spring AI 1.1.8. Try the [is
 
 For local text processing, enable the `Pseudonymizer` bean and select a profile. The first two settings below are enough for built-in rules without a `ChatModel`, ONNX files or any additional beans. The remaining settings add two optional domain rules.
 
+For a local-only application, the [minimal consumer POM](examples/local/pom.xml) excludes both `incognito-spring-ai` and `org.springframework.ai:*` on the starter. The [consumer tests](examples/local/README.md) check the resulting classpath and use the packaged bean.
+
 **application.properties**
 
 ```properties

@@ -84,7 +84,7 @@ The baseline recognizes a small set of patterns. It preserves unmatched text. Us
 
 ## Use Spring Boot without a chat model
 
-Install the [starter](STARTER.md) and add two lines to `application.properties` for local rules. No service or model download is needed.
+Install the [starter](STARTER.md) and add two lines to `application.properties` for local rules. No service or model download is needed. The [minimal Boot example](examples/local/README.md) also shows how to exclude Spring AI from the classpath.
 
 ```properties
 spring.incognito.pseudonymization.enabled=true
