@@ -98,7 +98,7 @@ final class ObfuscationDetector implements Detector {
         detectHanNames(raw, view, names);
         detectSpelledNames(text, names);
         names = extendNameSpans(raw, view, names);
-        NameFields.collect(text, names);
+        NameFields.collect(text, structured, names);
         var hits = new ArrayList<>(structured);
         for (var name : names) {
             if (structured.stream().noneMatch(other -> other.start() < name.end() && name.start() < other.end())) {
