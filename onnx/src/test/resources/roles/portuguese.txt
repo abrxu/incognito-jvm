@@ -1,0 +1,12 @@
+Olá, sou ⟦PERSON:Helena Prado⟧. Pode enviar o contrato ⟦DOCUMENT:CT-48217⟧ para ⟦EMAIL:helena.prado@example.org⟧? Vou assinar minha via separadamente.
+Oi, aqui é ⟦PERSON:Helena Vilela⟧. Também preciso assinar o ⟦DOCUMENT:CT-48217⟧. Meu e-mail é ⟦EMAIL:helena.vilela@example.org⟧.
+Corrigindo, no ⟦DOCUMENT:CT-48217⟧, as assinaturas de ⟦PERSON:Helena Prado⟧ e ⟦PERSON:Helena Vilela⟧ são separadas, não conjuntas. Fale com ⟦EMAIL:atendimento.coop@example.org⟧.
+⟦PERSON:Helena Rodrigues⟧ avisa que ⟦PERSON:Caio Tavares⟧ usará o transporte escolar. Dúvidas em ⟦EMAIL:rota.a@example.org⟧.
+⟦PERSON:Lia Tavares⟧, irmã do outro passageiro, também vai na van. A mesma responsável, ⟦PERSON:Helena Rodrigues⟧, confirma por ⟦EMAIL:rota.b@example.org⟧.
+Corrigindo, ⟦PERSON:Lia Tavares⟧ só volta no trajeto final. ⟦PERSON:Helena Rodrigues⟧ segue como responsável, contato ⟦EMAIL:rota.c@example.org⟧.
+A coordenadora de projetos sociais ⟦PERSON:Lívia Marques⟧ confirmou a inscrição pelo correio ⟦EMAIL:livia.marques@example.org⟧.
+⟦PERSON:Caio Bittencourt⟧, educador social voluntário, atende famílias encaminhadas pelo centro comunitário, contato ⟦EMAIL:caio.bittencourt@example.org⟧.
+Relatório encaminhado para ⟦PERSON:Núbia Sampaio⟧, gestora de parcerias do terceiro setor, com retorno para ⟦EMAIL:nubia.sampaio@example.org⟧.
+A Coordenação de Voluntariado organiza a recepção de doações e orienta equipes nas atividades comunitárias.
+O Educador Social acompanha oficinas de convivência e registra encaminhamentos junto à rede de proteção local.
+A Gestão de Parcerias divulga editais de apoio a projetos sociais e presta orientações às organizações inscritas.

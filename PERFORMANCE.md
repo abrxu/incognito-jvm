@@ -1,6 +1,8 @@
 # Input length and service stability
 
-Two experiments answer different questions. The first measures how local detection changes with message length. The second drives a packaged Spring Boot application over loopback HTTP with short synthetic messages. Both use the [pinned model files](ONNX.md), the `balanced` profile and a local CPU on an Apple M4 with 10 cores, 16 GiB of RAM, macOS arm64, Microsoft JDK 21.0.10 and ONNX Runtime 1.22.0. No container quota was applied. See [container measurements](OPERATIONS.md) for constrained environments.
+For one hour of concurrent PT-BR and English conversations under Linux CPU and memory limits, see the [bilingual stability test](examples/reference/MIXED.md).
+
+The two experiments below ran on a different machine. The first measures how local detection changes with message length. The second drives a packaged Spring Boot application over loopback HTTP with short synthetic messages. Both use the [pinned model files](ONNX.md), the `balanced` profile and a local CPU on an Apple M4 with 10 cores, 16 GiB of RAM, macOS arm64, Microsoft JDK 21.0.10 and ONNX Runtime 1.22.0. No container quota was applied. See [container measurements](OPERATIONS.md) for constrained environments.
 
 ## How much does a long prompt cost?
 

@@ -1,0 +1,12 @@
+Hello ⟦PERSON:Timothy Brennaker⟧ and ⟦PERSON:Natalie Brennaker⟧, this is ⟦PERSON:Gregory Vellerman⟧ at shuttle dispatch confirming reservation ⟦DOCUMENT:QN-86842⟧. Please email ⟦EMAIL:gregory.vellerman@example.org⟧ about your vehicle preference.
+Thanks ⟦PERSON:Gregory Vellerman⟧, this is ⟦PERSON:Timothy Brennaker⟧. ⟦PERSON:Natalie Brennaker⟧ and I only packed small backpacks for ⟦DOCUMENT:QN-86842⟧, so assign a sedan and email ⟦EMAIL:timothy.brennaker@example.org⟧.
+Correction from ⟦PERSON:Natalie Brennaker⟧, ⟦PERSON:Gregory Vellerman⟧. ⟦PERSON:Timothy Brennaker⟧ overlooked our oversized suitcases, so reservation ⟦DOCUMENT:QN-86842⟧ actually requires a cargo van confirmed at ⟦EMAIL:natalie.brennaker@example.org⟧ instead.
+Hi, I'm ⟦PERSON:Mara Ellison⟧. Could you update my membership email to ⟦EMAIL:mara.ellison@example.org⟧?
+Thanks, this is ⟦PERSON:Mara Whitfield⟧. Please send my renewal notice to ⟦EMAIL:mara.whitfield@example.org⟧ instead.
+Sorry, I gave the wrong email for ⟦PERSON:Mara Ellison⟧. Please change it to ⟦EMAIL:mara.ellison.art@example.org⟧.
+District Attorney ⟦PERSON:Edith Marlow⟧ and Sheriff ⟦PERSON:Caleb Voss⟧ responded to questions sent to ⟦EMAIL:edith.marlow@example.org⟧.
+⟦PERSON:Naomi Pryce⟧, the City Clerk, answered questions, while ⟦PERSON:Victor Hale⟧, the Transit Director, sent follow-up notes to ⟦EMAIL:naomi.pryce@example.org⟧.
+Requests for ⟦PERSON:Owen Mercer⟧, the Housing Commissioner, and for ⟦PERSON:Lila Fenn⟧, the Parks Commissioner, should go to ⟦EMAIL:lila.fenn@example.org⟧.
+Billing Support can explain recent charges and update a payment method after identity verification.
+The Front Desk will direct visitors to the appropriate office during regular service hours.
+A Case Manager reviews each application and explains the next steps to the applicant.
