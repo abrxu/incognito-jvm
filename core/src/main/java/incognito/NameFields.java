@@ -63,6 +63,9 @@ final class NameFields {
     private static final String FIELD_PART = NEXT_FIELD + "(?!(?:CPF|CNPJ|CNH|RG|SSN|CEP|DOB)\\b)"
             + "(?:\\p{Lu}\\.?\\h{1,4}){0,2}(?:d['’])?" + NAME_PART
             + "(?!" + WORD + "|[@_]|[-./]\\p{N}|" + SPACE + "[:=])";
+    // Every declaration and inverted label contains one of these substrings, including surname and sobrenome.
+    // Extend this check when adding a new family of cues. Match the same normalized, case-insensitive view.
+    private static final Pattern DECLARATION_CUE = Pattern.compile("(?iu)n[ao]me|chamo");
     private static final Pattern DECLARATION = Pattern.compile(
             "(?iu:\\b" + OTHER_NAME_FIELD + "\\b)|(?iu:\\b(?:(?:" + INTRODUCTION + "|" + CORRECTION + ")(?:" + GAP + "|:" + SPACE + ")"
                     + "|" + NAME_FIELD + LABEL_END + SPACE + ")[\"'“‘]?(?!" + NOT_A_NAME + "\\b))"
@@ -89,6 +92,9 @@ final class NameFields {
     }
 
     static void collect(String text, List<Hit> known, List<Hit> names) {
+        if (!DECLARATION_CUE.matcher(text).find()) {
+            return;
+        }
         outsideEmails(DECLARATION, text, known, names);
         outsideEmails(INVERTED_NAME, text, known, names);
     }

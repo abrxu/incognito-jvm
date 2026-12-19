@@ -27,6 +27,14 @@ class NameDisclosureTests {
     }
 
     @Test
+    void recognizesDeclarationCuesAfterUnicodeNormalization() {
+        assertDeclaration("ＭＥ ＣＨＡＭＯ ", "ÉVA LUZ", ".");
+        assertDeclaration("Meu n\u200bome é ", "NOA LIMA", ".");
+        assertDeclaration("ＦＵＬＬ ＮＡＭＥ: ", "MARA WEST", ".");
+        assertDeclaration("ＳＯＢＲＥＮＯＭＥ: ", "MÉDICI", ".");
+    }
+
+    @Test
     void preservesTitleCaseLabelsAndSeparatesAdjacentFieldsInAllProfiles() {
         for (var profile : DetectionProfile.values()) {
             var detector = profile.detector(ignored -> List.of());
