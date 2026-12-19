@@ -11,15 +11,19 @@ models=$(CDPATH='' cd -- "$1" && pwd)
 cache=${MAVEN_REPO_LOCAL:-$HOME/.m2/repository}
 ./mvnw -B -ntp -pl starter,model-setup -am -DskipTests package
 sh examples/verify.sh models
-provision() {
+reference() {
     ./mvnw -B -ntp -f examples/reference/pom.xml \
-        "-Dmaven.repo.local=$PWD/examples/target/repository" "-Dmaven.repo.local.tail=$cache" \
-        "-Dincognito.model=$1" "-Dincognito.modelDirectory=$models/$2" generate-resources
+        "-Dmaven.repo.local=$PWD/examples/target/repository" "-Dmaven.repo.local.tail=$cache" "$@"
 }
-provision pii-br pii-br
-provision pii-distilbert-en pii-en
+reference -Dincognito.model=pii-br "-Dincognito.modelDirectory=$models/pii-br" generate-resources
+reference -Dincognito.model=pii-distilbert-en "-Dincognito.modelDirectory=$models/pii-en" generate-resources
 ./mvnw -B -ntp clean verify -Dincognito.holdout=true -Dincognito.breakdown=true \
     "-Dincognito.ptbr.directory=$models/pii-br" "-Dincognito.en.directory=$models/pii-en"
+
+# Stage the verified JARs again and require the exact templates on all 42 turns.
+# The timed load test also accepts a consistently rejected non-control turn.
+sh examples/verify.sh models
+reference clean verify "-Dincognito.ptbr.directory=$models/pii-br" "-Dincognito.en.directory=$models/pii-en"
 
 # Maven treats disabled tests as successful. Require actual execution of
 # the model suites as well as a clean reactor build.
@@ -40,6 +44,7 @@ required = {
         'ReviewedStreamingTests.concurrentCallsAndStreamsShareTheModelButKeepSeparateReferences',
     },
     'demo': {'TraceDemoTests.producesLocalReplayThroughTheBootConsumer'},
+    'examples/reference': {'MixedLoadTests.acceptsEveryTurnWithBothModels'},
 }
 for module, expected in required.items():
     reports = Path(module, 'target/surefire-reports').glob('TEST-*.xml')

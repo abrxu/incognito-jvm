@@ -52,6 +52,8 @@ python3 examples/reference/mixed_status.py ../load-hour/mixed.csv
 
 A zero launcher exit requires both drivers to exit successfully and both monitors to pass with `--complete` for the requested duration. The HTTP monitor checks counters and queue drain. The mixed monitor checks each language and requires the final drain marker in `mixed.log`. Inspect HTTP 503s and review denials separately. Expected refusals can occur in a successful run.
 
+The [Boot 3 baseline](runs/boot3/README.md) includes the raw windows, a plot of latency and overload, and a separate account of the interrupted attempt. The archive checks compare each language's denial count with its warm-up outcomes. The [model regression test](MIXED.md) independently requires successful review of every annotated message.
+
 Each started driver leaves a CSV, UTC launch and finish records (`.start` and `.finish`) and its exit status (`.rc`, encoded as 128 plus the signal number when signaled). Keep `app.log`, `http.err`, `mixed.log` and the JAR digest in `artifact.sha256` alongside the results. Record your Java versions and resource settings for comparisons. Treat interrupted output as partial.
 
 For help or isolated supervisor tests, the following commands need no build, models or live service.

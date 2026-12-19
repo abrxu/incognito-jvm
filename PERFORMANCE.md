@@ -1,10 +1,26 @@
 # Input length and service stability
 
+## One hour of HTTP traffic alongside bilingual conversations
+
+On [the original Boot 3.5.14 build](examples/reference/runs/boot3/README.md) at `f76582b`,
+the service completed 107,998 of 108,000 regular HTTP and SSE requests at an
+offered rate of 30/s. Two reached the 100 ms admission deadline. During a
+separate burst of 32 simultaneous chat requests, 28 were refused. Both
+endpoints recovered immediately on their next probes. The highest p95 in
+any 30-second steady window was 40.42 ms. The service used a real PT-BR
+detector and a fixed in-process chat response.
+
+A second JVM ran 98,217 attempts on 42 synthetic PT-BR and English messages
+during the same hour. All 1,093 review denials came from the same Portuguese
+postal code. The [model qualification](CONTRIBUTING.md#add-or-review-detection-evidence)
+now checks every template on both calls and streams. A repeatable denial can
+pass a stability test while failing the template check.
+
 For one hour of concurrent PT-BR and English conversations under Linux CPU and memory limits, see the [bilingual stability test](examples/reference/MIXED.md).
 
 To run both a packaged HTTP service and those conversations concurrently, use the [combined load test](examples/reference/LOAD.md). It includes a short smoke test and completion checks for both drivers.
 
-The long-input and HTTP experiments ran on a different machine. The first measures how local detection changes with message length. The second drives a packaged Spring Boot application over loopback HTTP with short synthetic messages. Both use the [pinned model files](ONNX.md), the `balanced` profile and a local CPU on an Apple M4 with 10 cores, 16 GiB of RAM, macOS arm64, Microsoft JDK 21.0.10 and ONNX Runtime 1.22.0. No container quota was applied. See [container measurements](OPERATIONS.md) for constrained environments.
+The older long-input and short HTTP experiments below ran on a different machine. The first measures how local detection changes with message length. The second drives a packaged Spring Boot application over loopback HTTP with short synthetic messages. Both use the [pinned model files](ONNX.md), the `balanced` profile and a local CPU on an Apple M4 with 10 cores, 16 GiB of RAM, macOS arm64, Microsoft JDK 21.0.10 and ONNX Runtime 1.22.0. No container quota was applied. See [container measurements](OPERATIONS.md) for constrained environments.
 
 ## How much memory do the rules allocate?
 

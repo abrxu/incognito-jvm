@@ -33,6 +33,7 @@ jobs:
         if: matrix.java == '21' && inputs.models
       - run: sh examples/verify.sh
       - run: sh examples/verify.sh reference
+        if: matrix.java != '21' || !inputs.models
       - run: sh examples/verify.sh kotlin
       - run: sh examples/verify.sh local
       - run: python3 -m unittest discover -s examples/reference -p 'test_*.py'
