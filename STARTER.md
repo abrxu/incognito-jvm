@@ -104,6 +104,10 @@ The starter runs the profile detector first, then configured patterns in list or
 
 The `performance` profile uses built-in and contributed rules without invoking a local model. The `balanced` and `strict` profiles still require a local `Detector` from ONNX or the application. Registering a `DetectionRule` leaves ONNX auto-configuration active when enabled. Registering a standalone `Detector` selects a custom local detector instead. Injecting the raw `Detector` bypasses this composition.
 
+## Measure detection
+
+Set `spring.incognito.metrics.enabled=true` with a Micrometer registry to time the configured detection profile and count its final spans. This works with rules alone. The separate `spring.incognito.onnx.metrics-enabled` switch measures local model admission and execution. Both default to off. See [comparing configurations with Prometheus or OTLP](OPERATIONS.md#compare-detection-profiles).
+
 ## Optional local inference
 
 Add `dev.incognito:incognito-onnx:0.1.0-SNAPSHOT` as a separate application dependency and provision the files in [ONNX.md](ONNX.md). The starter never fetches weights. Configure the model folder in application.yml.

@@ -47,7 +47,7 @@ base=http://127.0.0.1:8080
 curl -i -H 'Content-Type: text/plain' --data-binary 'desk1234@example.org' "$base/chat"
 curl -iN -H 'Content-Type: text/plain' --data-binary 'desk5678@example.org' "$base/stream"
 curl -fsS "$base/actuator/health"
-curl -fsS "$base/actuator/prometheus" | grep -E '^(incognito_onnx_|reference_model_dispatches_total)'
+curl -fsS "$base/actuator/prometheus" | grep -E '^(incognito_(detection|onnx)_|reference_model_dispatches_total)'
 ```
 
 1. [ChatController](src/main/java/example/reference/ChatController.java) accepts only `desk` followed by one to four ASCII digits and `@example.org`. Omit the trailing newline. Larger bodies are rejected after reading at most 65 bytes.
@@ -62,6 +62,24 @@ curl -fsS "$base/actuator/prometheus" | grep -E '^(incognito_onnx_|reference_mod
 | 503 | Overload or a detection or review failure prevented dispatch. |
 
 A refusal before the first event can still set the HTTP status. A committed stream cannot change that status. Keep this unauthenticated example on loopback. Do not enable body logging or pass real personal data to it.
+
+## Try OTLP metrics locally
+
+After the reference build above, package the optional OTLP registry. The example disables export until you explicitly enable it. Start a local OpenTelemetry Collector with an OTLP/HTTP receiver before running this command.
+
+```sh
+./mvnw -f examples/reference/pom.xml -Potlp \
+  "-Dmaven.repo.local=$PWD/examples/target/repository" \
+  "-Dmaven.repo.local.tail=$HOME/.m2/repository" clean package
+java -jar examples/reference/target/incognito-reference-0.1.0-SNAPSHOT.jar \
+  --spring.incognito.onnx.directory="$PWD/../models/pii-br" \
+  --spring.incognito.metrics.enabled=true \
+  --management.otlp.metrics.export.enabled=true \
+  --management.otlp.metrics.export.url=http://127.0.0.1:4318/v1/metrics \
+  --management.otlp.metrics.export.step=10s
+```
+
+Send the two synthetic requests above. After an export interval, look for the detection timer, two detected spans and two successful ONNX attempts. See the [meter definitions and comparison queries](../../OPERATIONS.md#compare-detection-profiles).
 
 ## Test both languages in one JVM
 
