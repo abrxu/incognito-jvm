@@ -18,6 +18,7 @@ import incognito.IdentityBinding;
 import incognito.Scope;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.api.io.TempDir;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -27,6 +28,27 @@ class IdentityTurnsTests {
     static final Pattern OWNER = Pattern.compile("⟦([A-Z_]+)#(a\\+b|[ab]!?|\\?):");
 
     private record Field(String owner, String type) {}
+
+    @Test
+    void aRefusedAliasDisqualifiesOnlyItsOwnerWithinThatThread(@TempDir Path directory) throws IOException {
+        var first = directory.resolve("first.txt");
+        Files.write(first, List.of("⟦PERSON#a:Maia⟧", "⟦PERSON#a:Rosie⟧", "⟦PERSON#a:Maia⟧",
+                "⟦PERSON#b:Maia⟧", "⟦PERSON#?:Sam⟧"));
+        var second = directory.resolve("second.txt");
+        Files.write(second, List.of("⟦PERSON#a:Maia⟧"));
+        Detector detector = text -> text.equals("Rosie") ? List.of()
+                : List.of(new Detector.Hit("PERSON", 0, text.length()));
+        var scores = new Corpus.Scores();
+        try (var chat = new Conversation(); var other = new Conversation()) {
+            var people = replay(first, chat, detector, false, scores, 5, 0);
+            assertThat(chat.history()).hasSize(4);
+            assertThat(people).isEqualTo(new People(1, 2, 3, 4, 1));
+            var combined = people.plus(replay(second, other, detector, false, scores, 1, 0));
+            assertThat(combined).isEqualTo(new People(2, 3, 4, 5, 1));
+            assertThat(scores.full).isEqualTo(5);
+            assertThat(scores.expected).isEqualTo(6);
+        }
+    }
 
     @Test
     void localRulesWithAndWithoutBindings() throws IOException {
@@ -63,17 +85,33 @@ class IdentityTurnsTests {
             throws IOException {
         var detector = profile.detector(model);
         var scores = new Corpus.Scores();
+        var people = new People(0, 0, 0, 0, 0);
         try (var paths = Files.list(Path.of("src/test/resources/turns", language))) {
             var files = paths.filter(path -> path.toString().endsWith(".txt")).sorted().toList();
             assertThat(files).hasSize(5);
             for (var file : files) {
                 try (var chat = new Conversation()) {
-                    replay(file, chat, detector, trusted, scores, 10, 2);
+                    people = people.plus(replay(file, chat, detector, trusted, scores, 10, 2));
                     assertThat(chat.snapshot().mentions()).hasSize(trusted ? 1 : 0);
                 }
             }
         }
-        System.out.printf("turns %s %s trusted=%s %s%n", language, profile, trusted, scores);
+        System.out.printf("turns %s %s trusted=%s %s peopleFullyCovered=%d/%d knownMentions=%d/%d ambiguousNames=%d%n",
+                language, profile, trusted, scores, people.complete(), people.total(), people.coveredMentions(),
+                people.mentions(), people.ambiguous());
+        assertThat(people.total()).isEqualTo(10);
+        assertThat(people.mentions()).isEqualTo(language.equals("pt") ? 20 : 14);
+        assertThat(people.ambiguous()).isEqualTo(5);
+        if (trusted || profile != DetectionProfile.PERFORMANCE) {
+            assertThat(people.complete()).isEqualTo(people.total());
+        }
+        else {
+            assertThat(people.coveredMentions()).isGreaterThanOrEqualTo(language.equals("pt") ? 5 : 1);
+            if (language.equals("pt")) {
+                assertThat(people.complete()).isGreaterThanOrEqualTo(2);
+            }
+        }
+        assertThat(scores.controls).isEqualTo(10);
         assertThat(scores.expected).isEqualTo(language.equals("pt") ? 58 : 55);
         int minimum = language.equals("pt") ? 39 : 37;
         assertThat(scores.exact).isGreaterThanOrEqualTo(profile == DetectionProfile.PERFORMANCE && !trusted
@@ -81,13 +119,55 @@ class IdentityTurnsTests {
         assertThat(scores.predicted).isEqualTo(scores.exact);
     }
 
-    static void replay(Path file, Conversation chat, Detector detector, boolean trusted, Corpus.Scores scores,
+    record People(int complete, int total, int coveredMentions, int mentions, int ambiguous) {
+        People plus(People other) {
+            return new People(complete + other.complete, total + other.total, coveredMentions + other.coveredMentions,
+                    mentions + other.mentions, ambiguous + other.ambiguous);
+        }
+    }
+
+    // An owner label is meaningful only inside this conversation.
+    private static final class ThreadPeople {
+        final Map<String, Boolean> covered = new HashMap<>();
+        int mentions;
+        int coveredMentions;
+        int ambiguous;
+
+        void add(Corpus.Example row, List<String> owners, Corpus.Mask mask) {
+            for (int i = 0; i < owners.size(); i++) {
+                var hit = row.expected().get(i);
+                if (!hit.type().equals("PERSON")) {
+                    continue;
+                }
+                String owner = owners.get(i);
+                if (owner.equals("?")) {
+                    ambiguous++;
+                    continue;
+                }
+                assertThat(owner).as("person owner %s", row).isIn("a", "b");
+                boolean masked = mask.fullyCovered().contains(hit);
+                covered.merge(owner, masked, Boolean::logicalAnd);
+                mentions++;
+                if (masked) {
+                    coveredMentions++;
+                }
+            }
+        }
+
+        People result() {
+            int complete = (int) covered.values().stream().filter(Boolean::booleanValue).count();
+            return new People(complete, covered.size(), coveredMentions, mentions, ambiguous);
+        }
+    }
+
+    static People replay(Path file, Conversation chat, Detector detector, boolean trusted, Corpus.Scores scores,
             int turns, int expectedControls) throws IOException {
         var lines = Files.readAllLines(file);
         assertThat(lines).hasSize(turns);
         var active = new HashMap<Field, String>();
         var mentions = new HashMap<String, Scope.Mention>();
         int controls = 0;
+        var people = new ThreadPeople();
         for (int i = 0; i < lines.size(); i++) {
             var tags = OWNER.matcher(lines.get(i));
             var owners = tags.results().map(match -> match.group(2)).toList();
@@ -101,6 +181,7 @@ class IdentityTurnsTests {
                     assertThatThrownBy(() -> turn.protect(row.text(), detector, bindings))
                             .as("control %s", row).isInstanceOf(Conversation.NoDetectionsException.class);
                     assertThat(chat.snapshot()).isEqualTo(previous);
+                    scores.add(row, List.of(), false);
                     continue;
                 }
                 String output;
@@ -110,12 +191,12 @@ class IdentityTurnsTests {
                 catch (Conversation.NoDetectionsException missed) {
                     assertThat(trusted).as("bound %s", row).isFalse();
                     assertThat(row.expected()).allMatch(hit -> hit.type().equals("PERSON"));
-                    scores.add(row, List.of(), false);
+                    people.add(row, owners, scores.add(row, List.of(), false));
                     continue;
                 }
                 turn.commit();
                 var hits = ConversationEvaluationTests.reconstruct(chat, row, output);
-                scores.add(row, hits, false);
+                people.add(row, owners, scores.add(row, hits, false));
                 assertThat(hits).as("attributes %s", row).containsAll(row.expected().stream()
                         .filter(hit -> !hit.type().equals("PERSON")).toList());
                 if (trusted) {
@@ -128,6 +209,7 @@ class IdentityTurnsTests {
             }
         }
         assertThat(controls).isEqualTo(expectedControls);
+        return people.result();
     }
 
     private static void checkReferences(Conversation chat, Corpus.Example row, List<String> owners, String output,
