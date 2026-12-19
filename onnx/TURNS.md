@@ -15,6 +15,23 @@ Each of the ten conversations has ten user messages, including two controls with
 
 The rules-only profile missed 37 name occurrences. No ownership edges are expected in any unbound run. Without verified IDs, identical names can share a lexical token. The library cannot tell which individual was meant from that spelling.
 
+### Coverage of every explicit name mention
+
+The test reports three additional counts separately for each language, profile and binding mode.
+
+- `peopleFullyCovered` groups `PERSON#a` and `PERSON#b` mentions by their annotated owner within one conversation. The same owner letter in another file starts a new group. Each person counts once, including people mentioned only once. A group is covered only if every UTF-16 unit of every one of its name spans was masked, regardless of predicted type.
+- `knownMentions` counts fully covered name spans with an explicit owner over all such spans. For example, if two of one person's three names and the only name of a second person are covered, this count is `3/4` and `peopleFullyCovered` is `1/2`. A refused positive contributes a miss even though the message was never dispatched.
+- `ambiguousNames` counts `PERSON#?` mentions separately. They remain in the ordinary span scores. Guessing their owner would distort the group counts.
+
+| Language | People | People with repeated mentions | Explicit name mentions | Ambiguous name mentions |
+| --- | ---: | ---: | ---: | ---: |
+| PT-BR | 10 | 6 | 20 | 5 |
+| English | 10 | 2 | 14 | 5 |
+
+With the `f76582b` detector and no bindings, PERFORMANCE fully covered 5/20 explicit PT-BR mentions and all mentions for 2/10 people. In English it fully covered 1/14 explicit mentions and all mentions for 0/10 people. With trusted bindings, PERFORMANCE covered every explicit mention for all ten people in each language.
+
+The unbound run uses the owner labels only for scoring. Equal spellings may refer to different people, and one person may have several spellings. The metric measures name masking only. Shared or corrected attributes need their own annotation IDs to measure every mention of a particular number or email address. Identity resolution and permission to restore remain separate checks.
+
 ### First results on new batches
 
 Each row preserves the first BALANCED run before using that batch to change the implementation. The same messages were then rerun after the fixes. Four generic document labels for explicitly named Brazilian RGs in the rowing conversation were normalized to `RG` before either version was scored. The text and boundaries stayed fixed.
@@ -54,4 +71,4 @@ With Java 21, cached dependencies and both local model directories, run from the
   -Dincognito.en.directory="$PWD/../models/pii-en"
 ```
 
-Expect eight tests with no skips. Without model paths, the two rules-only tests run. For prior coverage and false alarms see the [bilingual challenge](CHALLENGE.md). A fresh evaluation should include multiple corrections to the same field, OCR, language switches and domain-specific public references.
+Expect eight tests with no skips. Without model paths, the two rules-only tests and the hand-checked refusal example run. The five model-dependent tests skip. For prior coverage and false alarms see the [bilingual challenge](CHALLENGE.md). A fresh evaluation should include multiple corrections to the same field, OCR, language switches and domain-specific public references.

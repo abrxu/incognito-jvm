@@ -1,9 +1,11 @@
 ## What changes for the application?
 
-Describe the behavior before and after. If dispatch changes, explain what the provider can receive.
+Link any related issue. Describe changes to behavior, defaults or APIs. If dispatch changes, explain what reaches the provider and when calls are refused.
 
 ## How did you check it?
 
-Link a regression test or give the steps and results. Note any relevant checks you skipped.
+List checks, results and relevant skips, including any missing models. For behavior changes, link the regression test and give the JDK version. Update affected guides and examples as needed.
 
-Use only invented examples. Omit real prompts, logs, token mappings, credentials and model files.
+<!-- Keep only relevant evidence. Use invented examples and aggregate results. Omit real prompts, logs, token mappings, credentials and model files. -->
+<!-- Detection or data: give the split, language, profile, model and holdout setting. Compare exact matches, coverage, controls flagged and excess masking with denominators. -->
+<!-- Performance: compare the same workload and resources before and after. Include latency percentiles, throughput and refusals. -->

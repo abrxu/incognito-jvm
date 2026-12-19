@@ -3,6 +3,12 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: 'Download pinned PT-BR and English models and run holdouts on JDK 21'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -22,5 +28,13 @@ jobs:
           java-version: ${{ matrix.java }}
           cache: maven
       - run: ./mvnw -B -ntp clean verify
+        if: matrix.java != '21' || !inputs.models
+      - run: sh examples/verify-models.sh "$RUNNER_TEMP/models"
+        if: matrix.java == '21' && inputs.models
       - run: sh examples/verify.sh
       - run: sh examples/verify.sh reference
+        if: matrix.java != '21' || !inputs.models
+      - run: sh examples/verify.sh kotlin
+      - run: sh examples/verify.sh local
+      - run: python3 -m unittest discover -s examples/reference -p 'test_*.py'
+        if: matrix.java == '21'

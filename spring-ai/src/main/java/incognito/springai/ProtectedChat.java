@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 import incognito.Detector;
@@ -48,23 +49,50 @@ public final class ProtectedChat {
     }
 
     public ChatResponse callReviewed(Scope scope, String input, Detector detector, Predicate<String> review) {
-        return model.call(reviewedPrompt(scope, input, detector, review));
+        return model.call(protectedPrompt(reviewedText(scope, input, withBaseline(detector), review)));
     }
 
     public Flux<ChatResponse> streamReviewed(Scope scope, String input, Detector detector, Predicate<String> review) {
-        return Mono.fromCallable(() -> reviewedPrompt(scope, input, detector, review))
-                .subscribeOn(Schedulers.boundedElastic())
-                .flatMapMany(model::stream);
+        return Flux.using(() -> reviewBatch(scope),
+                batch -> Mono.fromCallable(() -> reviewCandidate(batch, input, withBaseline(detector), review))
+                        .subscribeOn(Schedulers.boundedElastic())
+                        .flatMapMany(candidate -> {
+                            // A cancelled subscription discards a late review result before publication.
+                            var prompt = protectedPrompt(candidate);
+                            batch.commit();
+                            return model.stream(prompt);
+                        }),
+                Scope.Batch::close);
     }
 
-    private static Prompt reviewedPrompt(Scope scope, String input, Detector detector, Predicate<String> review) {
-        return protectedPrompt(reviewedText(scope, input, Detector.combine(detector, Detector.baseline()), review));
+    private static Detector withBaseline(Detector detector) {
+        return Detector.combine(detector, Detector.baseline());
+    }
+
+    private static Scope.Batch reviewBatch(Scope scope) {
+        return detect(() -> scope.beginBatch());
     }
 
     static String reviewedText(Scope scope, String input, Detector detector, Predicate<String> review) {
-        Scope.ProtectedText candidate;
+        try (var batch = reviewBatch(scope)) {
+            var candidate = reviewCandidate(batch, input, detector, review);
+            batch.commit();
+            return candidate;
+        }
+    }
+
+    private static String reviewCandidate(Scope.Batch batch, String input, Detector detector, Predicate<String> review) {
+        var candidate = detect(() -> batch.detectAndProtect(input, detector));
+        if (candidate.tokens().isEmpty()) {
+            throw new DispatchRejectedException(Reason.NO_DETECTIONS);
+        }
+        requireApproval(candidate.text(), review);
+        return candidate.text();
+    }
+
+    private static <T> T detect(Supplier<T> operation) {
         try {
-            candidate = scope.detectAndProtect(input, detector);
+            return operation.get();
         }
         catch (RejectedExecutionException failure) {
             throw new DispatchRejectedException(Reason.DETECTION_OVERLOADED);
@@ -72,12 +100,6 @@ public final class ProtectedChat {
         catch (RuntimeException failure) {
             throw new DispatchRejectedException(Reason.DETECTION_FAILED);
         }
-        if (candidate.tokens().isEmpty()) {
-            throw new DispatchRejectedException(Reason.NO_DETECTIONS);
-        }
-        requireApproval(candidate.text(), review);
-        scope.checkOpen();
-        return candidate.text();
     }
 
     static void requireApproval(String candidate, Predicate<String> review) {
@@ -121,15 +143,16 @@ public final class ProtectedChat {
 
     static String render(Scope scope, Record input) {
         var template = TEMPLATES.get(input.getClass());
-        var values = template.fields().stream().map(field -> read(input, field)).toList();
-        var tokens = new LinkedHashMap<String, String>();
-        for (int i = 0; i < values.size(); i++) {
-            var field = template.fields().get(i);
-            var value = values.get(i);
-            var label = field.getAnnotation(Sensitive.class).value();
-            tokens.put(field.getName(), scope.issue(label, value));
+        try (var batch = scope.beginBatch()) {
+            var tokens = new LinkedHashMap<String, String>();
+            for (var field : template.fields()) {
+                var label = field.getAnnotation(Sensitive.class).value();
+                tokens.put(field.getName(), batch.issue(label, read(input, field)));
+            }
+            String result = SLOT.matcher(template.text()).replaceAll(match -> tokens.get(match.group(1)));
+            batch.commit();
+            return result;
         }
-        return SLOT.matcher(template.text()).replaceAll(match -> tokens.get(match.group(1)));
     }
 
     private static void validateTemplate(String template, Map<String, RecordComponent> fields) {

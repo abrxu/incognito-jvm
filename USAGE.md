@@ -63,7 +63,9 @@ try (var scope = new Scope()) {
 }
 ```
 
-The adapter builds one fresh prompt from static text and opaque tokens. Repeated slots reuse a token within the call. Each subsequent call issues new tokens. No graph, original field, application ID or restoration capability is passed to the model. The response stays untrusted and pseudonymized. No follow-up, tool execution or restoration is performed by the adapter. Use a dedicated model without default tools, history, interceptors or context injection. Provider clients may have their own retries. Do not log input records or send restored text back into history.
+The adapter builds one fresh prompt from static text and opaque tokens. Repeated slots reuse a token within the call. Each subsequent call issues new tokens. All fields must pass validation before any new reference becomes visible in the scope. If the last field contains a reserved token, earlier fields from this record are discarded too.
+
+No graph, original field, application ID or restoration capability is passed to the model. The response stays untrusted and pseudonymized. No follow-up, tool execution or restoration is performed by the adapter. Use a dedicated model without default tools, history, interceptors or context injection. Provider clients may have their own retries. Do not log input records or send restored text back into history.
 
 The host application owns authorization, scope lifetime, logs and model configuration. No general data leakage guarantee is possible. See [Spring design and tests](SPRING-PRACTICES.md).
 
@@ -78,7 +80,9 @@ try (var scope = new Scope()) {
 }
 ```
 
-The review receives the exact candidate prompt, after merging overlapping detections. Detector failure, zero matches or a denied review block dispatch. Review is mandatory because detection can miss data even when some matches are correct. Never use an unconditional approval predicate. For streamReviewed keep the scope open throughout the subscription, as in [the streaming guide](STREAMING.md).
+The review receives the exact candidate prompt after overlapping detections are merged. During review, the new tokens are absent from `scope.referencesFor` and cannot be restored. Detector failure, zero matches, a denied or throwing review, or closing the scope during review prevents dispatch and discards the batch. Rejection preserves earlier and concurrent successful batches in an open scope. The adapter commits after successful record validation or free-text approval. This happens before checking model defaults and calling the provider. A later rejection of model defaults or a provider failure leaves those references available until the scope closes.
+
+Review is mandatory because detection can miss data even when some matches are correct. Never use an unconditional approval predicate. For streamReviewed keep the scope open throughout the subscription, as in [the streaming guide](STREAMING.md).
 
 ## Local detector experiment
 
@@ -96,9 +100,30 @@ try (var scope = new Scope()) {
 
 Only restore into an authorized local destination. The example authorizes every token from this one synthetic message for a local round trip. In a real application, derive the allowed subset from a trusted policy. Never take it from a model response.
 
+### Pick a detector for the input
+
+`Detector.baseline()` covers a narrow set of email and CPF patterns. Use
+`DetectionProfile.PERFORMANCE.detector(null)` in plain Java or
+`spring.incognito.profile=performance` in Boot for the wider rules. Reuse
+the detector across requests and keep the scope local.
+
+| Synthetic input | Behavior covered by tests |
+| --- | --- |
+| `CNPJ: 2NP47R0Y00B170` | Match the whole labeled registration, including letters. An unlabeled compact code can be a public reference. |
+| `Fature para 2N.P47.R0Y/00B1-70.` | Standard formatting gives evidence for a CNPJ even without the label. The last two characters must be digits. Checksum validity is not required. |
+| `i.o'connell+help@example.org` | Include the internal apostrophe and tag in the email span. |
+| `Nome do cliente: Iara Mota` | Match a name after an explicit personal field. Free-form names can still be missed. |
+
+See the [registration](core/src/test/java/incognito/AlphanumericCnpjTests.java),
+[email](core/src/test/java/incognito/ObfuscationDetectorTests.java) and
+[name](core/src/test/java/incognito/NameDisclosureTests.java) regressions.
+A successful match does not validate the person's identity or the document.
+
 ## What the prototype guarantees
 
 A Scope owns an in-memory lookup table. Create one per request. For multi-turn chat, use [Conversation](CONVERSATIONS.md) with an authorized principal, a short expiry and explicit history policy. Close it when done. Never share a scope between principals. Closing drops internal references but cannot wipe immutable strings or invalidate snapshots held by callers.
+
+Direct `scope.issue` and `scope.detectAndProtect` publish on success. For a set of values that should become available together, open `try (var batch = scope.beginBatch())`, use `batch.issue` or `batch.detectAndProtect`, and call `batch.commit()` only after local validation. Closing an uncommitted batch or failing during issuance or detection discards its pending references. Finish each batch method before issuing, detecting or committing again on that batch. Separate batches can run concurrently. Closing the parent scope invalidates outstanding batches.
 
 Each low-level Scope issuance is distinct, including identical names. Reuse an issued token in Scope.Span when the application knows the identity. Span offsets are UTF-16, end exclusive. Automatic detection creates a fresh token per hit. The core baseline uses exploratory email and CPF-shaped patterns without checksum validation. They miss people and other sensitive content. Unrecognized input passes through unchanged. Never forward this experimental output to a real provider on the assumption it is safe.
 

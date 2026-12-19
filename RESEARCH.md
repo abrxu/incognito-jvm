@@ -1,6 +1,6 @@
 # Evidence and decisions
 
-This comparison uses project documentation and paper abstracts. We have not benchmarked third-party implementations.
+This comparison draws on project documentation, source code and published research. We have not benchmarked third-party implementations.
 
 | Reference | Relevant behavior | Decision for this project |
 |---|---|---|
@@ -11,6 +11,12 @@ This comparison uses project documentation and paper abstracts. We have not benc
 | [PII Vault, Rust and TypeScript](https://github.com/Jiansen/pii-vault) | Typed deterministic vault references and persistent mappings | Use random scope-local references initially. Measure token cost before shortening them. |
 | [LOPSIDED](https://arxiv.org/abs/2510.27016) | Evaluates semantically consistent replacements in conversations | Compare realistic surrogates with opaque tokens on Brazilian Portuguese tasks. |
 | [TrustNLP 2023](https://aclanthology.org/2023.trustnlp-1.20/) | Studies the impact of pseudonymization on downstream model quality | Measure task accuracy alongside detection recall. |
+
+## Priorities for the next PT-BR and English evaluation
+
+1. **Check every mention across turns.** [Pilán et al., TAB, §6.2](https://aclanthology.org/2022.cl-4.19.pdf#page=22) count an entity as protected only when all its mentions are masked. Our [turn tests](onnx/TURNS.md#coverage-of-every-explicit-name-mention) report coverage of all explicitly owned name mentions, with ambiguous mentions counted separately. For other attributes, give each identifier an annotation-only ID within its conversation. Include aliases, repeated names and corrected numbers. Report how many IDs had every mention fully covered, out of all annotated IDs, alongside span scores. If one of four mentions remains visible, coverage is 3/4 by mention and 0/1 for that identifier. Count refused positives as detection misses and track actual dispatch separately. This proposed adaptation measures masking across turns and cannot establish anonymity.
+2. **Preserve independent examples.** [Presidio Research](https://github.com/data-privacy-stack/presidio-research/blob/6056700e15ec12c8b366e415bb61e958f01ed167/notebooks/3_Split_by_pattern_number.ipynb) groups generated sentences by source pattern when splitting data. A local check on [challenge-v2](onnx/src/test/resources/challenge-v2) found zero identical normalized lines between the 48 probe and 48 reserve messages in each language after replacing annotated values with their types, case-folding and collapsing whitespace. Paraphrases and translations can still share a source. Record a family ID for generated examples and keep all variants of each source and conversation in one split. Preserve the first measurement before tuning.
+3. **Separate classification from masking.** Presidio's [pattern recognizers](https://github.com/data-privacy-stack/presidio/blob/b35148ccca54515060881d6cd48e95f96deff2ff/docs/analyzer/adding_recognizers.md) support context and validation such as checksums. Our [profile tests](core/src/test/java/incognito/DetectionProfileTests.java) already vary the cue around identical digits. Extend the matrix with a valid synthetic document, a one-digit transcription error, an OCR separator and a similar public reference. A failed checksum alone should never expose a labeled document. Compare full coverage, type errors, controls flagged and excess masked units per language and profile using the [challenge metrics](onnx/CHALLENGE.md).
 
 ## Pending references
 

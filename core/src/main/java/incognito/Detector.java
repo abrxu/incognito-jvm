@@ -7,13 +7,14 @@ import java.util.regex.Pattern;
 
 @FunctionalInterface
 public interface Detector {
-    record Hit(String type, int start, int end) {}
+    record Hit(String type, int start, int end) {
+        private static final Pattern LABEL = Pattern.compile("[A-Z][A-Z0-9_]{0,47}");
+    }
 
     List<Hit> detect(String text);
 
     static Detector pattern(String type, Pattern pattern) {
-        return text -> pattern.matcher(text).results()
-                .map(match -> new Hit(type, match.start(), match.end())).toList();
+        return new RegexDetector(type, pattern, 0);
     }
 
     static Detector combine(Detector... sources) {
@@ -22,12 +23,21 @@ public interface Detector {
             throw new IllegalArgumentException("At least one detector is required");
         }
         return text -> {
-            var ordered = detectors.stream().flatMap(detector -> detector.detect(text).stream())
-                    .sorted(Comparator.comparingInt(Hit::start)).toList();
-            var merged = new ArrayList<Hit>();
+            var ordered = new ArrayList<Hit>();
+            for (var detector : detectors) {
+                var hits = detector.detect(text);
+                if (!hits.isEmpty()) {
+                    ordered.addAll(hits);
+                }
+            }
+            if (ordered.isEmpty()) {
+                return List.of();
+            }
+            ordered.sort(Comparator.comparingInt(Hit::start));
+            var merged = new ArrayList<Hit>(ordered.size());
             for (var hit : ordered) {
                 if (hit.start() < 0 || hit.end() <= hit.start() || hit.end() > text.length()
-                        || !hit.type().matches("[A-Z][A-Z0-9_]{0,47}")) {
+                        || !Hit.LABEL.matcher(hit.type()).matches()) {
                     throw new IllegalArgumentException("Invalid detection");
                 }
                 if (merged.isEmpty() || hit.start() >= merged.getLast().end()) {
@@ -44,9 +54,7 @@ public interface Detector {
     }
 
     static Detector baseline() {
-        String local = "[\\p{L}\\p{M}0-9._%+-]";
-        var email = pattern("EMAIL", Pattern.compile("(?<!" + local + ")" + local
-                + "++@[\\p{L}\\p{M}0-9.-]+[.][\\p{L}\\p{M}]{2,}"));
+        var email = new RegexDetector("EMAIL", EmailPatterns.PLAIN, 1);
         var cpf = pattern("CPF", Pattern.compile("(?<![0-9])[0-9]{3}[.]?[0-9]{3}[.]?[0-9]{3}-?[0-9]{2}(?![0-9])"));
         return combine(email, cpf);
     }

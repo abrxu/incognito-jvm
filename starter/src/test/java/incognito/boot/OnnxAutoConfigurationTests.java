@@ -14,7 +14,10 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.FilteredClassLoader;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
@@ -104,6 +107,30 @@ class OnnxAutoConfigurationTests {
         }
     }
 
+    @EnableConfigurationProperties(OnnxAutoConfiguration.Settings.class)
+    static class SettingsOnly {}
+
+    @Test
+    void bindsThreadCountsWithoutModelFiles() {
+        var settings = new ApplicationContextRunner().withUserConfiguration(SettingsOnly.class);
+        settings.run(context -> assertThat(context.getBean(OnnxAutoConfiguration.Settings.class).intraOpThreads())
+                .isEqualTo(2));
+        settings.withPropertyValues("spring.incognito.onnx.intra-op-threads=1")
+                .run(context -> assertThat(context.getBean(OnnxAutoConfiguration.Settings.class).intraOpThreads())
+                        .isOne());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"pii-br", "pii-distilbert-en"})
+    void rejectsNonPositiveThreadCountsBeforeLoadingTheModel(String model) {
+        for (int count : List.of(0, -1)) {
+            runner.withPropertyValues("spring.incognito.onnx.enabled=true", "spring.incognito.onnx.model=" + model,
+                            "spring.incognito.onnx.intra-op-threads=" + count)
+                    .run(context -> assertThat(context.getStartupFailure()).hasRootCauseMessage(
+                            "Set spring.incognito.onnx.intra-op-threads to a positive integer"));
+        }
+    }
+
     @Test
     void rejectsNegativeQueueSettingsBeforeLoadingTheModel() {
         var enabled = runner.withPropertyValues("spring.incognito.onnx.enabled=true");
@@ -125,6 +152,10 @@ class OnnxAutoConfigurationTests {
         assertThat(settings.maxPendingInferences()).isEqualTo(16);
         assertThat(settings.queueTimeout()).isEqualTo(Duration.ofSeconds(1));
         assertThat(settings.metricsEnabled()).isFalse();
+        assertThat(settings.intraOpThreads()).isEqualTo(2);
+        var previous = new OnnxAutoConfiguration.Settings(path, "pii-br", 3, 4, Duration.ofMillis(50), true);
+        assertThat(previous).isEqualTo(new OnnxAutoConfiguration.Settings(path, "pii-br", 3, 4,
+                Duration.ofMillis(50), true, 2));
     }
 
     @Test
@@ -151,7 +182,8 @@ class OnnxAutoConfigurationTests {
     @Test
     void honorsUserProvidedDetector() {
         Detector custom = text -> List.of();
-        runner.withPropertyValues("spring.incognito.onnx.enabled=true", "spring.incognito.onnx.metrics-enabled=true")
+        runner.withPropertyValues("spring.incognito.onnx.enabled=true", "spring.incognito.onnx.metrics-enabled=true",
+                        "spring.incognito.onnx.intra-op-threads=0")
                 .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
                 .withBean(Detector.class, () -> custom)
                 .run(context -> {
@@ -168,10 +200,15 @@ class OnnxAutoConfigurationTests {
                 .run(context -> assertThat(context.getBean(Detector.class)).isSameAs(custom));
     }
 
-    @Test
+    private ApplicationContextRunner withDefaultOrSingleThread(int threads) {
+        return threads == 2 ? runner : runner.withPropertyValues("spring.incognito.onnx.intra-op-threads=" + threads);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {2, 1})
     @EnabledIfSystemProperty(named = "incognito.ptbr.directory", matches = ".+")
-    void runsLocalInferenceWithConfiguredModel() {
-        runner.withBean(MeterRegistry.class, SimpleMeterRegistry::new)
+    void runsLocalInferenceWithConfiguredModel(int threads) {
+        withDefaultOrSingleThread(threads).withBean(MeterRegistry.class, SimpleMeterRegistry::new)
                 .withPropertyValues("spring.incognito.onnx.enabled=true",
                         "spring.incognito.onnx.max-concurrent-inferences=2",
                         "spring.incognito.onnx.max-pending-inferences=0",
@@ -185,8 +222,11 @@ class OnnxAutoConfigurationTests {
                     assertThat(settings.maxConcurrentInferences()).isEqualTo(2);
                     assertThat(settings.maxPendingInferences()).isZero();
                     assertThat(settings.queueTimeout()).isEqualTo(Duration.ZERO);
+                    assertThat(settings.intraOpThreads()).isEqualTo(threads);
+                    assertThat(context.getBean(PtBrDetector.class).intraOpThreads()).isEqualTo(threads);
                     var text = "Meu nome é João da Silva, meu CPF é 123.456.789-00 e meu e-mail é teste@example.org.";
                     var hits = context.getBean(Detector.class).detect(text);
+                    assertThat(hits).contains(new Detector.Hit("PERSON", 11, 24));
                     assertThat(hits).anyMatch(hit -> hit.type().equals("CPF")
                             && text.substring(hit.start(), hit.end()).equals("123.456.789-00"));
                     var registry = context.getBean(MeterRegistry.class);
@@ -198,11 +238,12 @@ class OnnxAutoConfigurationTests {
                 });
     }
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(ints = {2, 1})
     @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
-    void runsEnglishInferenceAndClosesTheManagedDetector() {
+    void runsEnglishInferenceAndClosesTheManagedDetector(int threads) {
         var managed = new AtomicReference<EnglishDetector>();
-        runner.withBean(MeterRegistry.class, SimpleMeterRegistry::new)
+        withDefaultOrSingleThread(threads).withBean(MeterRegistry.class, SimpleMeterRegistry::new)
                 .withPropertyValues("spring.incognito.onnx.enabled=true",
                         "spring.incognito.onnx.model=pii-distilbert-en",
                         "spring.incognito.onnx.directory=" + System.getProperty("incognito.en.directory"))
@@ -210,8 +251,10 @@ class OnnxAutoConfigurationTests {
                     assertThat(context).hasSingleBean(Detector.class);
                     assertThat(context).hasSingleBean(EnglishDetector.class);
                     var settings = context.getBean(OnnxAutoConfiguration.Settings.class);
-                    assertThat(settings).isEqualTo(new OnnxAutoConfiguration.Settings(settings.directory(), "pii-distilbert-en"));
+                    assertThat(settings).isEqualTo(new OnnxAutoConfiguration.Settings(settings.directory(),
+                            "pii-distilbert-en", 1, 16, Duration.ofSeconds(1), false, threads));
                     managed.set(context.getBean(EnglishDetector.class));
+                    assertThat(managed.get().intraOpThreads()).isEqualTo(threads);
                     String text = "My name is Casey Miller and my email is casey@example.org.";
                     var hits = managed.get().detect(text);
                     assertThat(hits).anyMatch(hit -> hit.type().equals("PERSON")

@@ -47,6 +47,37 @@ class DetectionProfileTests {
     }
 
     @Test
+    void aLabeledPostalCodeOutranksAnAddressFragmentFromTheModel() {
+        for (var prefix : List.of("📦 CEP: ", "código postal ", "CEP de entrega ", "\"cep\":\"")) {
+            String text = prefix + "00000-871.";
+            int start = prefix.length();
+            var code = new Detector.Hit("CEP", start, start + 9);
+            Detector fragments = ignored -> List.of(new Detector.Hit("CEP", start, start + 5),
+                    new Detector.Hit("CEP", start + 5, start + 6), new Detector.Hit("ADDRESS", start + 6, start + 9));
+            for (var profile : List.of(DetectionProfile.BALANCED, DetectionProfile.STRICT)) {
+                assertThat(profile.detector(fragments).detect(text)).as(prefix).containsExactly(code);
+            }
+        }
+    }
+
+    @Test
+    void postalPreferenceKeepsUnlabeledCrossingAndCustomConflictsProtected() {
+        String text = "CEP 00000-871.";
+        var conflict = new Detector.Hit("SENSITIVE", 4, 13);
+        Detector tail = ignored -> List.of(new Detector.Hit("ADDRESS", 10, 13));
+        Detector full = ignored -> List.of(new Detector.Hit("ADDRESS", 4, 13));
+        Detector crossing = ignored -> List.of(new Detector.Hit("ADDRESS", 10, 14));
+        Detector custom = ignored -> List.of(new Detector.Hit("CUSTOM_ID", 10, 13));
+        for (var profile : List.of(DetectionProfile.BALANCED, DetectionProfile.STRICT)) {
+            assertThat(profile.detector(tail).detect("Ref 00000-871.")).containsExactly(conflict);
+            assertThat(profile.detector(full).detect(text)).containsExactly(conflict);
+            assertThat(profile.detector(crossing).detect(text)).containsExactly(new Detector.Hit("SENSITIVE", 4, 14));
+            assertThat(profile.detector(custom).detect(text)).containsExactly(conflict);
+            assertThat(Detector.combine(profile.detector(tail), tail).detect(text)).containsExactly(conflict);
+        }
+    }
+
+    @Test
     void labelsDisambiguateTheSameDigitsWithoutDependingOnTheirValidity() {
         String digits = "00900000012";
         Detector guess = text -> List.of(new Detector.Hit("CPF", text.indexOf(digits), text.indexOf(digits) + digits.length()));
@@ -60,6 +91,20 @@ class DetectionProfileTests {
             assertThat(detector.detect("CPF: " + digits)).containsExactly(new Detector.Hit("CPF", 5, 16));
             assertThat(detector.detect("CNH: " + digits)).containsExactly(new Detector.Hit("DRIVER_LICENSE", 5, 16));
             assertThat(detector.detect("Documento: " + digits)).containsExactly(new Detector.Hit("DOCUMENT", 11, 22));
+        }
+    }
+
+    @Test
+    void documentEntryLabelsOutrankConflictingNumberTypes() {
+        String text = "No campo “passaporte” digitei ZZ000184. A CNH tem o número de registro 00000000328.";
+        int passport = text.indexOf("ZZ");
+        int license = text.lastIndexOf(' ') + 1;
+        Detector guesses = ignored -> List.of(new Detector.Hit("RG", passport, passport + 8),
+                new Detector.Hit("CPF", license, license + 11));
+        for (var profile : DetectionProfile.values()) {
+            assertThat(profile.detector(guesses).detect(text)).as(profile.name()).containsExactly(
+                    new Detector.Hit("PASSPORT", passport, passport + 8),
+                    new Detector.Hit("DRIVER_LICENSE", license, license + 11));
         }
     }
 

@@ -10,6 +10,72 @@ The starter targets Java 21, Spring Boot 3.5.14 and Spring AI 1.1.8. Try the [is
 </dependency>
 ```
 
+## Feature switches
+
+Use `true` or `false` (case-insensitive) for `spring.incognito.enabled` and the `enabled` switches for `advisor`, `pseudonymization`, `conversation` and `onnx`. The global switch defaults to `true`. The four features default to `false`. When ONNX is enabled, the same rule applies to `spring.incognito.onnx.metrics-enabled`, which defaults to `false`.
+
+An invalid value on a recognized switch stops startup, even with lazy initialization. In a properties file, aliases such as `1`, `on` or `yes` are invalid. Setting `spring.incognito.enabled=false` leaves application beans untouched and skips validation of subordinate switches. Check the property names too. A misspelled key can leave a feature at its default.
+
+## Local pseudonymization
+
+For local text processing, enable the `Pseudonymizer` bean and select a profile. The first two settings below are enough for built-in rules without a `ChatModel`, ONNX files or any additional beans. The remaining settings add two optional domain rules.
+
+For a local-only application, the [minimal consumer POM](examples/local/pom.xml) excludes both `incognito-spring-ai` and `org.springframework.ai:*` on the starter. The [consumer tests](examples/local/README.md) check the resulting classpath and use the packaged bean. With the adapter excluded, local protection also works when another dependency supplies a `ChatModel`. Enabling the advisor in that setup fails startup with a missing dependency error.
+
+**application.properties**
+
+```properties
+spring.incognito.pseudonymization.enabled=true
+spring.incognito.profile=performance
+spring.incognito.rules[0].type=BADGE
+spring.incognito.rules[0].pattern=\\bEMP-[0-9]{4}\\b
+spring.incognito.rules[1].type=LOT
+spring.incognito.rules[1].pattern=\\bLOT-[A-Z]{3}\\b
+```
+
+**application.yml**
+
+```yaml
+spring:
+  incognito:
+    pseudonymization:
+      enabled: true
+    profile: performance
+    rules:
+      - type: BADGE
+        pattern: '\bEMP-[0-9]{4}\b'
+      - type: LOT
+        pattern: '\bLOT-[A-Z]{3}\b'
+```
+
+Inject `incognito.boot.Pseudonymizer` and create a fresh `incognito.Scope` for each request. The service retains the detection policy. Only the scope keeps the mappings. A successful local call adds them immediately, before any application review. Close the scope to discard them.
+
+```java
+try (var scope = new Scope()) {
+    var candidate = pseudonymizer.protect(scope, "ID EMP-1234, demo@example.org, LOT-ABC.");
+    // ID <BADGE:…>, <EMAIL:…>, <LOT:…>.
+    // Review candidate.text() locally before using it.
+}
+```
+
+`protect` returns a `Scope.ProtectedText` with the candidate text and the issued tokens. It never sends data or authorizes disclosure. **Unmatched text stays visible.** If nothing matches, the candidate contains the entire original input and an empty token list. Check the complete candidate even when a rule matched. Keep originals, candidates and mappings out of logs. Closing the scope discards the mappings.
+
+| Profile | Detection policy |
+| --- | --- |
+| `performance` | Built-in rules and any additional rules. Skips local model inference. |
+| `balanced` (default) | Also runs the single or primary local `Detector` bean supplied by ONNX or the application. |
+| `strict` | Adds broader heuristics to `balanced`. Measure false positives on representative inputs. |
+
+The local bean is opt-in. An application-provided `Pseudonymizer` takes over local calls and owns its own policy. The guarded builder always uses the configured profile and rules independently of any custom `Pseudonymizer`. Setting `spring.incognito.enabled=false` disables all starter auto-configuration.
+
+### Configure rules
+
+Each `spring.incognito.rules` item requires a `type` matching `[A-Z][A-Z0-9_]{0,47}` and a Java regular expression in `pattern`. The entire match is protected. Double backslashes in properties files and use single-quoted YAML strings, as in the [tested properties](starter/src/test/resources/local/application.properties) and [YAML](starter/src/test/resources/local/application.yml) examples. Keep the list complete in each Spring profile that overrides it. Spring Boot replaces lists across configuration sources.
+
+Rules are additive and apply when the starter creates the local bean or the guarded builder. Bad labels, missing values, invalid syntax and expressions matching empty input fail startup. A zero-length match at runtime fails detection. Use trusted, bounded expressions, limit input sizes and test worst-case inputs. Java regular expressions can backtrack extensively. Never take patterns from request data or embed real personal data in configuration.
+
+## Spring AI adapters
+
 Provide a dedicated ChatModel without default tools, history or context injection. Spring Boot discovers ProtectedChat and ProtectedTools when there is one candidate or one primary candidate. Inject these beans explicitly. Existing user-defined adapters take precedence. By default the ordinary ChatClient and direct ChatModel calls bypass these adapters. Enable the [guarded builder](ADVISOR.md) to integrate protection into ordinary ChatClient calls and streams. Keep each Scope local to a request or authenticated conversation and close it at the end.
 
 ## Guarded builder
@@ -20,7 +86,7 @@ Set `spring.incognito.advisor.enabled=true` and provide a local `DispatchReview`
 
 ### Add language or domain rules
 
-With the guarded builder enabled, each module can contribute one or more `incognito.boot.DetectionRule` beans. For example, add these methods to a Spring configuration class using `incognito.Detector`, `java.util.regex.Pattern` and Spring's `@Bean` annotation.
+For the local bean and guarded builder, each module can contribute one or more `incognito.boot.DetectionRule` beans. For example, add these methods to a Spring configuration class using `incognito.Detector`, `java.util.regex.Pattern` and Spring's `@Bean` annotation.
 
 ```java
 @Bean
@@ -34,9 +100,9 @@ DetectionRule inventoryLots() {
 }
 ```
 
-The guarded builder runs the profile detector first, then each rule on the same original text. Use Spring's `@Order` on the bean methods to control the sequence. Keep rules local and thread-safe, and avoid logging sensitive text. `Detector.combine` merges overlapping spans and uses `SENSITIVE` when their types differ. A rule failure blocks dispatch before `DispatchReview`.
+The starter runs the profile detector first, then configured patterns in list order, then `DetectionRule` beans on the same original text. Use Spring's `@Order` on the bean methods to control their sequence. Keep rules local and thread-safe, and avoid logging sensitive text. `Detector.combine` merges overlapping spans and uses `SENSITIVE` when their types differ. A rule failure blocks dispatch before `DispatchReview`.
 
-The `performance` profile uses built-in and contributed rules without invoking a local model. The `balanced` and `strict` profiles still require a local `Detector` from ONNX or the application. Registering a `DetectionRule` leaves ONNX auto-configuration active when enabled. Registering a standalone `Detector` selects a custom local detector instead. Only the guarded builder assembles these rules.
+The `performance` profile uses built-in and contributed rules without invoking a local model. The `balanced` and `strict` profiles still require a local `Detector` from ONNX or the application. Registering a `DetectionRule` leaves ONNX auto-configuration active when enabled. Registering a standalone `Detector` selects a custom local detector instead. Injecting the raw `Detector` bypasses this composition.
 
 ## Optional local inference
 
@@ -50,21 +116,24 @@ spring:
       enabled: true
       model: pii-br
       directory: /opt/models/pii-br
+      intra-op-threads: 2
       max-concurrent-inferences: 1
       max-pending-inferences: 16
       queue-timeout: 1s
       metrics-enabled: false
 ```
 
-Use `model: pii-br` for Brazilian Portuguese (the default, also used when `model` is omitted). Use `model: pii-distilbert-en` and `directory: /opt/models/pii-en` for English. The model directory must contain the pinned files for the selected model as described in [ONNX.md](ONNX.md). The context closes its managed model on shutdown. An unknown model, missing module, invalid directory or unsupported weights fail startup when local inference is enabled.
+Use `model: pii-br` for Brazilian Portuguese (the default, also used when `model` is omitted). Use `model: pii-distilbert-en` and `directory: /opt/models/pii-en` for English. The model directory must contain the pinned files for the selected model as described in [ONNX.md](ONNX.md). The context closes its managed model on shutdown.
 
-The values above are the defaults for concurrency, queueing and metrics. Each managed session admits a positive number of active calls. The pending limit and queue timeout must be nonnegative. Zero for either requests immediate admission or rejection. A full queue or expired wait blocks dispatch. To enable Micrometer, set `metrics-enabled: true` and provide a single or primary `MeterRegistry`. The starter creates no registry or exporter. Custom `Detector` beans manage their own limits and metrics.
+With eager initialization, an unknown model, missing module, invalid directory or unsupported weights stop startup when the starter manages the detector. With `spring.main.lazy-initialization=true`, checks for an otherwise unused detector can wait until bean creation. Resolve it during startup if your service needs to verify local inference before accepting traffic.
 
-**Upgrading** — The previous queue had no bound. The settings record now has six components and retains the one-, two- and three-argument constructors. Update record patterns and exhaustive switches on dispatch reasons. See [overload handling, Micrometer and container sizing](OPERATIONS.md).
+The example shows the defaults for CPU threads, admission and metrics. To try one CPU thread per ONNX operation, set `spring.incognito.onnx.intra-op-threads=1` in application.properties. Both built-in models accept a positive integer. The count includes the calling thread. The session shares its workers across requests.
+
+`max-concurrent-inferences` independently sets the positive limit on active detector calls. The pending limit and queue timeout must be nonnegative. Zero for either requests immediate admission or rejection. A full queue or expired wait blocks dispatch. To enable Micrometer, set `metrics-enabled: true` and provide a single or primary `MeterRegistry`. The starter creates no registry or exporter. Custom `Detector` beans manage their own limits and metrics.
+
+**Upgrading from `f76582b`** — The existing queue defaults remain 16 waiting requests and a one-second admission timeout. The starter settings record and `InferenceLimits` each append an `intraOpThreads` component. All previous constructors remain available and use two intra-op threads. Update record patterns for the new component. See [overload handling, Micrometer and container sizing](OPERATIONS.md).
 
 The `Detector` bean works without a `ChatModel`. Its selection is independent of the downstream Spring AI `ChatModel`, which the application configures through its chosen Spring AI provider. The host can inject the detector for local detection. Enabling the detector does not automatically scan outgoing traffic.
-
-The main switch defaults to true and the ONNX switch defaults to false. Setting spring.incognito.enabled to false disables the starter's auto-configuration, leaving application-defined beans untouched.
 
 To include the synthetic local model smoke tests, run `./mvnw -pl starter -am test -Dincognito.ptbr.directory=/opt/models/pii-br -Dincognito.en.directory=/opt/models/pii-en`. These tests verify wiring, local inference and shutdown. General detection quality requires separate evaluation.
 
@@ -130,3 +199,14 @@ Use a stable authenticated principal unique across tenants, and authorize the co
 The fixed lifetime starts at creation. Access does not extend it. Held handles reject use at expiry, including commits on active turns. A later lookup creates fresh state. Expired entries are reclaimed lazily on lookup of the same key, capacity checks or `store.size()`. There is no cleanup thread. At capacity, new conversations fail with `IllegalStateException` while existing users retain their state.
 
 The store keeps sensitive mappings in JVM memory. Call `store.remove(principal, conversationId)` when the conversation ends or access is revoked. For cleanup tied to a particular handle, use `store.remove(principal, conversationId, conversation)` to remove only that instance. Removal closes the handle and discards any active turn. Shutdown closes all remaining handles. Replicas do not share state, so route a conversation to the same instance. Restarts lose the mappings.
+
+## Updating a local snapshot
+
+The examples stage each checkout in its own Maven repository. Keep the Spring Boot 3 and 4 builds in separate checkouts. They use identical snapshot coordinates and require different major versions of Spring AI. Installing both in one repository replaces the staged adapters. Build the host against the matching framework line.
+
+For clients built against `f76582b`, check these changes when recompiling.
+
+- The existing constructors of `InferenceLimits` and `OnnxAutoConfiguration.Settings` still use two intra-op threads. If you destructure either record with a Java record pattern, add `int intraOpThreads` as the last component. Check any reflection or serialization code that depends on component count.
+- The starter still binds `IncognitoAdvisorAutoConfiguration.Settings` under `spring.incognito`. Existing applications may keep explicitly registering that type. New applications can rely on auto-configuration.
+- `@Sensitive` now also targets fields for [Kotlin JVM records](examples/kotlin/README.md). The structured adapter reads record components. A field annotation alone does not authorize a call.
+- A review callback can no longer look up the current candidate's tentative mappings in its scope. Approval publishes the batch. Previously committed mappings remain available. See [reviewed calls](USAGE.md) for the dispatch boundary.

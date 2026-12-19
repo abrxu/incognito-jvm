@@ -78,6 +78,25 @@ class ExistingClinicTest {
     }
 
     @Test
+    void malformedSwitchesStopStartupEvenWithLazyClients() {
+        for (var key : List.of("spring.incognito.enabled", "spring.incognito.advisor.enabled")) {
+            var failure = assertThrows(IllegalStateException.class,
+                    () -> start(ExistingClient.class, "--" + key + "=treu",
+                            "--spring.main.lazy-initialization=true", "--logging.level.root=OFF").close());
+            assertEquals(key + " must be true or false", failure.getMessage());
+        }
+    }
+
+    @Test
+    void explicitGlobalDisableIgnoresTheAdvisorSettingAndKeepsTheOrdinaryBuilder() {
+        try (var app = start(ExistingClient.class, "--spring.incognito.enabled=false",
+                "--spring.incognito.advisor.enabled=treu")) {
+            app.getBean(ChatClient.class).prompt().user(REQUEST).call().content();
+            assertEquals(List.of(List.of(SYSTEM, REQUEST)), app.getBean(LocalModel.class).received);
+        }
+    }
+
+    @Test
     void theTrustedInstructionMustBeSuppliedExplicitly() {
         try (var app = start(ExistingClient.class, "--spring.incognito.advisor.trusted-system-prompt=" + SYSTEM)) {
             var client = app.getBean(ChatClient.class);

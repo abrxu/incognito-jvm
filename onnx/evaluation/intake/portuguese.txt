@@ -1,0 +1,40 @@
+A reserva do quarto duplo está no nome de ⟦PERSON:Laís Amaral de Solmar⟧. Dá pra chegar depois da meia-noite?
+o link pra entrar na aula não chegou aqui... manda de novo pra ⟦EMAIL:caderno.azul+curso@example.org⟧?
+Preciso levar o passaporte original ou aceitam uma cópia?
+Meu CPF apareceu como ⟦CPF:748.820.779-68⟧ no recibo. Conseguem conferir?
+Na ficha da minha filha, ⟦PERSON:Ana Júlia Nevabril⟧, a data de nascimento correta é ⟦DATE_OF_BIRTH:07/11/2016⟧.
+Tentei validar o RG ⟦DOCUMENT:48.207.135-6⟧ pelo aplicativo e a tela ficou toda branca.
+Tem como trocar o almoço por um lanche sem lactose?
+Pra emitir a nota, usem o CNPJ ⟦CNPJ:20.302.265/0001-89⟧ da matriz.
+O endereço de entrega é ⟦ADDRESS:Rua do Frevo Boreal, 72, ap. 4⟧, CEP ⟦CEP:00042-617⟧. Pode deixar na portaria.
+Quem vai aprovar o orçamento é a ⟦PERSON:Nádia Dourafonte⟧ (⟦EMAIL:n.dourafonte@example.com⟧).
+No campo “passaporte” digitei ⟦DOCUMENT:QZ684027⟧ sem espaço. É assim mesmo?
+A biblioteca abre no intervalo das aulas?
+Favor enviar a segunda via do boleto para ⟦EMAIL:CAIXA_FINANCEIRA@EXAMPLE.NET⟧.
+No certificado saiu só o primeiro nome. Pode colocar ⟦PERSON:João Pedro de Valsena⟧ por extenso?
+sou ⟦PERSON:hugo candalva⟧, meu cpf é ⟦CPF:09126308022⟧ e ainda não consegui fazer a matrícula
+O desconto vale também para quem paga no cartão?
+Estou fora do país. Se a chamada cair, me liguem no ⟦PHONE:+1 (415) 555-0168⟧, por favor.
+Acabou o toner da impressora do térreo e ninguém sabe onde fica a caixa nova.
+A ⟦PERSON:Taís Dornavel⟧ pediu acesso à pasta pelo e-mail ⟦EMAIL:tais.d+oficina@example.net⟧.
+Achei minha carteira de identidade! O número do RG é ⟦DOCUMENT:328475296⟧.
+Posso retirar o kit do meu irmão, ⟦PERSON:Caio Montalve⟧, junto com o meu?
+cnpj pra cadastro do fornecedor: ⟦CNPJ:56996558000151⟧
+Na lista de presença consta ⟦PERSON:MIRELA CÉU DE ALVANO⟧, mas a vaga dela ficou como pendente.
+O sistema pede o CPF duas vezes e volta pra tela inicial.
+Para a entrevista, agendem com ⟦PERSON:Otávio N. Miraluz⟧ pelo endereço ⟦EMAIL:otavio-miraluz@example.org⟧.
+Renovei meu passaporte e agora o número é ⟦DOCUMENT:WX391865⟧. Onde atualizo isso na passagem?
+Conferi o cadastro e acho que digitei o CPF errado ⟦CPF:068.297.565-99⟧.
+A diária inclui café da manhã e estacionamento?
+Queria cancelar só os avisos de promoção que chegam em ⟦EMAIL:janela.marinha@example.com⟧.
+Nasci em ⟦DATE_OF_BIRTH:3 de maio de 1988⟧, mas o formulário não aceita o mês por extenso.
+Pode mandar um convite pra ⟦PERSON:Juliana Reis do Valejo⟧? O contato dela é ⟦EMAIL:ju.reis+equipe@example.org⟧.
+Fiz o pedido de duas camisetas e veio uma só.
+Mudamos de casa. A coleta agora é na ⟦ADDRESS:Travessa das Sete Marés, 108, casa B⟧.
+Troquei de e-mail: saiu ⟦EMAIL:caixa.antiga@example.net⟧ e entrou ⟦EMAIL:caixa-nova@example.com⟧.
+Minha CNH tem o número de registro ⟦DOCUMENT:04582173659⟧. Precisa anexar a frente e o verso?
+O curso tem legenda em português ou só em inglês?
+Quem vem buscar a criança hoje é ⟦PERSON:Felipe Arandim Neto⟧, o tio dela.
+Se não atender no ⟦PHONE:+1 647 555 0132⟧, pode encaminhar a confirmação pra ⟦EMAIL:plantao.viagem@example.org⟧.
+A inscrição de ⟦PERSON:Íris Malveiral⟧ ficou vinculada ao e-mail errado. O certo é ⟦EMAIL:iris_m@example.net⟧.
+Em qual andar fica o setor de achados e perdidos?

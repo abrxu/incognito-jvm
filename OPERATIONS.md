@@ -15,6 +15,7 @@ spring:
       enabled: true
       model: pii-br
       directory: /opt/models/pii-br
+      intra-op-threads: 2
       max-concurrent-inferences: 1
       max-pending-inferences: 4
       queue-timeout: 100ms
@@ -24,10 +25,21 @@ spring:
 Plain Java can use the same limits without Spring or Micrometer. Create a long-lived model and close it on shutdown.
 
 ```java
-var limits = new InferenceLimits(1, 4, Duration.ofMillis(100));
+var limits = new InferenceLimits(1, 4, Duration.ofMillis(100), 2);
 var model = new PtBrDetector(directory, limits);
 var detector = DetectionProfile.BALANCED.detector(model);
 ```
+
+Tune each control independently.
+
+| Setting | Default | What it controls |
+| --- | ---: | --- |
+| `intra-op-threads` | 2 | Threads available for a single ONNX operator, including the calling thread. Must be positive. |
+| `max-concurrent-inferences` | 1 | Active calls per detector, including tokenization and tensor cleanup. |
+| `max-pending-inferences` | 16 | Callers allowed to wait for an active slot. |
+| `queue-timeout` | 1s | Admission deadline for each caller. |
+
+A session shares its ONNX workers across calls. With `intra-op-threads=1`, each operation uses the calling thread. Multiple admitted calls can still run concurrently. The host controls its Java executor and the CPU quota. Compare one and two intra-op threads at the same request rate, active limit, queue settings and input mix. Check throughput, tail latency, refusals and CPU throttling together.
 
 **Upgrade note.** Existing constructors and default starter settings now allow **16 pending callers for up to one second** instead of waiting indefinitely. One active inference remains the default. Each detector bounds its own session. A waiting caller holds its input in memory. Setting either the pending limit or wait duration to zero requires immediate admission and can reject on lock contention. The deadline covers admission, including lock acquisition. Scheduling delays can postpone notification. Running native work continues until it returns.
 
@@ -96,7 +108,7 @@ With PT-BR on two CPUs, 100 scheduled inputs/s for five seconds and 32 workers, 
 
 A longer queue shifted failures from immediate rejections to timeouts. It could not create CPU capacity. A 50 ms admission budget still allowed p95 above 150 ms including scheduling and actual execution. For latency-sensitive traffic, compare shorter waits or immediate rejection. Confirm the error budget as well as the latency target.
 
-On one CPU with 16 pending slots and a one-second wait, the two-thread ONNX build completed **188/500** PT-BR attempts at one active inference versus **55/500** at four. The latter hit CPU throttling in 60 of 61 observed quota periods. With a single intra-op thread, these counts were 208 and 62. That setting also improved PT-BR from 314 to 371 completions with four active inferences on two CPUs. The short trials suggest testing one intra-op thread further under tight quotas. They do not establish a general optimum. The library retains two without adding another public setting.
+On one CPU with 16 pending slots and a one-second wait, the two-thread ONNX build completed **188/500** PT-BR attempts at one active inference versus **55/500** at four. The latter hit CPU throttling in 60 of 61 observed quota periods. With a single intra-op thread, these counts were 208 and 62. That setting also improved PT-BR from 314 to 371 completions with four active inferences on two CPUs. The short trials suggest testing one intra-op thread further under tight quotas. They do not establish a general optimum. Both models still default to two intra-op threads.
 
 ### Memory
 

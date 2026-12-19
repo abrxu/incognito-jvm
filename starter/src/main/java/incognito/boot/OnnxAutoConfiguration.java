@@ -36,7 +36,8 @@ public class OnnxAutoConfiguration {
             @DefaultValue("1") int maxConcurrentInferences,
             @DefaultValue("16") int maxPendingInferences,
             @DefaultValue("1s") Duration queueTimeout,
-            @DefaultValue("false") boolean metricsEnabled) {
+            @DefaultValue("false") boolean metricsEnabled,
+            @DefaultValue("2") int intraOpThreads) {
         @ConstructorBinding
         public Settings {
             if (!"pii-br".equals(model) && !"pii-distilbert-en".equals(model)) {
@@ -51,6 +52,14 @@ public class OnnxAutoConfiguration {
             if (queueTimeout == null || queueTimeout.isNegative()) {
                 throw new IllegalArgumentException("Set spring.incognito.onnx.queue-timeout to a nonnegative duration");
             }
+            if (intraOpThreads < 1) {
+                throw new IllegalArgumentException("Set spring.incognito.onnx.intra-op-threads to a positive integer");
+            }
+        }
+
+        public Settings(Path directory, String model, int maxConcurrentInferences,
+                int maxPendingInferences, Duration queueTimeout, boolean metricsEnabled) {
+            this(directory, model, maxConcurrentInferences, maxPendingInferences, queueTimeout, metricsEnabled, 2);
         }
 
         public Settings(Path directory, String model, int maxConcurrentInferences) {
@@ -104,7 +113,8 @@ public class OnnxAutoConfiguration {
         @Bean(destroyMethod = "close")
         PtBrDetector ptBrDetector(Settings settings, ObjectProvider<Monitoring> monitoring) {
             var metrics = monitoring.getIfAvailable(Monitoring::none);
-            var limits = new InferenceLimits(settings.maxConcurrentInferences(), settings.maxPendingInferences(), settings.queueTimeout());
+            var limits = new InferenceLimits(settings.maxConcurrentInferences(), settings.maxPendingInferences(),
+                    settings.queueTimeout(), settings.intraOpThreads());
             var detector = new PtBrDetector(settings.requireDirectory("PT-BR"), limits, metrics.observer());
             metrics.gauges().accept(detector::activeInferences, detector::pendingInferences);
             return detector;
@@ -119,7 +129,8 @@ public class OnnxAutoConfiguration {
         @Bean(destroyMethod = "close")
         EnglishDetector englishDetector(Settings settings, ObjectProvider<Monitoring> monitoring) {
             var metrics = monitoring.getIfAvailable(Monitoring::none);
-            var limits = new InferenceLimits(settings.maxConcurrentInferences(), settings.maxPendingInferences(), settings.queueTimeout());
+            var limits = new InferenceLimits(settings.maxConcurrentInferences(), settings.maxPendingInferences(),
+                    settings.queueTimeout(), settings.intraOpThreads());
             var detector = new EnglishDetector(settings.requireDirectory("English"), limits, metrics.observer());
             metrics.gauges().accept(detector::activeInferences, detector::pendingInferences);
             return detector;

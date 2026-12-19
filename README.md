@@ -6,7 +6,7 @@ Use the Java core on its own, call Spring AI with explicitly labeled fields, or 
 
 **Pre-release · Local snapshots only** · Java 21 bytecode · Tested on JDK 21 and 25 · Spring Boot 3.5.14 · Spring AI 1.1.8 · [Apache-2.0](LICENSE)
 
-[Gradle](examples/gradle/README.md) · [Maven](STARTER.md) · [Quarkus JVM](examples/quarkus/README.md) · [Migrate a client](examples/boot/README.md) · [Run the service](examples/reference/README.md) · [Explore conversations](CONVERSATIONS.md) · [Read the measurements](PERFORMANCE.md)
+[Início rápido em português](INICIO.md) · [Kotlin](examples/kotlin/README.md) · [Gradle](examples/gradle/README.md) · [Maven](STARTER.md) · [Quarkus JVM](examples/quarkus/README.md) · [Migrate a client](examples/boot/README.md) · [Run the service](examples/reference/README.md) · [Explore conversations](CONVERSATIONS.md) · [Read the measurements](PERFORMANCE.md)
 
 ## What does the provider see?
 
@@ -57,7 +57,7 @@ Use the [guarded client](ADVISOR.md) for free text. Local rules and optional ONN
 
 ## Compatibility
 
-The library targets Java 21 so applications on either JDK can use the same JARs. [CI](.github/workflows/verify.yml) runs the JVM tests and packaged examples on both JDKs without model weights. The Spring integration currently targets Boot 3.5 and Spring AI 1.1. The [Boot 4 migration](https://github.com/abrxu/spring-incognito/issues/8) also requires adapting tool execution and reviewing provider options in Spring AI 2.
+The library targets Java 21 so applications on either JDK can use the same JARs. [CI](.github/workflows/verify.yml) runs the JVM tests and packaged examples on both JDKs without model weights. The Spring integration currently targets Boot 3.5 and Spring AI 1.1. The [Boot 4 and Spring AI 2 migration](https://github.com/abrxu/spring-incognito/pull/28) is under separate review.
 
 ## Try it locally
 
@@ -81,6 +81,26 @@ try (var scope = new Scope()) {
 ```
 
 The baseline recognizes a small set of patterns. It preserves unmatched text. Use this printout only with the synthetic input above.
+
+## Use Spring Boot without a chat model
+
+Install the [starter](STARTER.md) and add two lines to `application.properties` for local rules. No service or model download is needed. The [minimal Boot example](examples/local/README.md) also shows how to exclude Spring AI from the classpath.
+
+```properties
+spring.incognito.pseudonymization.enabled=true
+spring.incognito.profile=performance
+```
+
+Inject `incognito.boot.Pseudonymizer` and open a scope per request.
+
+```java
+try (var scope = new Scope()) {
+    var candidate = pseudonymizer.protect(scope, "Email demo@example.org.");
+    // candidate.text() contains "Email <EMAIL:…>."
+}
+```
+
+Review the entire result locally. A missed value remains in the text. Closing the scope discards its mappings. See [YAML, custom rules and bean overrides](STARTER.md#local-pseudonymization) or the [Kotlin example](examples/kotlin/README.md).
 
 ## Bring it to Spring AI
 
@@ -129,6 +149,10 @@ The [runnable service](examples/reference/README.md) uses the default `balanced`
 | Size a deployment and handle overload | [Load tests](PERFORMANCE.md) · [Bilingual soak](examples/reference/MIXED.md) · [Operations](OPERATIONS.md) · [Concurrency](CONCURRENCY.md) |
 
 ## Verify both languages
+
+The [80-message intake evaluation](onnx/evaluation/intake/README.md) distinguishes character coverage from exact types. On the first run, the balanced profile covered all 40 PT-BR spans but assigned the expected type to only 35. The [conversation tests](onnx/TURNS.md#coverage-of-every-explicit-name-mention) also check whether every explicitly attributed name was masked across turns.
+
+For one command that provisions both pinned models and checks for skipped suites, see [model qualification](CONTRIBUTING.md#add-or-review-detection-evidence).
 
 [Select the model during the build](ONNX.md#provision-once) with `-Pincognito.model=pii-br` in Gradle or `-Dincognito.model=pii-distilbert-en` in Maven. Both examples support both languages. The optional Java tool verifies the files before installation. Application startup works offline. No Python or model service is required. Review [the terms](THIRD-PARTY.md) and provision both directories before running the full evaluation.
 

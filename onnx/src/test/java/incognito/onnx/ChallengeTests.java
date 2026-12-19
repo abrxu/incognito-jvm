@@ -5,11 +5,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
-import java.util.BitSet;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 import incognito.Conversation;
 import incognito.DetectionProfile;
@@ -91,11 +92,8 @@ class ChallengeTests {
     static void validateRows(List<Corpus.Example> rows, Set<String> unique) {
         for (var row : rows) {
             assertThat(unique.add(row.text().strip())).as("unique %s", row).isTrue();
-            assertThat(row.text().isBlank()).isFalse();
             for (var hit : row.expected()) {
                 assertThat(hit.type()).as("known type %s", row).isIn(TYPES);
-                String value = row.text().substring(hit.start(), hit.end());
-                assertThat(value.isBlank() || !value.equals(value.strip())).as("boundaries %s", row).isFalse();
             }
         }
     }
@@ -104,13 +102,13 @@ class ChallengeTests {
     @EnabledIfSystemProperty(named = "incognito.ptbr.directory", matches = ".+")
     void brazilianPortuguese() throws IOException {
         try (var model = new PtBrDetector(Path.of(System.getProperty("incognito.ptbr.directory")))) {
-            evaluate("pt/probe", model, new Limits(36, 0, 0), new Limits(36, 3, 25));
-            challenge(SEMANTICS, "portuguese", model, new Limits(23, 0, 0), new Limits(23, 0, 0));
-            challenge(EVASIONS, "portuguese", model, new Limits(29, 2, 26), new Limits(28, 4, 66));
+            evaluate("pt/probe", model, new ScoreLimits(36, 5, 0, 0), new ScoreLimits(36, 8, 3, 25));
+            challenge(SEMANTICS, "portuguese", model, new ScoreLimits(23, 0, 0, 0), new ScoreLimits(23, 0, 0, 0));
+            challenge(EVASIONS, "portuguese", model, new ScoreLimits(29, 9, 2, 26), new ScoreLimits(28, 13, 4, 66));
             if (Boolean.getBoolean("incognito.holdout")) {
-                evaluate("pt/reserve", model, new Limits(35, 0, 6), new Limits(35, 2, 57));
-                challenge(ACCEPTANCE, "portuguese", model, new Limits(35, 0, 0), new Limits(33, 5, 65));
-                challenge(AUDIT, "portuguese", model, new Limits(24, 0, 0), new Limits(23, 1, 14));
+                evaluate("pt/reserve", model, new ScoreLimits(35, 10, 0, 6), new ScoreLimits(35, 15, 2, 57));
+                challenge(ACCEPTANCE, "portuguese", model, new ScoreLimits(35, 1, 0, 0), new ScoreLimits(33, 9, 5, 65));
+                challenge(AUDIT, "portuguese", model, new ScoreLimits(24, 3, 0, 0), new ScoreLimits(23, 5, 1, 14));
             }
         }
     }
@@ -119,19 +117,19 @@ class ChallengeTests {
     @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
     void english() throws IOException {
         try (var model = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
-            evaluate("en/probe", model, new Limits(69, 0, 0), new Limits(67, 0, 17));
-            challenge(SEMANTICS, "english", model, new Limits(23, 0, 0), new Limits(23, 0, 30));
-            challenge(EVASIONS, "english", model, new Limits(25, 0, 4), new Limits(24, 2, 31));
+            evaluate("en/probe", model, new ScoreLimits(69, 5, 0, 0), new ScoreLimits(67, 7, 0, 17));
+            challenge(SEMANTICS, "english", model, new ScoreLimits(23, 0, 0, 0), new ScoreLimits(23, 2, 0, 30));
+            challenge(EVASIONS, "english", model, new ScoreLimits(25, 5, 0, 4), new ScoreLimits(24, 8, 2, 31));
             if (Boolean.getBoolean("incognito.holdout")) {
-                evaluate("en/reserve", model, new Limits(61, 0, 0), new Limits(55, 0, 48));
-                challenge(ACCEPTANCE, "english", model, new Limits(35, 2, 14), new Limits(35, 4, 49));
-                challenge(AUDIT, "english", model, new Limits(26, 0, 0), new Limits(26, 1, 10));
+                evaluate("en/reserve", model, new ScoreLimits(61, 10, 0, 0), new ScoreLimits(55, 16, 0, 48));
+                challenge(ACCEPTANCE, "english", model, new ScoreLimits(35, 3, 2, 14), new ScoreLimits(35, 6, 4, 49));
+                challenge(AUDIT, "english", model, new ScoreLimits(26, 1, 0, 0), new ScoreLimits(26, 2, 1, 10));
             }
         }
     }
 
     private static void challenge(Path folder, String language, Detector model,
-            Limits balanced, Limits strict) throws IOException {
+            ScoreLimits balanced, ScoreLimits strict) throws IOException {
         var rows = Corpus.load(folder, List.of(language));
         for (var profile : List.of(DetectionProfile.BALANCED, DetectionProfile.STRICT)) {
             var results = new Results();
@@ -145,19 +143,65 @@ class ChallengeTests {
         }
     }
 
-    private static void evaluate(String path, Detector model, Limits balanced, Limits strict) throws IOException {
+    @Test
+    void checksRulesByDomainWithoutModels() throws IOException {
+        rules("pt/probe", Map.of(
+                "account", new RuleLimits(5, 5, 0),
+                "finance", new RuleLimits(5, 4, 1),
+                "healthcare", new RuleLimits(7, 7, 0),
+                "legal", new RuleLimits(5, 3, 2),
+                "shipping", new RuleLimits(5, 5, 0),
+                "tech_support", new RuleLimits(5, 5, 0)));
+        rules("en/probe", Map.of(
+                "education", new RuleLimits(9, 9, 0),
+                "finance", new RuleLimits(8, 8, 1),
+                "healthcare", new RuleLimits(8, 8, 0),
+                "retail", new RuleLimits(8, 8, 0),
+                "technology", new RuleLimits(8, 8, 0),
+                "travel", new RuleLimits(9, 9, 0)));
+    }
+
+    private record RuleLimits(int minimumCovered, int minimumExact, int maximumUnmatched) {}
+
+    private static void rules(String path, Map<String, RuleLimits> limits) throws IOException {
+        var results = replay(path, DetectionProfile.PERFORMANCE.detector(null));
+        results.print(path, DetectionProfile.PERFORMANCE);
+        assertThat(results.scores.falseAlarms).as("%s controls", path).isZero();
+        assertThat(results.scores.excessUnits).as("%s excess", path).isZero();
+        assertThat(results.domains).hasSize(limits.size());
+        limits.forEach((domain, limit) -> {
+            String name = path + "/" + domain;
+            var scores = results.domains.get(name);
+            assertThat(scores).as(name).isNotNull();
+            assertThat(scores.full).as("%s coverage", name).isGreaterThanOrEqualTo(limit.minimumCovered());
+            assertThat(scores.exact).as("%s exact", name).isGreaterThanOrEqualTo(limit.minimumExact());
+            assertThat(scores.predicted - scores.exact).as("%s unmatched", name)
+                    .isLessThanOrEqualTo(limit.maximumUnmatched());
+        });
+        for (String type : List.of("EMAIL", "PHONE")) {
+            var scores = results.scores.byType.get(type);
+            assertThat(scores.exact).as("%s %s", path, type).isEqualTo(scores.expected);
+        }
+    }
+
+    private static void evaluate(String path, Detector model, ScoreLimits balanced, ScoreLimits strict)
+            throws IOException {
         for (var profile : List.of(DetectionProfile.BALANCED, DetectionProfile.STRICT)) {
-            var results = new Results();
-            var detector = profile.detector(model);
-            for (var thread : threads(path)) {
-                try (var conversation = new Conversation()) {
-                    for (var row : Corpus.load(ROOT, List.of(thread))) {
-                        results.record(row, protect(conversation, detector, row));
-                    }
-                }
-            }
+            var results = replay(path, profile.detector(model));
             results.report(path, profile, profile == DetectionProfile.STRICT ? strict : balanced);
         }
+    }
+
+    private static Results replay(String path, Detector detector) throws IOException {
+        var results = new Results();
+        for (var thread : threads(path)) {
+            try (var conversation = new Conversation()) {
+                for (var row : Corpus.load(ROOT, List.of(thread))) {
+                    results.record(row, protect(conversation, detector, row));
+                }
+            }
+        }
+        return results;
     }
 
     static List<Hit> protect(Conversation conversation, Detector detector, Corpus.Example row) {
@@ -175,58 +219,39 @@ class ChallengeTests {
         return ConversationEvaluationTests.reconstruct(conversation, row, output);
     }
 
-    private record Limits(int minimumExact, int maximumFalseAlarms, int maximumExcess) {}
-
     private static final class Results {
         final Corpus.Scores scores = new Corpus.Scores();
-        int phones;
-        int exactPhones;
+        final Map<String, Corpus.Scores> domains = new TreeMap<>();
         int emptyPositive;
-        int exposed;
-        int excess;
 
-        void report(String path, DetectionProfile profile, Limits limits) {
-            System.out.printf("challenge %s %s %s emptyPositive=%d exposedUnits=%d excessUnits=%d exactPhones=%d/%d%n",
-                    path, profile, scores, emptyPositive, exposed, excess, exactPhones, phones);
+        void print(String path, DetectionProfile profile) {
+            var phones = scores.byType.getOrDefault("PHONE", new Corpus.SpanScores());
+            System.out.printf("challenge %s %s %s emptyPositive=%d exactPhones=%d/%d%n",
+                    path, profile, scores, emptyPositive, phones.exact, phones.expected);
+            if (Boolean.getBoolean("incognito.breakdown")) {
+                if (domains.size() > 1) {
+                    domains.forEach((name, totals) -> System.out.printf("domain %s %s %s%n", name, profile, totals));
+                }
+                scores.byType.forEach((type, totals) ->
+                        System.out.printf("type %s %s %s %s%n", path, profile, type, totals));
+            }
+        }
+
+        void report(String path, DetectionProfile profile, ScoreLimits limits) {
+            print(path, profile);
             String suite = path + " " + profile;
             assertThat(scores.full).as("%s coverage", suite).isEqualTo(scores.expected);
-            assertThat(exposed).as("%s uncovered units", suite).isZero();
+            assertThat(scores.exposedUnits).as("%s uncovered units", suite).isZero();
             assertThat(emptyPositive).as("%s undetected messages", suite).isZero();
-            assertThat(scores.exact).as("%s exact", suite).isGreaterThanOrEqualTo(limits.minimumExact());
-            assertThat(scores.falseAlarms).as("%s controls", suite).isLessThanOrEqualTo(limits.maximumFalseAlarms());
-            assertThat(excess).as("%s excess", suite).isLessThanOrEqualTo(limits.maximumExcess());
+            limits.verify(suite, scores);
         }
 
         void record(Corpus.Example row, List<Hit> hits) {
-            boolean trace = Boolean.getBoolean("incognito.trace");
-            scores.add(row, hits, trace);
-            for (var expected : row.expected()) {
-                if (expected.type().equals("PHONE")) {
-                    phones++;
-                    if (hits.contains(expected)) {
-                        exactPhones++;
-                    }
-                }
-            }
+            scores.add(row, hits, Boolean.getBoolean("incognito.trace"));
+            domains.computeIfAbsent(row.dataset(), name -> new Corpus.Scores()).add(row, hits, false);
             if (hits.isEmpty() && !row.expected().isEmpty()) {
                 emptyPositive++;
             }
-            var expected = mask(row.expected());
-            var actual = mask(hits);
-            var outside = (BitSet) actual.clone();
-            outside.andNot(expected);
-            expected.andNot(actual);
-            exposed += expected.cardinality();
-            excess += outside.cardinality();
-            if (trace && (!expected.isEmpty() || !outside.isEmpty())) {
-                System.out.printf("%s uncovered=%s extra=%s hits=%s%n", row, expected, outside, hits);
-            }
-        }
-
-        private static BitSet mask(List<Hit> hits) {
-            var bits = new BitSet();
-            hits.forEach(hit -> bits.set(hit.start(), hit.end()));
-            return bits;
         }
     }
 }

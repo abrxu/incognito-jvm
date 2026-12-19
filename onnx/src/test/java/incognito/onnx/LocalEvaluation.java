@@ -41,17 +41,7 @@ public final class LocalEvaluation {
     static List<Corpus.Example> load(Path path) throws IOException {
         var examples = new ArrayList<Corpus.Example>();
         for (String line : Files.readAllLines(path, StandardCharsets.UTF_8)) {
-            if (line.isBlank()) {
-                throw new IllegalArgumentException("Blank dataset row");
-            }
-            var row = Corpus.parse(DATASET, examples.size() + 1, line);
-            for (var hit : row.expected()) {
-                var value = row.text().substring(hit.start(), hit.end());
-                if (value.isBlank() || !value.equals(value.strip())) {
-                    throw new IllegalArgumentException("Invalid labeled span");
-                }
-            }
-            examples.add(row);
+            examples.add(Corpus.parse(DATASET, examples.size() + 1, line));
         }
         if (examples.isEmpty()) {
             throw new IllegalArgumentException("Empty dataset");
@@ -60,14 +50,13 @@ public final class LocalEvaluation {
     }
 
     static void evaluate(Detector model, List<Corpus.Example> examples, PrintStream output) {
-        long controls = examples.stream().filter(example -> example.expected().isEmpty()).count();
         for (var profile : DetectionProfile.values()) {
             var detector = profile.detector(model);
             var scores = new Corpus.Scores();
             for (var example : examples) {
                 scores.add(example, detector.detect(example.text()), false);
             }
-            output.printf("%s %s examples=%d controls=%d %s%n", DATASET, profile, examples.size(), controls, scores);
+            output.printf("%s %s examples=%d controls=%d %s%n", DATASET, profile, examples.size(), scores.controls, scores);
         }
     }
 }

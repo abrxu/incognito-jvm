@@ -9,15 +9,26 @@ final class StructuredDataDetector implements Detector {
     private static final String BREAK = "\\h{1,4}+";
     private static final String CONNECTOR = "(?:\\h{1,4}+(?:de|da|do|dela|dele|el|foi|consta|como|teste|test|is|was|as|"
             + "number|code|says|should be|número|é|em|para|deveria ser|deve ser|on|to)){0,4}[\\h:=,#\"'>]{1,8}+";
+    // Longer field entries require a specific Brazilian document format. Never skip arbitrary words.
+    private static final String PT_DOCUMENT_ENTRY = "[\"'”’]?,?" + BREAK
+            + "(?:digitei|informei|preenchi|escrevi|(?:(?:e )?agora |tem )?(?:o )?n[uú]mero(?: de registro)?(?: é)?)"
+            + "[\\h:=]{1,8}+[\"'“‘]?";
+    private static final String CEP_CUE = "\\b(?:cep|zipcode|código postal|codigo postal)(?: de (?:casa|entrega|residência))?"
+            + "[\\h:?=,\"'>]{1,8}+";
+    private static final Pattern CEP_PREFIX = Pattern.compile("(?iu)" + CEP_CUE + "\\z");
     private static final String IBAN = "[a-z]{2}\\d{2}(?:[a-z0-9]{11,30}|"
             + BREAK + "[a-z0-9]{4}" + BREAK + "[a-z0-9]{4}" + BREAK
             + "(?:(?:[a-z0-9]{4}" + BREAK + "){1,5}\\d{1,4}|\\d{3,4}))";
     private static final String CNPJ = "\\d{2}\\.?" + SPACE + "\\d{3}\\.?" + SPACE + "\\d{3}"
             + SPACE + "/?" + SPACE + "\\d{4}" + SPACE + "-?" + SPACE + "\\d{2}";
+    // The first twelve positions can contain letters. Require the standard punctuation or a CNPJ label.
+    private static final String FORMATTED_CNPJ = "[a-z0-9]{2}\\." + SPACE + "[a-z0-9]{3}\\." + SPACE
+            + "[a-z0-9]{3}" + SPACE + "/" + SPACE + "[a-z0-9]{4}" + SPACE + "-" + SPACE + "\\d{2}";
     private static final String CPF = "\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}";
     private static final String CARD = "\\d{4}(?:[.\\h-]?\\d{4}){3}";
     private static final Pattern ACCOUNT = Pattern.compile("(?i)(?<![a-z0-9])(?<iban>" + IBAN
-            + ")(?![a-z0-9])|(?<!\\d)(?<card>" + CARD + ")(?!\\d)|(?<!\\d)" + CNPJ + "(?!\\d)");
+            + ")(?![a-z0-9])|(?<!\\d)(?<card>" + CARD + ")(?!\\d)|(?<!\\d)" + CNPJ + "(?!\\d)"
+            + "|(?<![\\p{L}\\d])" + FORMATTED_CNPJ + "(?![\\p{L}\\d])");
     private static final String ID = "(?:[a-z]{1,10}+(?:-[a-z]{1,10}+)?-?[a-z]?)?\\d{4,20}+[a-z]?";
     private static final String SPLIT_ID = "[a-z](?:" + BREAK + "[a-z]){0,7}(?:" + SPACE + "-" + SPACE
             + "[a-z](?:" + BREAK + "[a-z]){0,7}){0,2}" + SPACE + "-" + SPACE + "\\d(?:" + SPACE + "\\d){3,17}+";
@@ -38,15 +49,17 @@ final class StructuredDataDetector implements Detector {
             new PostalAddressDetector(),
             new IpAddressDetector(),
             new BirthDateDetector(),
-            match("CEP", "\\b(?:cep|zipcode|código postal|codigo postal)(?: de (?:casa|entrega|residência))?"
-                    + "[\\h:?=,\"'>]{1,8}+(" + digits(8) + ")(?!\\d)"),
+            match("CEP", CEP_CUE + "(" + digits(8) + ")(?!\\d)"),
             match("DOCUMENT", "\\b(?:cns|cart[aã]o (?:do sus|sus|nacional de sa[uú]de))"
                     + CONNECTOR + "(" + digits(15) + ")(?!\\d)"),
             match("SSN", "(?<!\\d)(\\d{3}" + SPACE + "[/-]" + SPACE + "\\d{2}" + SPACE + "[/-]" + SPACE + "\\d{4})(?!\\d)"),
             match("SSN", "\\b(?:ssn|social security number)" + CONNECTOR + "(\\d{9})(?!\\d)"),
             match("CPF", "(?<!\\d)(" + CPF + ")(?!\\d)"),
             match("CPF", "\\bcpf(?: d[ao] (?:cliente|titular))?" + CONNECTOR + "(\\d(?:[.\\h-]{0,4}\\d){10})(?!\\d)"),
+            match("CNPJ", "\\bcnpj(?: d[ao] (?:cliente|titular|empresa|fornecedor))?" + CONNECTOR
+                    + "([a-z0-9]{12}\\d{2})(?![\\p{L}\\d])"),
             match("DRIVER_LICENSE", "\\bcnh(?:,?\\h{1,4}(?:que é|escrevi)|\\.\\h{1,4}é)?" + CONNECTOR + "(" + digits(11) + ")(?!\\d)"),
+            match("DRIVER_LICENSE", "\\bcnh" + PT_DOCUMENT_ENTRY + "(\\d{11})\\b"),
             match("RG", "(?<!\\d)(\\d{8}-[0-9X]|\\d{2}[.\\h]\\d{3}[.\\h]\\d{3}[\\h-][0-9X])(?!\\d)"),
             text -> ACCOUNT.matcher(text).results().map(hit -> {
                 var type = hit.start("iban") >= 0 ? "IBAN" : hit.start("card") >= 0 ? "CREDIT_CARD" : "CNPJ";
@@ -58,6 +71,7 @@ final class StructuredDataDetector implements Detector {
                     + "(?:[,\\h]{1,4}(?:\\p{L}{1,18}\\h{1,4}){0,5}(?:como|as)[\\h:=]{1,4}|" + CONNECTOR + ")"
                     + "(?:n(?:[º°]|o\\.?)" + SPACE + ")?(" + ID + "|" + SPLIT_ID + "|[a-z]{1,3}"
                     + BREAK + "\\d(?:" + SPACE + "\\d){4,9})\\b"),
+            match("PASSPORT", "\\bpassaporte" + PT_DOCUMENT_ENTRY + "([a-z]{2}\\d{6})\\b"),
             match("DRIVER_LICENSE", "\\b(?:(?:driving|driver(?:['’]s)?) )?licen[sc]e" + CONNECTOR
                     + "([a-z]{1,4}-\\d(?:-\\d{2,6}){1,3}|" + REFERENCE + "|" + ID + ")\\b"),
             match("DOCUMENT", "\\b" + FILE + FILE_QUALIFIER + CONNECTOR
@@ -75,6 +89,10 @@ final class StructuredDataDetector implements Detector {
             match("PHONE", "(?<!\\d)(\\(" + SPACE + digits(2) + SPACE + "\\)" + PHONE_SEP + "(?:\\d" + SPACE
                     + ")?" + digits(4) + PHONE_SEP + digits(4) + ")(?!\\d)"));
 
+    static boolean hasPostalCue(String text, int start) {
+        return CEP_PREFIX.matcher(text).region(Math.max(0, start - 48), start).useTransparentBounds(true).find();
+    }
+
     private static String digits(int count) {
         return "\\d(?:" + SPACE + "\\d){" + (count - 1) + "}";
     }
@@ -85,8 +103,7 @@ final class StructuredDataDetector implements Detector {
 
     private static Detector match(String type, String expression) {
         var pattern = Pattern.compile(expression, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
-        return text -> pattern.matcher(text).results()
-                .map(match -> new Hit(type, match.start(1), match.end(1))).toList();
+        return new RegexDetector(type, pattern, 1);
     }
 
     @Override
