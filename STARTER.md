@@ -193,3 +193,14 @@ Use a stable authenticated principal unique across tenants, and authorize the co
 The fixed lifetime starts at creation. Access does not extend it. Held handles reject use at expiry, including commits on active turns. A later lookup creates fresh state. Expired entries are reclaimed lazily on lookup of the same key, capacity checks or `store.size()`. There is no cleanup thread. At capacity, new conversations fail with `IllegalStateException` while existing users retain their state.
 
 The store keeps sensitive mappings in JVM memory. Call `store.remove(principal, conversationId)` when the conversation ends or access is revoked. For cleanup tied to a particular handle, use `store.remove(principal, conversationId, conversation)` to remove only that instance. Removal closes the handle and discards any active turn. Shutdown closes all remaining handles. Replicas do not share state, so route a conversation to the same instance. Restarts lose the mappings.
+
+## Updating a local snapshot
+
+The examples stage each checkout in its own Maven repository. Keep the Spring Boot 3 and 4 builds in separate checkouts. They use identical snapshot coordinates and require different major versions of Spring AI. Installing both in one repository replaces the staged adapters. Build the host against the matching framework line.
+
+For clients built against `f76582b`, check these changes when recompiling.
+
+- The existing constructors of `InferenceLimits` and `OnnxAutoConfiguration.Settings` still use two intra-op threads. If you destructure either record with a Java record pattern, add `int intraOpThreads` as the last component. Check any reflection or serialization code that depends on component count.
+- The starter assembles `IncognitoAdvisorAutoConfiguration.Settings` from shared detection settings and the advisor configuration. Use the documented properties. Applications that registered this record as their own `@ConfigurationProperties` type should remove that registration.
+- `@Sensitive` now also targets fields for [Kotlin JVM records](examples/kotlin/README.md). The structured adapter reads record components. A field annotation alone does not authorize a call.
+- A review callback can no longer look up the current candidate's tentative mappings in its scope. Approval publishes the batch. Previously committed mappings remain available. See [reviewed calls](USAGE.md) for the dispatch boundary.
