@@ -18,9 +18,9 @@ The p95 columns summarize successful responses in each regular 30-second
 window. The burst was separate. Both endpoints passed their next probes after
 each burst. Every measured phase ended with an empty queue.
 
-All 1,093 original review denials came from a mislabeled Portuguese postal
-code. The correction preserved the CEP type on all 1,100 repetitions of that
-turn in the second Boot 3 run. These are repeated fixtures. A repeatable
+The original detector assigned the wrong type to a Portuguese postal code,
+causing all 1,093 review denials. The fix kept the CEP type on all 1,100 repeats
+of that turn in the second Boot 3 run. These are repeated fixtures. A repeatable
 denial can pass the stability test, so [model qualification](CONTRIBUTING.md#add-or-review-detection-evidence)
 also checks every template on calls and streams.
 
