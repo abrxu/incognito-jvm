@@ -4,7 +4,7 @@
 
 ## Before starting
 
-Use Linux or macOS, Python 3.9+ with its standard library, `ps` and JDK 21 or later. The launcher uses `JAVA_HOME/bin/java` when set and otherwise looks for `java` on `PATH`. Run from the repository root with both [verified models](../../ONNX.md#provision-once) under `../models/pii-br` and `../models/pii-en`.
+Use Linux or macOS, Python 3.9+ with its standard library, `ps` and JDK 21 or later. The launcher uses `JAVA_HOME/bin/java` when set and otherwise looks for `java` on `PATH`. Run from the repository root with both [verified models](../../ONNX.md#provision-during-a-build) under `../models/pii-br` and `../models/pii-en`.
 
 Prepare the [reference build](README.md#build-and-start) once. If Maven and the dependencies are already cached, the following offline commands package the JAR and compile the mixed driver and fixtures.
 

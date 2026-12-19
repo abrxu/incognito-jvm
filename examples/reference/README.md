@@ -26,7 +26,7 @@ java -jar examples/reference/target/incognito-reference-0.1.0-SNAPSHOT.jar \
 
 ### Brazilian Portuguese
 
-If you have no model files, review [the terms](../../THIRD-PARTY.md) and follow the [Gradle or Maven setup](../../ONNX.md#provision-once) for `pii-br` in `../models/pii-br`. Skip this step for an existing model directory. Start the service in the foreground.
+If you have no model files, review [the terms](../../THIRD-PARTY.md) and follow the [Gradle or Maven setup](../../ONNX.md#provision-during-a-build) for `pii-br` in `../models/pii-br`. Skip this step for an existing model directory. Start the service in the foreground.
 
 ```sh
 java -Xms256m -Xmx256m -XX:+AlwaysPreTouch \
@@ -37,7 +37,7 @@ java -Xms256m -Xmx256m -XX:+AlwaysPreTouch \
 
 ### English
 
-Stop the previous process with Ctrl+C. If needed, provision the English model once with the [Maven or Gradle setup](../../ONNX.md#provision-once) for `pii-distilbert-en` in `../models/pii-en`.
+Stop the previous process with Ctrl+C. If needed, provision the English model once with the [Maven or Gradle setup](../../ONNX.md#provision-during-a-build) for `pii-distilbert-en` in `../models/pii-en`.
 
 ```sh
 java -Xms256m -Xmx256m -XX:+AlwaysPreTouch \

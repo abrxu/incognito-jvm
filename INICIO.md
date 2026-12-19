@@ -113,7 +113,7 @@ spring.incognito.onnx.download-mode=auto
 
 Para inglês, acrescente `spring.incognito.onnx.model=pii-distilbert-en`. Cada aplicação carrega um modelo por configuração. Para usar os dois juntos, veja o [exemplo com dois detectores](STARTER.md#both-local-models).
 
-Para iniciar sem acesso à rede, execute `./setup-models` na raiz da biblioteca antes do deploy e remova a linha `download-mode=auto`. O comando verifica e instala os dois modelos em `~/.cache/incognito/models/`. Se a aplicação rodar com outro usuário, monte a pasta do idioma e defina `spring.incognito.onnx.directory` com o caminho exato. O modo padrão é `offline`.
+Para iniciar sem acesso à rede, execute `./setup-models` na raiz da biblioteca antes do deploy e remova a linha `download-mode=auto`. O comando verifica e instala os dois modelos em `~/.cache/incognito/models/`. Se a aplicação rodar com outro usuário, dê a ele permissão para acessar a pasta e ler os arquivos. Monte a pasta do idioma e defina `spring.incognito.onnx.directory` com o caminho exato. O modo padrão é `offline`.
 
 Para um modelo próprio, registre um [`ModelProvider`](STARTER.md#select-a-named-model) e use `spring.incognito.model.provider` e `spring.incognito.model.name` no lugar das propriedades de ONNX. O [exemplo em Quarkus](QUARKUS.md#select-a-named-model) usa a mesma interface e o prefixo `quarkus.incognito`.
 

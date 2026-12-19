@@ -91,7 +91,7 @@ The guarded builder deliberately skips Spring AI's ChatClientBuilderCustomizer b
 
 ## Boundary and limitations
 
-- Without a conversation binding, each request has a new local scope. The scope closes after reviewing and constructing the protected prompt, before model invocation. The response stays pseudonymized. No reference table, candidate list or restoration tool is provided to the model.
+- Without a conversation binding, each request has a new local scope. The scope closes after reviewing and constructing the protected prompt, before model invocation. The client forwards the provider's response without scanning generated text or restoring tokens. Treat that output as sensitive. No reference table, candidate list or restoration tool is provided to the model.
 - Zero detections, rejection, detector exceptions and review exceptions prevent dispatch. Detection can miss personal data. Review the complete candidate locally. Never auto-approve a message simply because it has tokens.
 - Only one standard UserMessage with no media is accepted. Caller-supplied history, dynamic system instructions, arbitrary tools, additional advisors and custom context parameters are rejected. Only Incognito’s conversation bindings and `IncognitoAdvisor.lookup` are supported.
 - The advisor creates a fresh prompt from reviewed messages. It discards request metadata and request options, including per-request model and temperature changes. The guard validates and reapplies the dedicated model's defaults, including the model name and token limit, before each dispatch. This includes the follow-up after a lookup.

@@ -104,7 +104,14 @@ Review the entire result locally. A missed value remains in the text. Closing th
 
 ## Choose a local model
 
-For [Spring Boot](STARTER.md#optional-local-inference) or [Quarkus](QUARKUS.md#enable-a-local-model), add `dev.incognito:incognito-onnx` and use the `balanced` profile. After reviewing the [model terms](THIRD-PARTY.md), run `./setup-models` from the library checkout to cache both recommended models. To install only the PT-BR model, run `./setup-models pii-br`.
+Add `dev.incognito:incognito-onnx` at the same version as your starter or extension. After reviewing the [model terms](THIRD-PARTY.md), run `./setup-models` from the library checkout as the application user to cache both recommended models. For PT-BR only, run `./setup-models pii-br`.
+
+Use these settings in `application.properties` to load the PT-BR model. For English, add `onnx.model=pii-distilbert-en` under the same prefix.
+
+| Framework | Local pseudonymizer settings |
+| --- | --- |
+| [Spring Boot](STARTER.md#optional-local-inference) | `spring.incognito.pseudonymization.enabled=true`<br>`spring.incognito.profile=balanced`<br>`spring.incognito.onnx.enabled=true` |
+| [Quarkus](QUARKUS.md#enable-a-local-model) | `quarkus.incognito.profile=balanced`<br>`quarkus.incognito.onnx.enabled=true` |
 
 Startup reads local files by default. You can also [install one model at startup](ONNX.md#install-at-startup) with `onnx.download-mode=auto` under your framework's prefix. For another model format, register a [ModelProvider](core/src/main/java/incognito/ModelProvider.java) and select it by name in [Spring Boot](STARTER.md#select-a-named-model) or [Quarkus](QUARKUS.md#select-a-named-model).
 

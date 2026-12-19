@@ -35,9 +35,11 @@ Add `dev.incognito:incognito-onnx` at the same version as your [Spring Boot star
 | `onnx.download-mode=auto` | On first use of a missing or empty directory, fetch just the selected model from Hugging Face. |
 | `onnx.directory=/data/models/pii-br` | Use this exact directory instead of the home cache. Use a separate directory per model. |
 
-The installer only requests the pinned files above. No application text goes to the download host. Allow up to ten minutes per file. Automatic installation needs a writable parent directory and atomic directory moves. A failed download stops initialization. The detector verifies both SHA-256 digests before inference. A partial or corrupt cache stops startup and is left untouched. Check the directory and provision a fresh one if needed.
+The installer downloads the pinned weights and either the PT-BR `tokenizer.json` or the English `vocab.txt`. It derives the PT-BR `vocab.txt` locally. No application text goes to the download host. Allow up to ten minutes per file. Automatic installation needs a writable parent directory and atomic directory moves. A failed download stops initialization. The detector verifies both SHA-256 digests before inference. A partial or corrupt cache stops startup and is left untouched. Check the directory and provision a fresh one if needed.
 
-For containers and multiple replicas, provision once during the build, mount the verified directory read-only and keep startup offline. Concurrent cold starts can each transfer the same files. A build user and a runtime user may have different home directories.
+An explicit offline `onnx.directory` can point to a trusted read-only deployment such as `/data/models/current` with a symlink to a versioned directory. Keep the target stable during startup. The detector still checks both files. For setup, automatic downloads and the default cache, use a real directory and regular files.
+
+For containers and multiple replicas, provision once during the build and keep startup offline. Concurrent cold starts can each transfer the same files. The installer creates private directories on Unix. If the runtime user differs from the build user, grant it read access to the two files and traversal access to parent directories before mounting read-only. For example, use `COPY --chown` with the runtime UID and GID in a container build. Set `onnx.directory` to the deployed model directory.
 
 ## Provision during a build
 
