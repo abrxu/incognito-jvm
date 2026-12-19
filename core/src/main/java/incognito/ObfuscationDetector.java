@@ -39,16 +39,22 @@ final class ObfuscationDetector implements Detector {
     private static final String JOIN = "(?:[-_]|\\h{1,4}+)?";
     private static final String NAME_FIELD = "(?:nome" + JOIN + "(?:completo|(?:d[ao]" + JOIN + ")?(?:paciente|cliente|titular))"
             + "|(?:first|given|full|last|family|patient|customer)" + JOIN + "name)";
-    static final String NAME_LABEL = "(?iu:" + NAME_FIELD + "\\b[\"']?" + SPACE + "[:=>])";
+    private static final String LABEL_END = "\\b[\"']?" + SPACE + "[:=>]";
+    // Adjacent form labels delimit a name even when a copied form loses its line breaks.
+    static final String FIELD_LABEL = "(?iu:(?:" + NAME_FIELD
+            + "|(?:e[- ]?)?mail\\h{1,4}address|(?:phone|mobile|telephone|contact)\\h{1,4}number"
+            + "|date\\h{1,4}of\\h{1,4}birth|birth\\h{1,4}date|data\\h{1,4}de\\h{1,4}nascimento"
+            + "|n[úu]mero\\h{1,4}de\\h{1,4}(?:telefone|contato)|endere[çc]o\\h{1,4}de\\h{1,4}e[- ]?mail)" + LABEL_END + ")";
+    private static final Pattern FIELD_START = Pattern.compile(FIELD_LABEL);
     private static final String INTRODUCTION = "(?:me\\h{1,4}chamo|chamo-me|meu\\h{1,4}nome\\h{1,4}[eé]"
             + "|my\\h{1,4}name\\h{1,4}is|" + NAME_FIELD + "\\h{1,4}(?:is|é))";
     private static final String PLACEHOLDER = "(?:unknown|missing|pending|tbd|null|not\\h{1,4}(?:provided|available)"
             + "|em\\h{1,4}branco|cadastro\\h{1,4}pendente|n[ãa]o\\h{1,4}informad[oa])";
-    private static final String FIELD_PART = "(?!" + NAME_LABEL + "|(?:CPF|CNPJ|CNH|RG|SSN|CEP|DOB)\\b)"
+    private static final String FIELD_PART = "(?!" + FIELD_LABEL + "|(?:CPF|CNPJ|CNH|RG|SSN|CEP|DOB)\\b)"
             + "(?:\\p{Lu}\\.\\h{1,4}){0,2}(?:d['’])?" + NAME_PART
             + "(?!" + WORD + "|@|" + SPACE + "[:=])";
     private static final Detector DECLARED_NAME = new RegexDetector("PERSON", Pattern.compile(
-            "(?iu:\\b(?:" + INTRODUCTION + "\\h{1,4}|" + NAME_LABEL + SPACE + ")[\"']?(?!" + PLACEHOLDER + "\\b))"
+            "(?iu:\\b(?:" + INTRODUCTION + "\\h{1,4}|" + NAME_FIELD + LABEL_END + SPACE + ")[\"']?(?!" + PLACEHOLDER + "\\b))"
                     + "(" + FIELD_PART + "(?:\\h{1,4}" + PARTICLE + FIELD_PART + "){0,5})"), 1);
     private static final Pattern INVERTED_NAME = Pattern.compile("(?iu:\\b" + FAMILY_NAME + SPACE + "," + SPACE
             + "(?:nomes?|(?:given|first)\\h{1,4}names?))" + SPACE + "[:=]" + SPACE
@@ -229,7 +235,8 @@ final class ObfuscationDetector implements Detector {
             boolean mixed = irregularCase(value);
             if (TITLECASE.matcher(value).matches() && (hasCue(SURNAME_CUE, view.text(), hit.start())
                     || hasCue(IDENTIFIER_OWNER, view.text(), hit.start())
-                    || SURNAME_SUFFIX.matcher(view.text()).region(hit.end(), view.text().length()).lookingAt())) {
+                    || SURNAME_SUFFIX.matcher(view.text()).region(hit.end(), view.text().length()).lookingAt())
+                    && !FIELD_START.matcher(view.text()).region(hit.start(), view.text().length()).lookingAt()) {
                 hits.add(hit);
             }
             else if (compoundName(value) || (changed || punctuated || mixed) && (knownName(value)
