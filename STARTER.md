@@ -12,7 +12,7 @@ The starter targets Java 21, Spring Boot 4.2.1 and Spring AI 2.1.1. Try the [iso
 
 ## Feature switches
 
-Use `true` or `false` (case-insensitive) for `spring.incognito.enabled` and the `enabled` switches for `advisor`, `pseudonymization`, `conversation` and `onnx`. The global switch defaults to `true`. The four features default to `false`. When ONNX is enabled, the same rule applies to `spring.incognito.onnx.metrics-enabled`, which defaults to `false`.
+Use `true` or `false` (case-insensitive) for `spring.incognito.enabled` and the `enabled` switches for `advisor`, `pseudonymization`, `conversation`, `metrics` and `onnx`. The global switch defaults to `true`. Each feature defaults to `false`. When ONNX is enabled, the same rule applies to `spring.incognito.onnx.metrics-enabled`, which defaults to `false`.
 
 An invalid value on a recognized switch stops startup, even with lazy initialization. In a properties file, aliases such as `1`, `on` or `yes` are invalid. Setting `spring.incognito.enabled=false` leaves application beans untouched and skips validation of subordinate switches. Check the property names too. A misspelled key can leave a feature at its default.
 
