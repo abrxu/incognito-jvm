@@ -34,7 +34,22 @@ final class ObfuscationDetector implements Detector {
     private static final Pattern RG_CUE = cue("rg|registro\\h+geral");
     private static final String FAMILY_NAME = "(?:sobrenome|surname|(?:last|family)\\h{1,4}name)";
     private static final String NAME_PART = "\\p{Lu}\\p{M}{0,3}(?:[-'’]?" + LATIN_LETTER + "){1,47}+";
-    private static final String FAMILY_PART = "(?:(?iu:da|de|do|das|dos)\\h{1,4})?" + NAME_PART;
+    private static final String PARTICLE = "(?:(?iu:d[aeo]s?|de\\h{1,4}l[ao]s?|van(?:\\h{1,4}de[rn])?|von)\\h{1,4})?";
+    private static final String FAMILY_PART = PARTICLE + NAME_PART;
+    private static final String JOIN = "(?:[-_]|\\h{1,4}+)?";
+    private static final String NAME_FIELD = "(?:nome" + JOIN + "(?:completo|(?:d[ao]" + JOIN + ")?(?:paciente|cliente|titular))"
+            + "|(?:first|given|full|last|family|patient|customer)" + JOIN + "name)";
+    static final String NAME_LABEL = "(?iu:" + NAME_FIELD + "\\b[\"']?" + SPACE + "[:=>])";
+    private static final String INTRODUCTION = "(?:me\\h{1,4}chamo|chamo-me|meu\\h{1,4}nome\\h{1,4}[eé]"
+            + "|my\\h{1,4}name\\h{1,4}is|" + NAME_FIELD + "\\h{1,4}(?:is|é))";
+    private static final String PLACEHOLDER = "(?:unknown|missing|pending|tbd|null|not\\h{1,4}(?:provided|available)"
+            + "|em\\h{1,4}branco|cadastro\\h{1,4}pendente|n[ãa]o\\h{1,4}informad[oa])";
+    private static final String FIELD_PART = "(?!" + NAME_LABEL + "|(?:CPF|CNPJ|CNH|RG|SSN|CEP|DOB)\\b)"
+            + "(?:\\p{Lu}\\.\\h{1,4}){0,2}(?:d['’])?" + NAME_PART
+            + "(?!" + WORD + "|@|" + SPACE + "[:=])";
+    private static final Detector DECLARED_NAME = new RegexDetector("PERSON", Pattern.compile(
+            "(?iu:\\b(?:" + INTRODUCTION + "\\h{1,4}|" + NAME_LABEL + SPACE + ")[\"']?(?!" + PLACEHOLDER + "\\b))"
+                    + "(" + FIELD_PART + "(?:\\h{1,4}" + PARTICLE + FIELD_PART + "){0,5})"), 1);
     private static final Pattern INVERTED_NAME = Pattern.compile("(?iu:\\b" + FAMILY_NAME + SPACE + "," + SPACE
             + "(?:nomes?|(?:given|first)\\h{1,4}names?))" + SPACE + "[:=]" + SPACE
             + "(" + FAMILY_PART + "(?:\\h{1,4}" + FAMILY_PART + "){0,3}" + SPACE + "," + SPACE
@@ -104,6 +119,7 @@ final class ObfuscationDetector implements Detector {
         detectHanNames(raw, view, names);
         detectSpelledNames(text, names);
         names = extendNameSpans(raw, view, names);
+        names.addAll(DECLARED_NAME.detect(text));
         var inverted = INVERTED_NAME.matcher(text);
         while (inverted.find()) {
             names.add(new Hit("PERSON", inverted.start(1), inverted.end(1)));
