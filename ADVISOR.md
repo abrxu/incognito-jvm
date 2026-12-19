@@ -1,4 +1,4 @@
-# Spring Incognito Advisor
+# Incognito Advisor for Spring AI
 
 Use this opt-in integration for a dedicated, text-only Spring AI 2.1.1 client. It supports synchronous calls and streaming. The local application reviews the complete proposed message before it can leave the JVM. Both the detector and the review code must be trusted and local. No model call is made to resolve ambiguity.
 
@@ -26,7 +26,7 @@ DispatchReview dispatchReview() {
 }
 ```
 
-Inject `ChatClient.Builder` into the consumer. On opt-in, Spring Incognito supplies a guarded prototype before Spring AI's standard auto-configuration runs. Each injection receives an independent builder. Neither the advisor nor the guarded model is registered as an injectable bean.
+Inject `ChatClient.Builder` into the consumer. When enabled, the starter supplies a guarded prototype before Spring AI's standard auto-configuration runs. Each injection receives an independent builder. Neither the advisor nor the guarded model is registered as an injectable bean.
 
 ```java
 var client = builder.build();

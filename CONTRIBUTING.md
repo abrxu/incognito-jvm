@@ -1,4 +1,4 @@
-# Contributing to Spring Incognito
+# Contributing to Incognito JVM
 
 A missed email, an overmasked reference or a failing consumer build makes a useful first issue. You can also [add a language rule](examples/plain/LANGUAGES.md), improve a guide or pick a problem from the [backlog](BACKLOG.md).
 

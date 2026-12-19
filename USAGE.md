@@ -1,4 +1,4 @@
-# Using Spring Incognito
+# Using Incognito JVM
 
 See the [quick start](README.md) for a local build or run the [reference service](examples/reference/README.md) to inspect a guarded request over HTTP.
 

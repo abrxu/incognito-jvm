@@ -1,4 +1,4 @@
-# Spring Incognito for Spring Boot
+# Incognito for Spring Boot
 
 The starter targets Java 21, Spring Boot 4.2.1 and Spring AI 2.1.1. Try the [isolated Boot consumer](examples/README.md) without installing snapshots. For use in another project, run `./mvnw install` from this project root to install the local snapshots. Add the following dependency to your Boot application.
 
@@ -179,7 +179,7 @@ Detector piiDetector(CompanyLocalPiiEngine engine) {
 }
 ```
 
-The engine receives the original sensitive text. Host and configure it within the approved local environment, with no external calls, conversation logging or tools. Return validated ranges in Java string indices (UTF-16), with start inclusive, end exclusive and types matching `[A-Z][A-Z0-9_]{0,47}`. Throw on an inference failure or malformed output so protection cannot continue with silently skipped detections. The application owns this engine and its lifecycle. Spring Incognito provides the detection contract, and the chosen downstream Spring AI `ChatModel` receives the protected content when called through the protection adapters.
+The engine receives the original sensitive text. Host and configure it within the approved local environment, with no external calls, conversation logging or tools. Return validated ranges in Java string indices (UTF-16), with start inclusive, end exclusive and types matching `[A-Z][A-Z0-9_]{0,47}`. Throw on an inference failure or malformed output so protection cannot continue with silently skipped detections. The application owns this engine and its lifecycle. The Java core provides the detection contract, and the chosen downstream Spring AI `ChatModel` receives the protected content when called through the protection adapters.
 
 ## Optional in-memory conversations
 

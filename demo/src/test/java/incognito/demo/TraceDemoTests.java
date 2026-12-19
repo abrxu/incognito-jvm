@@ -29,7 +29,7 @@ class TraceDemoTests {
     @Test
     @EnabledIfSystemProperty(named = "incognito.ptbr.directory", matches = ".+")
     void producesLocalReplayThroughTheBootConsumer() throws Exception {
-        var output = Path.of("target", "spring-incognito.html").toAbsolutePath();
+        var output = Path.of("target", "incognito-jvm.html").toAbsolutePath();
         String portuguese = System.getProperty("incognito.ptbr.directory");
         String english = System.getProperty("incognito.en.directory", "");
         TraceDemo.main(english.isBlank() ? new String[] {portuguese, output.toString()}

@@ -32,7 +32,7 @@ Treat the result as an untrusted suggestion. Validate membership and scope local
 
 The [local conversation evaluation](onnx/TURNS.md) tests a design choice informed by the comparison above. A lookup by literal alone collapses two people with the same name. A single owner per attribute also loses information when two people share a contact or document. A typed local token can be the target of several edges. The application identifies the edge to replace and supplies the previous token. A stale correction fails while unrelated owners and the history retain their references.
 
-This follows the separation between reversible references and authorization discussed above. We reused the existing draft and commit lifecycle to handle cancellations. A new inference service, domain schema or graph database would add deployment work without supplying trustworthy evidence of ownership. The tests compare local versions of Spring Incognito. No third-party code or external resolver is involved.
+This follows the separation between reversible references and authorization discussed above. We reused the existing draft and commit lifecycle to handle cancellations. A new inference service, domain schema or graph database would add deployment work without supplying trustworthy evidence of ownership. The tests compare local versions of Incognito JVM. No third-party code or external resolver is involved.
 
 ## Evaluation plan
 

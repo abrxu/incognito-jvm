@@ -1,10 +1,10 @@
-# Spring Incognito
+# Incognito JVM
 
-Spring Incognito is a Java library that **replaces sensitive details about people and companies with typed tokens before a prompt reaches an external AI provider**. Keep names, email addresses, tax IDs and contract numbers in your application while the model works with the rest of the request.
+Incognito JVM **replaces sensitive details about people and companies with typed tokens before a prompt reaches an external AI provider**. Keep names, email addresses, tax IDs and contract numbers in your application while the model works with the rest of the request.
 
 Use the Java core on its own, call Spring AI with explicitly labeled fields, or guard a Spring Boot `ChatClient`. Detection runs in the same JVM. Optional local models support Brazilian Portuguese and English without a separate inference service.
 
-**Pre-release · Local snapshots only** · Java 21 bytecode · Tested on JDK 21 and 25 · Spring Boot 4.2.1 · Spring AI 2.1.1 · [Apache-2.0](LICENSE)
+**Pre-release · Local snapshots only** · Java 21 bytecode · Tested on JDK 21 and 25 · [Spring Boot 4.2.1](STARTER.md) · [Spring AI 2.1.1](ADVISOR.md) · [Apache-2.0](LICENSE)
 
 [Início rápido em português](INICIO.md) · [Kotlin](examples/kotlin/README.md) · [Gradle](examples/gradle/README.md) · [Maven](STARTER.md) · [Quarkus JVM](examples/quarkus/README.md) · [Migrate a client](examples/boot/README.md) · [Run the service](examples/reference/README.md) · [Explore conversations](CONVERSATIONS.md) · [Read the measurements](PERFORMANCE.md)
 
@@ -161,10 +161,10 @@ For one command that provisions both pinned models and checks for skipped suites
   -Dincognito.en.directory="$PWD/../models/pii-en" -Dincognito.holdout=true
 ```
 
-With dependencies cached, add `-o` to Maven. Open [the offline replay](demo/README.md) at `demo/target/spring-incognito.html` after the full build. Select **Conversation** to inspect the provider JSON before and after a clarification, or **Blocked** to see a rejected dispatch.
+With dependencies cached, add `-o` to Maven. Open [the offline replay](demo/README.md) at `demo/target/incognito-jvm.html` after the full build. Select **Conversation** to inspect the provider JSON before and after a clarification, or **Blocked** to see a rejected dispatch.
 
 ## Contributing
 
 See [Contributing](CONTRIBUTING.md) for focused tests and a minimal report. Try [adding a language rule](examples/plain/LANGUAGES.md) or start with the [backlog](BACKLOG.md) and [test conventions](SPRING-PRACTICES.md). Include a minimal synthetic example, the expected protected spans and a regression test. Never submit real prompts, originals, token mappings, credentials, model weights or production logs.
 
-Spring Incognito is independent and unaffiliated with the Spring team. The code is licensed under [Apache-2.0](LICENSE). Models and dependencies have [separate terms](THIRD-PARTY.md).
+Incognito JVM is an independent project with no affiliation with the Spring or Quarkus teams. The code is licensed under [Apache-2.0](LICENSE). Models and dependencies have [separate terms](THIRD-PARTY.md).
