@@ -4,7 +4,7 @@ Spring Incognito is a Java library that **replaces sensitive details about peopl
 
 Use the Java core on its own, call Spring AI with explicitly labeled fields, or guard a Spring Boot `ChatClient`. Detection runs in the same JVM. Optional local models support Brazilian Portuguese and English without a separate inference service.
 
-**Experimental** · Java 21 bytecode · Spring Boot 3.5.14 · Spring AI 1.1.8 · [Apache-2.0](LICENSE)
+**Experimental** · Java 21 bytecode · Tested on JDK 21 and 25 · Spring Boot 3.5.14 · Spring AI 1.1.8 · [Apache-2.0](LICENSE)
 
 [Try the starter](STARTER.md) · [Migrate a client](examples/boot/README.md) · [Run the service](examples/reference/README.md) · [Explore conversations](CONVERSATIONS.md) · [Read the measurements](PERFORMANCE.md)
 
@@ -55,9 +55,13 @@ Use the [guarded client](ADVISOR.md) for free text. Local rules and optional ONN
 
 > **Detection can miss sensitive data.** A successful match on an email can still leave a name exposed. Dispatch stops on zero matches, detection failure, overload or denied review. Direct model calls, independently built clients, embeddings, retrieval, external memory and application logs are outside this guard. Check the [migration tests](examples/boot/README.md) before enabling it on an existing service.
 
+## Compatibility
+
+The library targets Java 21 so applications on either JDK can use the same JARs. [CI](.github/workflows/verify.yml) runs the JVM tests and packaged examples on both JDKs without model weights. The Spring integration currently targets Boot 3.5 and Spring AI 1.1. The [Boot 4 migration](https://github.com/abrxu/spring-incognito/issues/8) also requires adapting tool execution and reviewing provider options in Spring AI 2.
+
 ## Try it locally
 
-Use a JDK 21 on Unix with `curl`, `unzip` and `sha256sum` or `shasum`. The first build fetches Maven and dependencies. The following tests use synthetic data, local stubs and loopback HTTP. They need no model files or provider credentials.
+Use JDK 21 or 25 on Unix with `curl`, `unzip` and `sha256sum` or `shasum`. The first build fetches Maven and dependencies. The following tests use synthetic data, local stubs and loopback HTTP. They need no model files or provider credentials.
 
 ```sh
 ./mvnw clean verify
