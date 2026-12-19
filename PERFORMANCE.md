@@ -1,5 +1,27 @@
 # Input length and service stability
 
+## Choosing ONNX concurrency for longer messages
+
+Keep two intra-op threads and one active inference for latency-sensitive services with light traffic. On a busy CPU, try these existing settings together and measure both languages at the expected arrival rate.
+
+```properties
+spring.incognito.onnx.intra-op-threads=1
+spring.incognito.onnx.max-concurrent-inferences=2
+```
+
+We compared the two settings over one hour using four Boot 4.2.1 services on JDK 25. Each configuration had a Portuguese and an English JVM sharing two logical CPUs. We reversed the CPU pairs after 30 minutes. Each half offered 10 minutes at 2 requests/s per JVM, 10 at 4, 5 at 6, 2 at 8 and 3 more at 2 for recovery. Both settings used the starter's 16 waiting places and one-second deadline.
+
+| Requests/s per language | PT-BR p95 (ms), default → adjusted | English p95 (ms), default → adjusted | PT-BR 503, default → adjusted |
+| ---: | ---: | ---: | ---: |
+| 2 | 159 → 228 | 55 → 66 | 0 → 0 |
+| 4 | 223 → 244 | 119 → 84 | 0 → 0 |
+| 6 | 744 → 273 | 159 → 99 | 1 → 0 |
+| 8 | 1,287 → 305 | 152 → 110 | 654 → 0 |
+
+Each p95 pools successful responses from scheduled start through the final byte. Recovery is separate. All 2,880 recovery calls succeeded. All 655 refusals were admission timeouts in Portuguese. No worker started a full arrival interval late. At 8/s, Portuguese had 300 timeouts in the first half and 354 in the second. Across 26,880 offers per setting, service CPU fell from 3,935 to 2,282 CPU-seconds with the adjustment.
+
+The test used a loopback fixture controller with the [medium and long messages](examples/reference/src/test/resources/mixed) from the bilingual workload, alternating HTTP chat and SSE. Each guarded client checked the expected protected template before an in-process model responded. Calls were independent and queues drained between one-minute windows. The [standard reference endpoint](examples/reference/README.md) accepts short emails and uses a shorter deadline. The crossover depends on input length, CPU contention and the model.
+
 ## One hour of HTTP traffic alongside bilingual conversations
 
 Each build received 108,000 regular requests at 30/s, alternating HTTP chat

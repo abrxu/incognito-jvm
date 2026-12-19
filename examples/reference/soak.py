@@ -9,6 +9,20 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from threading import BoundedSemaphore
+from typing import NamedTuple
+
+HEADER = ("phase,seconds,offered,chat_ok,stream_ok,overload,errors,driver_drops,completed_per_s,"
+          "p50_ms,p95_ms,p99_ms,onnx_attempts,onnx_success,queue_full,timeout,dispatches,"
+          "active_after,pending_after,heap_mib,rss_mib,lag_p99_ms,lag_max_ms,catch_up,"
+          "response_p50_ms,response_p95_ms,response_p99_ms,transport_errors")
+
+
+class Sample(NamedTuple):
+    outcome: str
+    elapsed_ms: float
+    lag_ms: float
+    response_ms: float
+    catch_up: bool
 
 
 def exchange(port, path, body=None):
@@ -22,21 +36,44 @@ def exchange(port, path, body=None):
         connection.close()
 
 
-def post(port, index, stream, scheduled):
-    path = "/stream" if stream else "/chat"
-    try:
-        status, media, data = exchange(port, path, f"desk{1000 + index % 9000}@example.org")
-    except (OSError, http.client.HTTPException):
-        return "transport_error", 0
-    elapsed = (time.monotonic() - scheduled) * 1000
+def outcome(stream, status, media, data):
     if status == 503 and not data:
-        return "overload", 0
+        return "overload"
     if status == 200:
         if stream and media == "text/event-stream" and re.fullmatch(rb"data: ?O\r?\n\r?\ndata: ?K\r?\n\r?\n", data):
-            return "stream", elapsed
+            return "stream"
         if not stream and media == "text/plain" and data == b"OK":
-            return "chat", elapsed
-    return f"invalid_{status}", 0
+            return "chat"
+    return f"invalid_{status}"
+
+
+def post(port, index, stream, scheduled, next_scheduled):
+    started = time.monotonic()
+    path = "/stream" if stream else "/chat"
+    try:
+        response = exchange(port, path, f"desk{1000 + index % 9000}@example.org")
+    except (OSError, http.client.HTTPException):
+        response = None
+    end = time.monotonic()
+    result = "transport_error" if response is None else outcome(stream, *response)
+    # Subtracting two clock readings can round a full interval just below the threshold.
+    catch_up = next_scheduled is not None and started >= next_scheduled
+    return Sample(result, (end - scheduled) * 1000, (started - scheduled) * 1000,
+                  (end - started) * 1000, catch_up)
+
+
+def percentiles(times, ranks=(.5, .95, .99)):
+    values = sorted(times)
+    return [round(values[math.ceil(len(values) * p) - 1], 2) if values else "" for p in ranks]
+
+
+def timing(results):
+    # Every started worker contributes to lag, even when it hits overload.
+    lags = [r.lag_ms for r in results]
+    p99, maximum = percentiles(lags, (.99, 1))
+    catch_up = sum(r.catch_up for r in results)
+    response = percentiles(r.response_ms for r in results if r.outcome in ("chat", "stream"))
+    return p99, maximum, catch_up, *response, sum(r.outcome == "transport_error" for r in results)
 
 
 def snapshot(port):
@@ -78,7 +115,8 @@ def measure(pool, options, phase, count, rate):
             time.sleep(delay)
         if slots.acquire(blocking=False):
             stream = phase != "burst" and index % 2 == 1
-            task = pool.submit(post, options.port, index, stream, scheduled)
+            next_scheduled = start + (index + 1) / rate if rate else None
+            task = pool.submit(post, options.port, index, stream, scheduled, next_scheduled)
             task.add_done_callback(lambda _: slots.release())
             tasks.append(task)
     results = [task.result() for task in tasks]
@@ -106,18 +144,15 @@ def phases(options):
 def run(options):
     previous = snapshot(options.port)
     output = csv.writer(sys.stdout, lineterminator="\n")
-    output.writerow("phase,seconds,offered,chat_ok,stream_ok,overload,errors,driver_drops,completed_per_s,"
-                    "p50_ms,p95_ms,p99_ms,onnx_attempts,onnx_success,queue_full,timeout,dispatches,"
-                    "active_after,pending_after,heap_mib,rss_mib".split(","))
+    output.writerow(HEADER.split(","))
     with ThreadPoolExecutor(max_workers=options.workers) as pool:
         for phase, count, rate in phases(options):
             elapsed, results = measure(pool, options, phase, count, rate)
-            outcomes = [result for result, _ in results]
-            times = sorted(ms for result, ms in results if result in ("chat", "stream"))
+            outcomes = [r.outcome for r in results]
+            times = [r.elapsed_ms for r in results if r.outcome in ("chat", "stream")]
             completed = len(times)
             overload = outcomes.count("overload")
             errors = set(outcomes) - {"chat", "stream", "overload"}
-            percentiles = [round(times[math.ceil(completed * p) - 1], 2) if times else "" for p in (.5, .95, .99)]
             current = snapshot(options.port)
             attempts, success, full, timeout, dispatches = [
                 current[key] - previous[key] for key in ("attempts", "success", "queue_full", "timeout", "dispatches")]
@@ -126,8 +161,9 @@ def run(options):
                 rss = round(int(subprocess.check_output(["ps", "-o", "rss=", "-p", str(options.pid)])) / 1024, 2)
             output.writerow([phase, round(elapsed, 3), count, outcomes.count("chat"), outcomes.count("stream"),
                              overload, len(outcomes) - completed - overload, count - len(results), round(completed / elapsed, 2),
-                             *percentiles, attempts, success, full, timeout, dispatches,
-                             current["active"], current["pending"], current["heap_mib"], rss])
+                             *percentiles(times), attempts, success, full, timeout, dispatches,
+                             current["active"], current["pending"], current["heap_mib"], rss,
+                             *timing(results)])
             sys.stdout.flush()
             if errors or len(results) != count:
                 raise SystemExit(f"Unexpected responses {sorted(errors)} or driver drops")

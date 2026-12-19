@@ -79,6 +79,18 @@ For the English run use `--seconds 120 --window 20 --rate 75 --burst 32`. To run
 
 The [driver](soak.py) alternates HTTP and SSE, adds a burst of synchronous calls near the halfway mark, then probes both endpoints again. It checks the response bodies, health, queue drain and aggregate ONNX and model counters after each phase. Concurrent clients can invalidate these checks. A 503 counts as expected overload only when the aggregate queue rejection and timeout counters explain it. A steady window with no successes fails the run. Check the **overload** column separately if your target requires zero rejections.
 
+The CSV keeps the offered schedule even when the client falls behind. Compare these aggregates within each row.
+
+| Columns | What they measure |
+| --- | --- |
+| `p50_ms`, `p95_ms`, `p99_ms` | Successful calls from scheduled time through the last byte, including any late start. |
+| `response_p50_ms`, `response_p95_ms`, `response_p99_ms` | The same successes from client worker start through the last byte, including connection setup and reading the response. |
+| `lag_p99_ms`, `lag_max_ms` | Delay from schedule to worker start across all started requests, including refusals and errors. |
+| `catch_up` | Requests starting at least one scheduled interval late, about 33.3 ms at 30/s. The intentional burst schedules all calls together and always reports zero here. |
+| `errors`, `transport_errors`, `driver_drops` | Errors include transport failures and invalid responses. Drops count requests the driver could not start because all workers were busy. Either errors or drops fail the run. |
+
+A delayed worker can start close to the next one, briefly concentrating traffic. Check `catch_up` alongside `queue_full` and `timeout` before attributing a spike to the detector. Worker start times cannot establish arrival times at the server. The percentiles are computed separately, so use the recorded lag instead of subtracting percentiles.
+
 Compare your output with the [recorded windows](soak-results.csv) and [methodology](../../PERFORMANCE.md). This narrow workload demonstrates admission and recovery. Test your own prompt lengths, detector policy, provider latency and client cancellation behavior before choosing a service capacity.
 
 ### Inspect a running test
@@ -91,6 +103,8 @@ python3 examples/reference/soak_status.py examples/reference/target/soak.csv --c
 ```
 
 The [summary](soak_status.py) separates steady windows from the burst and endpoint probes. It shows offered requests, HTTP and SSE successes, overloads by cause and completions per elapsed second. The worst p95 and p99 are maxima of individual steady window percentiles for successful requests. Heap and RSS are the first, largest and last samples at steady window boundaries. RSS shows `n/a` without `--pid`.
+
+The summary counts steady windows with at least one late start of a full interval (`catch_up_windows`) and identifies the first by its one-based steady window index (`first_catch_up_window`). Check the rows with `catch_up > 0` in the CSV. The original 21-column archives still load and show `driver_timing=unavailable`.
 
 The live check ignores a trailing incomplete line. Both modes reject inconsistent counters, errors, driver drops and undrained queues. `--complete` also requires at least the requested steady duration, complete rows, a recovery probe after any burst and a final probe for multi-window runs. A single-window run has no final probe. The driver checks health after writing each row, so confirm its exit status separately.
 
