@@ -17,9 +17,10 @@ repositories {
 }
 
 dependencies {
+    implementation(platform("org.springframework.boot:spring-boot-dependencies:4.2.1"))
     implementation("dev.incognito:incognito-spring-boot-starter:0.1.0-SNAPSHOT")
-    runtimeOnly("org.yaml:snakeyaml:2.7")
-    testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
+    runtimeOnly("org.yaml:snakeyaml")
+    testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
