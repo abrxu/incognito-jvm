@@ -6,8 +6,12 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 import incognito.Conversation;
+import incognito.DetectionProfile;
 import incognito.Detector;
+import incognito.onnx.EnglishDetector;
+import incognito.onnx.PtBrDetector;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -15,6 +19,34 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MixedLoadTests {
+
+    @Test
+    @EnabledIfSystemProperty(named = "incognito.ptbr.directory", matches = ".+")
+    @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
+    void acceptsEveryTurnWithBothModels() throws IOException {
+        try (var pt = new PtBrDetector(Path.of(System.getProperty("incognito.ptbr.directory")));
+                var en = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
+            checkEveryTurn("pt", pt);
+            checkEveryTurn("en", en);
+        }
+    }
+
+    private static void checkEveryTurn(String language, Detector model) throws IOException {
+        var inputs = MixedLoad.read(Path.of("src/test/resources/mixed", language + ".txt"));
+        assertEquals(21, inputs.size(), language);
+        var lane = new MixedLoad.Lane(language, inputs, DetectionProfile.BALANCED.detector(model));
+        // Reverse the call/stream order so every turn must pass both ways.
+        for (int pass = 0; pass < 2; pass++) {
+            for (int start = 0; start < inputs.size(); start += 3) {
+                try (var chat = new Conversation(3, 128)) {
+                    for (int i = start; i < start + 3; i++) {
+                        boolean stream = (pass + i) % 2 == 0;
+                        assertTrue(lane.exchange(chat, inputs.get(i), stream), language + " line " + (i + 1));
+                    }
+                }
+            }
+        }
+    }
 
     @Test
     void checksBothLanguagesWithoutWeights() throws IOException {

@@ -12,6 +12,8 @@ The local reviewer knows the expected answer in advance. It removes the syntheti
 
 Before timing, one cycle per language establishes the expected outcome for every line. All six control turns must pass. A denial on any other line during warm-up becomes an expected denial on every subsequent pass and contributes to `review_denied`. A change in any outcome, an unexpected failure or an inference still active or queued after the run fails the test. This checks repeatability. Repeating the same 42 messages adds no independent evidence about detection accuracy, identity linking or performance on new data.
 
+The separate [model regression test](src/test/java/example/reference/MixedLoadTests.java) runs when both `incognito.ptbr.directory` and `incognito.en.directory` are set for the reference tests. It checks each of the 42 turns twice, once by call and once by stream. Every protected message must match the complete annotated template. A consistent denial fails this check even if the load test finishes successfully.
+
 ## Reproduce
 
 Use JDK 21 and provision both [pinned models](../../ONNX.md) under `../models/pii-br` and `../models/pii-en`. Follow the [reference build instructions](README.md) from the repository root. The workload itself requires no network access.
