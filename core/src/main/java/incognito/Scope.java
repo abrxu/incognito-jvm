@@ -1,6 +1,7 @@
 package incognito;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -10,6 +11,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 public final class Scope implements AutoCloseable {
@@ -40,6 +42,7 @@ public final class Scope implements AutoCloseable {
     private final Map<String, String> idsByCandidate = new HashMap<>();
     private final Set<Edge> edges = new HashSet<>();
     private final Map<String, Mention> mentions = new HashMap<>();
+    private Set<Batch> batches;
     private boolean closed;
 
     public synchronized String issue(String type, String original) {
@@ -50,6 +53,92 @@ public final class Scope implements AutoCloseable {
         String token = "<" + type + ":" + UUID.randomUUID().toString().replace("-", "") + ">";
         entries.put(token, new Entry(type, original));
         return token;
+    }
+
+    /**
+     * Stages new references for one operation. Only a successful {@link Batch#commit()}
+     * makes them visible through this scope. Use try-with-resources to discard unused work.
+     * Separate batches can proceed independently.
+     */
+    public synchronized Batch beginBatch() {
+        checkOpen();
+        if (batches == null) {
+            batches = new HashSet<>();
+        }
+        var batch = new Batch();
+        batches.add(batch);
+        return batch;
+    }
+
+    /**
+     * A single-use group of new references. A failed issuance or detection discards the whole batch.
+     * While an operation is running, another issuance, detection or commit on this batch is rejected.
+     * Closing the batch or its owner invalidates pending work even during detector execution.
+     */
+    public final class Batch implements AutoCloseable {
+        private final Scope staged = new Scope();
+        private boolean busy;
+
+        private Batch() {}
+
+        public String issue(String type, String original) {
+            return stage(() -> staged.issue(type, original));
+        }
+
+        public ProtectedText detectAndProtect(String text, Detector detector) {
+            return stage(() -> staged.detectAndProtect(text, detector));
+        }
+
+        private <T> T stage(Supplier<T> operation) {
+            synchronized (Scope.this) {
+                requireIdle();
+                busy = true;
+            }
+            try {
+                return operation.get();
+            }
+            catch (RuntimeException | Error failure) {
+                close();
+                throw failure;
+            }
+            finally {
+                synchronized (Scope.this) {
+                    busy = false;
+                }
+            }
+        }
+
+        private void requireIdle() {
+            checkOpen();
+            staged.checkOpen();
+            if (busy) {
+                throw new IllegalStateException("Batch operation in progress");
+            }
+        }
+
+        /** Publishes all staged references together, preserving concurrent additions and graph changes. */
+        public void commit() {
+            synchronized (Scope.this) {
+                requireIdle();
+                try {
+                    if (!Collections.disjoint(entries.keySet(), staged.entries.keySet())) {
+                        throw new IllegalStateException("Conflicting token");
+                    }
+                    entries.putAll(staged.entries);
+                }
+                finally {
+                    close();
+                }
+            }
+        }
+
+        @Override
+        public void close() {
+            synchronized (Scope.this) {
+                batches.remove(this);
+                staged.close();
+            }
+        }
     }
 
     public synchronized String pending(String type, String original, Set<String> candidates) {
@@ -252,6 +341,10 @@ public final class Scope implements AutoCloseable {
     @Override
     public synchronized void close() {
         closed = true;
+        if (batches != null) {
+            batches.forEach(batch -> batch.staged.close());
+            batches.clear();
+        }
         entries.clear();
         candidatesById.clear();
         idsByCandidate.clear();
