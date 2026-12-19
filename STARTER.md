@@ -14,7 +14,7 @@ The starter targets Java 21, Spring Boot 3.5.14 and Spring AI 1.1.8. Try the [is
 
 For local text processing, enable the `Pseudonymizer` bean and select a profile. The first two settings below are enough for built-in rules without a `ChatModel`, ONNX files or any additional beans. The remaining settings add two optional domain rules.
 
-For a local-only application, the [minimal consumer POM](examples/local/pom.xml) excludes both `incognito-spring-ai` and `org.springframework.ai:*` on the starter. The [consumer tests](examples/local/README.md) check the resulting classpath and use the packaged bean.
+For a local-only application, the [minimal consumer POM](examples/local/pom.xml) excludes both `incognito-spring-ai` and `org.springframework.ai:*` on the starter. The [consumer tests](examples/local/README.md) check the resulting classpath and use the packaged bean. With the adapter excluded, local protection also works when another dependency supplies a `ChatModel`. Enabling the advisor in that setup fails startup with a missing dependency error.
 
 **application.properties**
 
@@ -201,6 +201,6 @@ The examples stage each checkout in its own Maven repository. Keep the Spring Bo
 For clients built against `f76582b`, check these changes when recompiling.
 
 - The existing constructors of `InferenceLimits` and `OnnxAutoConfiguration.Settings` still use two intra-op threads. If you destructure either record with a Java record pattern, add `int intraOpThreads` as the last component. Check any reflection or serialization code that depends on component count.
-- The starter assembles `IncognitoAdvisorAutoConfiguration.Settings` from shared detection settings and the advisor configuration. Use the documented properties. Applications that registered this record as their own `@ConfigurationProperties` type should remove that registration.
+- The starter still binds `IncognitoAdvisorAutoConfiguration.Settings` under `spring.incognito`. Existing applications may keep explicitly registering that type. New applications can rely on auto-configuration.
 - `@Sensitive` now also targets fields for [Kotlin JVM records](examples/kotlin/README.md). The structured adapter reads record components. A field annotation alone does not authorize a call.
 - A review callback can no longer look up the current candidate's tentative mappings in its scope. Approval publishes the batch. Previously committed mappings remain available. See [reviewed calls](USAGE.md) for the dispatch boundary.
