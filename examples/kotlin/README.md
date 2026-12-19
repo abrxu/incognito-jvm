@@ -45,15 +45,11 @@ The test uses `@SpringBootApplication(proxyBeanMethods = false)` so its configur
 
 ## Run from the repository root
 
-Use JDK 21 or 25. The first two commands build and [stage the snapshots](../README.md). The last command downloads Kotlin dependencies on first use.
+Use JDK 21 or 25. The script [stages the snapshots](../README.md) and builds the Kotlin consumer. The first run downloads Kotlin dependencies.
 
 ```sh
 ./mvnw -B -ntp -pl starter -am clean package
-sh examples/verify.sh
-./mvnw -B -ntp \
-  "-Dmaven.repo.local=$PWD/examples/target/repository" \
-  "-Dmaven.repo.local.tail=$HOME/.m2/repository" \
-  -f examples/kotlin/pom.xml clean test
+sh examples/verify.sh kotlin
 ```
 
-Add `-o` to the last command for a cached run. Rebuild and stage again after changing the library.
+Use `sh examples/verify.sh kotlin -o` for a cached run. Rebuild the library after changing it.

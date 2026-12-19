@@ -2,7 +2,9 @@
 
 For the HTTP service with a local ONNX detector, Actuator and Prometheus, see [the Spring Boot reference application](reference/README.md).
 
-## Two examples without model weights
+For Spring Boot in Kotlin, see the [packaged Kotlin consumer](kotlin/README.md). It checks local pseudonymization, record annotations and the guarded client with `sh examples/verify.sh kotlin`.
+
+## Two Java examples without model weights
 
 Both examples use packaged snapshots from the current checkout. They run without provider credentials or model weights. Each project has its own POM and sits outside the main reactor. JUnit drives the examples and verifies what a consumer receives.
 
