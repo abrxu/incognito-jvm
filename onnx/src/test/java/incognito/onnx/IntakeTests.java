@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
 
 import incognito.DetectionProfile;
 import incognito.Detector;
@@ -17,6 +18,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 class IntakeTests {
     static final Path ROOT = Path.of("evaluation/intake");
     static final List<String> LANGUAGES = List.of("portuguese", "english");
+    // These subtypes are explicit in the text. Keep the original DOCUMENT labels for scoring.
+    private static final Map<Integer, String> PORTUGUESE_DOCUMENTS = Map.of(
+            6, "RG", 11, "PASSPORT", 20, "RG", 26, "PASSPORT", 35, "DRIVER_LICENSE");
 
     @Test
     void verifyFrozenInputsAndRunRulesWithoutModels() throws Exception {
@@ -27,16 +31,17 @@ class IntakeTests {
             var digest = MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(ROOT.resolve(file)));
             assertThat(sums).contains(HexFormat.of().formatHex(digest) + "  " + file);
         }
-        check("portuguese", DetectionProfile.PERFORMANCE, null, 40, 23, 26, 223, 0);
-        check("english", DetectionProfile.PERFORMANCE, null, 36, 22, 23, 181, 0);
+        // Five PT-BR documents have coarse labels. Specific subtypes count as unmatched.
+        check("portuguese", DetectionProfile.PERFORMANCE, null, 40, 28, 207, new ScoreLimits(23, 5, 0, 0));
+        check("english", DetectionProfile.PERFORMANCE, null, 36, 23, 181, new ScoreLimits(22, 1, 0, 0));
     }
 
     @Test
     @EnabledIfSystemProperty(named = "incognito.ptbr.directory", matches = ".+")
     void portuguese() throws IOException {
         try (var model = new PtBrDetector(Path.of(System.getProperty("incognito.ptbr.directory")))) {
-            check("portuguese", DetectionProfile.BALANCED, model, 40, 35, 40, 0, 0);
-            check("portuguese", DetectionProfile.STRICT, model, 40, 35, 40, 0, 0);
+            check("portuguese", DetectionProfile.BALANCED, model, 40, 40, 0, new ScoreLimits(35, 5, 0, 0));
+            check("portuguese", DetectionProfile.STRICT, model, 40, 40, 0, new ScoreLimits(35, 5, 0, 0));
         }
     }
 
@@ -44,13 +49,13 @@ class IntakeTests {
     @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
     void english() throws IOException {
         try (var model = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
-            check("english", DetectionProfile.BALANCED, model, 36, 32, 36, 0, 0);
-            check("english", DetectionProfile.STRICT, model, 36, 32, 36, 0, 13);
+            check("english", DetectionProfile.BALANCED, model, 36, 36, 0, new ScoreLimits(32, 4, 0, 0));
+            check("english", DetectionProfile.STRICT, model, 36, 36, 0, new ScoreLimits(32, 5, 0, 13));
         }
     }
 
     private static void check(String language, DetectionProfile profile, Detector model, int expected,
-            int minExact, int minCovered, int maxExposed, int maxExcess) throws IOException {
+            int minCovered, int maxExposed, ScoreLimits limits) throws IOException {
         var rows = Corpus.load(ROOT, List.of(language));
         var detector = profile.detector(model);
         var scores = new Corpus.Scores();
@@ -58,6 +63,12 @@ class IntakeTests {
         for (var row : rows) {
             var hits = detector.detect(row.text());
             var mask = scores.add(row, hits, Boolean.getBoolean("incognito.trace"));
+            if (language.equals("portuguese") && PORTUGUESE_DOCUMENTS.containsKey(row.line())) {
+                var span = row.expected().getFirst();
+                assertThat(span.type()).isEqualTo("DOCUMENT");
+                assertThat(hits).as("%s %s", row, profile).contains(
+                        new Detector.Hit(PORTUGUESE_DOCUMENTS.get(row.line()), span.start(), span.end()));
+            }
             if (!hits.isEmpty() && mask.exposedUnits() > 0) {
                 incompleteWithHits++;
             }
@@ -82,10 +93,8 @@ class IntakeTests {
         assertThat(rows).hasSize(40);
         assertThat(scores.controls).isEqualTo(10);
         assertThat(scores.expected).isEqualTo(expected);
-        assertThat(scores.falseAlarms).isZero();
-        assertThat(scores.exact).isGreaterThanOrEqualTo(minExact);
+        limits.verify(language + " " + profile, scores);
         assertThat(scores.full).isGreaterThanOrEqualTo(minCovered);
         assertThat(scores.exposedUnits).isLessThanOrEqualTo(maxExposed);
-        assertThat(scores.excessUnits).isLessThanOrEqualTo(maxExcess);
     }
 }

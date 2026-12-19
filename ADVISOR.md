@@ -34,7 +34,11 @@ var answer = client.prompt().user("Prepare a reply for demo@example.org.").call(
 var chunks = client.prompt().user("Prepare a reply for demo@example.org.").stream().content();
 ```
 
-The opt-in switch defaults to false. When enabled, startup requires a resolvable ChatModel, a DispatchReview, and the detector listed below. Any competing builder bean, even a primary one, prevents startup. Disable the feature with `spring.incognito.advisor.enabled=false` to return to ordinary Spring AI builder configuration. The global `spring.incognito.enabled=false` also disables this protection. Detection profiles apply only to this advisor.
+The opt-in switch defaults to false. When enabled, startup requires a resolvable ChatModel, a DispatchReview, and the detector listed below. Any competing builder bean, even a primary one, prevents startup. Disable the feature with `spring.incognito.advisor.enabled=false` to return to ordinary Spring AI builder configuration. The global `spring.incognito.enabled=false` also disables this protection and skips validation of subordinate switches.
+
+Use `true` or `false` for both switches. A malformed value such as `spring.incognito.advisor.enabled=treu` fails startup. A missing or misspelled property name can still leave the ordinary builder active. Verify the outgoing messages as in the [packaged client tests](examples/boot/README.md).
+
+The guarded builder and the [auto-configured local pseudonymizer](STARTER.md#local-pseudonymization) share a detection profile and additional rules. Only the guarded builder requires `DispatchReview`.
 
 | Profile | Detection | Required beans |
 | --- | --- | --- |
@@ -42,7 +46,7 @@ The opt-in switch defaults to false. When enabled, startup requires a resolvable
 | strict | Balanced plus broader heuristics | Detector and DispatchReview |
 | performance | Rules only, skips the local detector even if present | DispatchReview |
 
-The ONNX switch is independent. Disable it if the model is unused. A dedicated manual client can use `IncognitoAdvisor.builder(model, detector, review).build()`. The factory uses exactly the supplied detector. To match Boot's balanced policy, pass `DetectionProfile.BALANCED.detector(local)`.
+The ONNX switch is independent. Disable it if the model is unused. A dedicated manual client can use `IncognitoAdvisor.builder(model, detector, review).build()`. The factory uses exactly the supplied detector. `DetectionProfile.BALANCED.detector(local)` includes the built-in balanced policy. Add any configured patterns or `DetectionRule` beans explicitly when composing a detector for this manual client.
 
 ## Optional continuity
 

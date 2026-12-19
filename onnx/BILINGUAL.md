@@ -29,7 +29,7 @@ The fixture and PERFORMANCE tests run without model files. An omitted model prop
 - **Exact** requires identical offsets and type. FP counts predictions without an exact match, including fragments, expanded spans and type disagreements. F1 uses these exact matches. Controls flagged counts negative messages with any hit.
 - **Tokenized rows** counts messages with at least one substitution. For each, the test rejects restoration with an empty allowlist. All messages must round-trip exactly with their own authorized tokens. A missed value can survive unchanged and still pass restoration.
 
-The rules-only test checks per-file floors for fully covered and exact spans and ceilings on unmatched predictions. It requires zero excess units and zero flagged controls. For BALANCED and STRICT, any uncovered unit now fails the test. The allowed excess and control alarms come from the same fixed files. The English evasion controls account for the 13 excess UTF-16 units allowed on that split.
+Each profile has per-file floors for fully covered and exact spans and ceilings on unmatched predictions. The rules-only test requires zero excess units and zero flagged controls. For BALANCED and STRICT, any uncovered unit fails the test. The allowed excess and control alarms come from the same fixed files. The English evasion controls account for the 13 excess UTF-16 units allowed on that split.
 
 ## Regression results and historical baselines
 

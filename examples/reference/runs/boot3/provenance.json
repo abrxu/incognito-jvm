@@ -1,0 +1,14 @@
+{
+  "revision": "f76582b1bffd988308d87b784fa9225a653192dd",
+  "jar_sha256": "9db57b667351b4c64b84f19341545299e035a0a14bb1fa3bf724a9135f8b39d9",
+  "http": {
+    "start_utc": "2026-12-19 07:26:24",
+    "finish_utc": "2026-12-19 08:26:28",
+    "exit_code": 0
+  },
+  "mixed": {
+    "start_utc": "2026-12-19 07:26:24",
+    "finish_utc": "2026-12-19 08:26:31",
+    "exit_code": 0
+  }
+}

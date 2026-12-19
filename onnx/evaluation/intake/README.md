@@ -46,7 +46,7 @@ outside all labels. No profile flagged any of the ten controls per language.
 | EN | Strict | 31 / 5 / 5 | 86.1% | 86.1% | 86.1% | 35/36 | 14/608 | 13/2447 |
 
 - Both model-backed profiles missed the uppercase name on English line 32. The line had zero hits, so the guarded client would refuse it. This test evaluates detection and never dispatches.
-- Balanced covered all ten document spans. Eight received a different label, including passports and licenses classified more specifically than the coarse DOCUMENT annotation. One English email became SENSITIVE. We retained the original labels.
+- Balanced covered all ten DOCUMENT spans. Of eight type disagreements, five were accurate finer labels for two Brazilian identity cards, two passports and a driver's license. Three contradicted the Portuguese text. The model-backed profile classified the passports on lines [11](portuguese.txt#L11) and [26](portuguese.txt#L26) as RG and the driver's license on [line 35](portuguese.txt#L35) as CPF. One English email became SENSITIVE. We retained the original labels.
 - Performance missed every annotated name on this first pass. Its rules can be useful on a bounded format. An email match alone does not establish that a message can be sent.
 
 ## Regression after changes to name fields
@@ -64,6 +64,20 @@ It left 223 PT-BR and 181 English units exposed. Of the 27 incomplete messages,
 **11 already had another detection** (7 PT-BR and 4 English). The
 `incompleteWithHits` count isolates these cases. Rejecting only empty hit lists
 would still let these messages through. Review the whole candidate locally.
+
+## Regression after changes to document fields
+
+With the rules at `7728d1f`, all profiles returned PASSPORT for the two
+Portuguese passports and DRIVER_LICENSE for the CNH. The tests check these
+subtypes separately. The frozen DOCUMENT labels still count all five
+Portuguese subtypes as unmatched predictions. Balanced still covered 76/76
+spans across both languages, with 67 exact matches and no excess masking.
+
+Performance covered two additional passports. PT-BR coverage rose to 28/40
+and exposed units fell to 207/736. Exact precision fell to 82.1% (23 TP, 5 FP,
+17 FN) because the two new matches used the specific passport type. English
+scores were unchanged. Across both languages, 25 messages still had exposed
+values and 11 of those already had another detection. No control was flagged.
 
 ## Reproduce
 

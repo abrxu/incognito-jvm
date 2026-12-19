@@ -87,7 +87,7 @@ For each committed turn, the test reconstructs original offsets from the tokens,
 - **Full coverage** requires every UTF-16 unit inside the annotation to be masked. A merged token or several adjacent tokens can cover a value.
 - **Exact** requires one prediction with matching start, end and type. Overlapping rules and model predictions can produce a generic `SENSITIVE` token. Type conflicts matter for applications that use typed links.
 - **Controls flagged** counts unmarked messages with any substitution. **Extra units** counts masked positions outside annotations on all messages.
-- For BALANCED and STRICT, each language and batch must retain full coverage, a minimum exact count and ceilings on control alarms and extra masked units. A detector that hides the entire message fails these checks.
+- For BALANCED and STRICT, each language and batch must retain full coverage, a minimum exact count and ceilings on unmatched predictions, control alarms and extra masked units. Splitting one mistyped span into multiple tokens can increase unmatched predictions while leaving coverage unchanged.
 
 ## Checks without model files
 

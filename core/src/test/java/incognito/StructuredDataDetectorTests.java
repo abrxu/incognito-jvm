@@ -27,6 +27,10 @@ class StructuredDataDetectorTests {
                 arguments("DATE_OF_BIRTH", "DOB ", "0 3 / 2 0 / 1 9 9 2"),
                 arguments("DATE_OF_BIRTH", "Nasceu em ", "1 9 9 3 - 0 2 - 0 4"),
                 arguments("PASSPORT", "Passport number ", "XX-ABC-Z0001234"),
+                arguments("PASSPORT", "Em “Passaporte”, informei ", "ZA000136"),
+                arguments("PASSPORT", "Troquei o passaporte e agora o número é ", "ZZ000842"),
+                arguments("DRIVER_LICENSE", "A CNH tem o numero de registro: ", "00000000938"),
+                arguments("DRIVER_LICENSE", "Em 'CNH' preenchi ", "00000000361"),
                 arguments("DOCUMENT", "Documento de teste ", "ID-XYZ-07400"),
                 arguments("DOCUMENT", "State ID ", "D L - F A K E - 9 9 9 9 9"),
                 arguments("DOCUMENT", "Documento ", "00000000"),
@@ -39,6 +43,16 @@ class StructuredDataDetectorTests {
                 arguments("SSN", "SSN: ", "666000001"),
                 arguments("CREDIT_CARD", "Card ", "0000.0000.0000.0000"),
                 arguments("CREDIT_CARD", "Cartão ", "4111 1111 1111 1111"));
+    }
+
+    @Test
+    void documentFieldsDoNotConsumeDatesOtherLabelsOrUnrelatedNumbers() {
+        for (var text : List.of("No campo “passaporte” digitei 2026-08-15.", "A CNH tem o número de protocolo 00000000123.",
+                "O passaporte e agora o número do lote ZZ000136.", "Em 'passaporte' informei o RG ZZ000136.",
+                "No campo “passaporte” digitei ZZ0001362.", "A CNH tem número de registro 00000000123A.",
+                "O passaporte expirou. Agora o número é ZZ000136.")) {
+            assertThat(detector.detect(text)).as(text).isEmpty();
+        }
     }
 
     @ParameterizedTest

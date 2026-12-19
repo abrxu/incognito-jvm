@@ -10,6 +10,12 @@ The starter targets Java 21, Spring Boot 4.2.1 and Spring AI 2.1.1. Try the [iso
 </dependency>
 ```
 
+## Feature switches
+
+Use `true` or `false` (case-insensitive) for `spring.incognito.enabled` and the `enabled` switches for `advisor`, `pseudonymization`, `conversation` and `onnx`. The global switch defaults to `true`. The four features default to `false`. When ONNX is enabled, the same rule applies to `spring.incognito.onnx.metrics-enabled`, which defaults to `false`.
+
+An invalid value on a recognized switch stops startup, even with lazy initialization. In a properties file, aliases such as `1`, `on` or `yes` are invalid. Setting `spring.incognito.enabled=false` leaves application beans untouched and skips validation of subordinate switches. Check the property names too. A misspelled key can leave a feature at its default.
+
 ## Local pseudonymization
 
 For local text processing, enable the `Pseudonymizer` bean and select a profile. The first two settings below are enough for built-in rules without a `ChatModel`, ONNX files or any additional beans. The remaining settings add two optional domain rules.
@@ -117,17 +123,17 @@ spring:
       metrics-enabled: false
 ```
 
-Use `model: pii-br` for Brazilian Portuguese (the default, also used when `model` is omitted). Use `model: pii-distilbert-en` and `directory: /opt/models/pii-en` for English. The model directory must contain the pinned files for the selected model as described in [ONNX.md](ONNX.md). The context closes its managed model on shutdown. An unknown model, missing module, invalid directory or unsupported weights fail startup when local inference is enabled.
+Use `model: pii-br` for Brazilian Portuguese (the default, also used when `model` is omitted). Use `model: pii-distilbert-en` and `directory: /opt/models/pii-en` for English. The model directory must contain the pinned files for the selected model as described in [ONNX.md](ONNX.md). The context closes its managed model on shutdown.
+
+With eager initialization, an unknown model, missing module, invalid directory or unsupported weights stop startup when the starter manages the detector. With `spring.main.lazy-initialization=true`, checks for an otherwise unused detector can wait until bean creation. Resolve it during startup if your service needs to verify local inference before accepting traffic.
 
 The example shows the defaults for CPU threads, admission and metrics. To try one CPU thread per ONNX operation, set `spring.incognito.onnx.intra-op-threads=1` in application.properties. Both built-in models accept a positive integer. The count includes the calling thread. The session shares its workers across requests.
 
 `max-concurrent-inferences` independently sets the positive limit on active detector calls. The pending limit and queue timeout must be nonnegative. Zero for either requests immediate admission or rejection. A full queue or expired wait blocks dispatch. To enable Micrometer, set `metrics-enabled: true` and provide a single or primary `MeterRegistry`. The starter creates no registry or exporter. Custom `Detector` beans manage their own limits and metrics.
 
-**Upgrading** — The previous queue had no bound. The starter settings record and `InferenceLimits` each append an `intraOpThreads` component. All previous constructors remain available and use two intra-op threads. Update record patterns for the new component and exhaustive switches on dispatch reasons. See [overload handling, Micrometer and container sizing](OPERATIONS.md).
+**Upgrading from `f76582b`** — The existing queue defaults remain 16 waiting requests and a one-second admission timeout. The starter settings record and `InferenceLimits` each append an `intraOpThreads` component. All previous constructors remain available and use two intra-op threads. Update record patterns for the new component. See [overload handling, Micrometer and container sizing](OPERATIONS.md).
 
 The `Detector` bean works without a `ChatModel`. Its selection is independent of the downstream Spring AI `ChatModel`, which the application configures through its chosen Spring AI provider. The host can inject the detector for local detection. Enabling the detector does not automatically scan outgoing traffic.
-
-The main switch defaults to true and the ONNX switch defaults to false. Setting spring.incognito.enabled to false disables the starter's auto-configuration, leaving application-defined beans untouched.
 
 To include the synthetic local model smoke tests, run `./mvnw -pl starter -am test -Dincognito.ptbr.directory=/opt/models/pii-br -Dincognito.en.directory=/opt/models/pii-en`. These tests verify wiring, local inference and shutdown. General detection quality requires separate evaluation.
 

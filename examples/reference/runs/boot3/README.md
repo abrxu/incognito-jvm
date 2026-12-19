@@ -18,7 +18,7 @@ The line charts show the 95th percentile (p95) for each window. HTTP latency cov
 | English | 2026-12-19 07:26:24 | 60 | 59.201–60.863 | 3,600.922 | 20.90 |
 | Brazilian Portuguese | 2026-12-19 07:26:24 | 60 | 57.220–62.583 | 3,601.489 | 6.37 |
 
-HTTP elapsed time sums steady windows, excluding probes, the burst and gaps between samples. Each mixed lane reports its own latest elapsed time. Start times come from the launch records.
+HTTP elapsed time sums steady windows, excluding probes, the burst and gaps between samples. Each mixed lane reports its own latest elapsed time. The [run record](provenance.json) lists driver launch and finish times, exit codes, source revision and JAR digest.
 
 ## HTTP and server-sent events
 

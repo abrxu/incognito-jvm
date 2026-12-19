@@ -9,6 +9,10 @@ final class StructuredDataDetector implements Detector {
     private static final String BREAK = "\\h{1,4}+";
     private static final String CONNECTOR = "(?:\\h{1,4}+(?:de|da|do|dela|dele|el|foi|consta|como|teste|test|is|was|as|"
             + "number|code|says|should be|número|é|em|para|deveria ser|deve ser|on|to)){0,4}[\\h:=,#\"'>]{1,8}+";
+    // Longer field entries require a specific Brazilian document format. Never skip arbitrary words.
+    private static final String PT_DOCUMENT_ENTRY = "[\"'”’]?,?" + BREAK
+            + "(?:digitei|informei|preenchi|escrevi|(?:(?:e )?agora |tem )?(?:o )?n[uú]mero(?: de registro)?(?: é)?)"
+            + "[\\h:=]{1,8}+[\"'“‘]?";
     private static final String CEP_CUE = "\\b(?:cep|zipcode|código postal|codigo postal)(?: de (?:casa|entrega|residência))?"
             + "[\\h:?=,\"'>]{1,8}+";
     private static final Pattern CEP_PREFIX = Pattern.compile("(?iu)" + CEP_CUE + "\\z");
@@ -55,6 +59,7 @@ final class StructuredDataDetector implements Detector {
             match("CNPJ", "\\bcnpj(?: d[ao] (?:cliente|titular|empresa|fornecedor))?" + CONNECTOR
                     + "([a-z0-9]{12}\\d{2})(?![\\p{L}\\d])"),
             match("DRIVER_LICENSE", "\\bcnh(?:,?\\h{1,4}(?:que é|escrevi)|\\.\\h{1,4}é)?" + CONNECTOR + "(" + digits(11) + ")(?!\\d)"),
+            match("DRIVER_LICENSE", "\\bcnh" + PT_DOCUMENT_ENTRY + "(\\d{11})\\b"),
             match("RG", "(?<!\\d)(\\d{8}-[0-9X]|\\d{2}[.\\h]\\d{3}[.\\h]\\d{3}[\\h-][0-9X])(?!\\d)"),
             text -> ACCOUNT.matcher(text).results().map(hit -> {
                 var type = hit.start("iban") >= 0 ? "IBAN" : hit.start("card") >= 0 ? "CREDIT_CARD" : "CNPJ";
@@ -66,6 +71,7 @@ final class StructuredDataDetector implements Detector {
                     + "(?:[,\\h]{1,4}(?:\\p{L}{1,18}\\h{1,4}){0,5}(?:como|as)[\\h:=]{1,4}|" + CONNECTOR + ")"
                     + "(?:n(?:[º°]|o\\.?)" + SPACE + ")?(" + ID + "|" + SPLIT_ID + "|[a-z]{1,3}"
                     + BREAK + "\\d(?:" + SPACE + "\\d){4,9})\\b"),
+            match("PASSPORT", "\\bpassaporte" + PT_DOCUMENT_ENTRY + "([a-z]{2}\\d{6})\\b"),
             match("DRIVER_LICENSE", "\\b(?:(?:driving|driver(?:['’]s)?) )?licen[sc]e" + CONNECTOR
                     + "([a-z]{1,4}-\\d(?:-\\d{2,6}){1,3}|" + REFERENCE + "|" + ID + ")\\b"),
             match("DOCUMENT", "\\b" + FILE + FILE_QUALIFIER + CONNECTOR

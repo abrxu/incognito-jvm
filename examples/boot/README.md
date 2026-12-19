@@ -49,4 +49,4 @@ The streaming test moves the instruction onto the injected builder with `.defaul
 
 ## Verify locally
 
-Follow the [packaged consumer instructions](../README.md) and run `sh examples/verify.sh` from the repository root. The Boot module runs five migration tests and the [100-turn conversation test](src/test/java/example/ClinicConsumerTest.java). No credentials or model files are needed. Before connecting a provider, repeat these assertions with a local model and synthetic examples for each application route.
+Follow the [packaged consumer instructions](../README.md) and run `sh examples/verify.sh` from the repository root. The Boot module runs migration tests and the [100-turn conversation test](src/test/java/example/ClinicConsumerTest.java). The migration checks include invalid switch values with lazy initialization and the ordinary builder after an explicit global disable. No credentials or model files are needed. Before connecting a provider, repeat these assertions with a local model and synthetic examples for each application route.

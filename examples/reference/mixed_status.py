@@ -24,6 +24,7 @@ class Window(NamedTuple):
     p95: tuple
     heap: float
     rss: float
+    denied_by_size: tuple
 
 
 def read_window(batch, previous):
@@ -51,7 +52,7 @@ def read_window(batch, previous):
     cycles = totals[0] // sum(PER_CYCLE)
     if any(row[0] != cycles * expected for row, expected in zip(counts, PER_CYCLE)):
         raise InvalidRun("Incomplete conversation cycle")
-    return Window(elapsed, totals, tuple(latencies), heap, rss)
+    return Window(elapsed, totals, tuple(latencies), heap, rss, tuple(row[3] for row in counts))
 
 
 def windows(path, final):
