@@ -63,7 +63,7 @@ try (var local = new PtBrDetector(Path.of(System.getenv("MODEL_DIR")));
 }
 ```
 
-Replace the detector class and directory for English. In a service, reuse a detector until shutdown. Each detector owns one CPU session with two intra-op threads. By default it admits one inference at a time. Use a separate scope or authorized conversation for each security context. A failure stops processing. The local candidate still requires review. Choose a [guarded client](ADVISOR.md) for reviewed dispatch.
+Replace the detector class and directory for English. In a service, reuse a detector until shutdown. Each detector owns one CPU session. The defaults are two intra-op threads and one active inference at a time. Use a separate scope or authorized conversation for each security context. A failure stops processing. The local candidate still requires review. Choose a [guarded client](ADVISOR.md) for reviewed dispatch.
 
 ## Parallel calls
 
@@ -76,7 +76,9 @@ var detector = DetectionProfile.BALANCED.detector(model);
 
 Reuse the detector for the life of the service. Call `model.close()` at shutdown. Spring manages this when using [the starter](STARTER.md). Keep the scope or conversation separate for each authorized context. The same conversation still permits only one active turn.
 
-Both detector classes accept `InferenceLimits` in place of the integer. Existing constructors now bound waiting to 16 pending callers and one second per admission. Interrupting a waiting caller restores its interrupt status and aborts detection. A native call already in progress can still run to completion. Closing wakes queued callers, rejects new work and waits for active calls before releasing native resources. Repeated close is safe.
+Both detector classes accept `incognito.onnx.InferenceLimits` in place of the integer. To try a single CPU thread per ONNX operation with the default queue, use `new InferenceLimits(1).withIntraOpThreads(1)`. To also tune admission, pass the active limit, waiting limit, timeout and positive thread count to the four-argument constructor.
+
+The default queue allows 16 pending callers and one second per admission. Interrupting a waiting caller restores its interrupt status and aborts detection. A native call already in progress can still run to completion. Closing wakes queued callers, rejects new work and waits for active calls before releasing native resources. Repeated close is safe.
 
 The service must still bound outstanding requests and enforce deadlines. See [overload handling and metrics](OPERATIONS.md) for plain Java examples, Spring Boot settings and container load tests.
 

@@ -108,6 +108,7 @@ spring:
       enabled: true
       model: pii-br
       directory: /opt/models/pii-br
+      intra-op-threads: 2
       max-concurrent-inferences: 1
       max-pending-inferences: 16
       queue-timeout: 1s
@@ -116,9 +117,11 @@ spring:
 
 Use `model: pii-br` for Brazilian Portuguese (the default, also used when `model` is omitted). Use `model: pii-distilbert-en` and `directory: /opt/models/pii-en` for English. The model directory must contain the pinned files for the selected model as described in [ONNX.md](ONNX.md). The context closes its managed model on shutdown. An unknown model, missing module, invalid directory or unsupported weights fail startup when local inference is enabled.
 
-The values above are the defaults for concurrency, queueing and metrics. Each managed session admits a positive number of active calls. The pending limit and queue timeout must be nonnegative. Zero for either requests immediate admission or rejection. A full queue or expired wait blocks dispatch. To enable Micrometer, set `metrics-enabled: true` and provide a single or primary `MeterRegistry`. The starter creates no registry or exporter. Custom `Detector` beans manage their own limits and metrics.
+The example shows the defaults for CPU threads, admission and metrics. To try one CPU thread per ONNX operation, set `spring.incognito.onnx.intra-op-threads=1` in application.properties. Both built-in models accept a positive integer. The count includes the calling thread. The session shares its workers across requests.
 
-**Upgrading** — The previous queue had no bound. The settings record now has six components and retains the one-, two- and three-argument constructors. Update record patterns and exhaustive switches on dispatch reasons. See [overload handling, Micrometer and container sizing](OPERATIONS.md).
+`max-concurrent-inferences` independently sets the positive limit on active detector calls. The pending limit and queue timeout must be nonnegative. Zero for either requests immediate admission or rejection. A full queue or expired wait blocks dispatch. To enable Micrometer, set `metrics-enabled: true` and provide a single or primary `MeterRegistry`. The starter creates no registry or exporter. Custom `Detector` beans manage their own limits and metrics.
+
+**Upgrading** — The previous queue had no bound. The starter settings record and `InferenceLimits` each append an `intraOpThreads` component. All previous constructors remain available and use two intra-op threads. Update record patterns for the new component and exhaustive switches on dispatch reasons. See [overload handling, Micrometer and container sizing](OPERATIONS.md).
 
 The `Detector` bean works without a `ChatModel`. Its selection is independent of the downstream Spring AI `ChatModel`, which the application configures through its chosen Spring AI provider. The host can inject the detector for local detection. Enabling the detector does not automatically scan outgoing traffic.
 

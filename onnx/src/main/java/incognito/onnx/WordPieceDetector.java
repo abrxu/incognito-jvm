@@ -27,10 +27,12 @@ abstract class WordPieceDetector implements Detector, AutoCloseable {
     private final OrtSession session;
     private final Detector hybrid = Detector.combine(this::infer, Detector.baseline());
     private final InferenceGate gate;
+    private final int intraOpThreads;
 
     WordPieceDetector(Path directory, String filename, String vocabularyHash, String modelHash,
             List<String> types, boolean usesSegments, InferenceLimits limits, InferenceObserver observer) {
         this.gate = new InferenceGate(limits, observer);
+        this.intraOpThreads = limits.intraOpThreads();
         this.types = List.copyOf(types);
         this.usesSegments = usesSegments;
         try {
@@ -41,7 +43,7 @@ abstract class WordPieceDetector implements Detector, AutoCloseable {
             tokenizer = new CasedWordPiece(Files.readAllLines(vocabulary));
             environment = OrtEnvironment.getEnvironment();
             try (var options = new OrtSession.SessionOptions()) {
-                options.setIntraOpNumThreads(2);
+                options.setIntraOpNumThreads(intraOpThreads);
                 session = environment.createSession(weights.toString(), options);
             }
         }
@@ -77,6 +79,11 @@ abstract class WordPieceDetector implements Detector, AutoCloseable {
 
     List<Hit> filter(String text, List<Hit> hits) {
         return hits;
+    }
+
+    /** Configured intra-op thread count for this session, including the calling thread. */
+    public int intraOpThreads() {
+        return intraOpThreads;
     }
 
     public int activeInferences() {
