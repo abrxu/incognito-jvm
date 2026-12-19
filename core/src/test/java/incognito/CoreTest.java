@@ -107,7 +107,7 @@ class CoreTest {
     @Test
     void handlesLongUnbrokenInputBeforeAnAccentedAddress() {
         String prefix = "a".repeat(65000) + " ";
-        String email = "olá+contato@exemplo.org";
+        String email = "olá+contato@example.org";
         assertThat(Detector.baseline().detect(prefix + email + ".")).containsExactly(
                 new Detector.Hit("EMAIL", prefix.length(), prefix.length() + email.length()));
     }

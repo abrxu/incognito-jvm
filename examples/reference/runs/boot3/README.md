@@ -77,7 +77,7 @@ Each interval contains 20 consecutive 30-second windows. The latency values are 
 
 ## How to read this run
 
-This baseline predates the fixes in [#26](https://github.com/abrxu/spring-incognito/pull/26). We used the [combined launcher](https://github.com/abrxu/spring-incognito/blob/43e3675/examples/reference/run_load.py) with the original packaged app, unmodified driver and test classes. No project builds ran during this complete hour.
+This baseline predates the fixes in [the corrected Boot 3 branch](https://github.com/abrxu/spring-incognito/tree/5426616a8b981e55de1071f65e9b4136a7f94d86). We used the [combined launcher](https://github.com/abrxu/spring-incognito/blob/43e3675/examples/reference/run_load.py) with the original packaged app, unmodified driver and test classes. No project builds ran during this complete hour.
 
 An earlier run on the same application ended when the cloud session restarted. It produced 73 complete steady windows in 36.5 minutes, with 390 HTTP 503s in 65,700 regular attempts. It shared resources with project builds. Those windows are excluded from all totals here. The overload counts describe separate conditions.
 

@@ -3,6 +3,8 @@ name: Evaluation or dataset
 about: Report a label or scoring error, or propose a synthetic evaluation batch.
 ---
 
+For a suspected vulnerability, [report it privately](https://github.com/abrxu/spring-incognito/security/policy). Keep security details out of this issue.
+
 Use invented examples only. Keep real inputs, logs, token mappings, model files and credentials out of the report.
 
 ## What needs review?

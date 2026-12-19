@@ -1,0 +1,20 @@
+# Security policy
+
+Spring Incognito is in development. Builds are local snapshots. Include the exact commit in your report because different revisions can share the same snapshot version.
+
+## Report a vulnerability privately
+
+If a guarded call bypasses review, a scope restores another user's values or you suspect any other vulnerability, keep the details out of issues, discussions and pull requests. Coordinate disclosure with the maintainers before publishing a reproduction or fix.
+
+1. Open the repository's **Security** tab on GitHub. If **Report a vulnerability** is available, use it to send a private report.
+2. If that option is missing, open an issue titled **Request for a confidential contact**. Ask only “How can I reach a maintainer privately?” Leave out all details, links and attachments. Wait for a confidential channel before sharing the report.
+
+## What to include privately
+
+- The commit, affected module or API, JDK and relevant framework versions.
+- The expected protection, what happened instead and who could be affected.
+- The smallest steps or local test that reproduces the problem with invented data. For dispatch problems, use a local stub and report the number of calls.
+
+**Use synthetic data only**, even in a private report. Never send real prompts, transcripts, production logs, token mappings, credentials or model files. A pseudonymized transcript can still identify someone.
+
+For routine detection misses, extra masking or scoring errors, use the [contribution guide](CONTRIBUTING.md#report-a-problem). If you are unsure whether a problem has security implications, report it privately.

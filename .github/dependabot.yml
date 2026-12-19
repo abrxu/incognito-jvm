@@ -1,0 +1,33 @@
+version: 2
+# Enable Dependabot alerts and security updates in the repository settings.
+# Zero disables routine version PRs. Security fixes have a separate limit.
+updates:
+  - package-ecosystem: maven
+    # The root POM includes reactor modules, but the examples build independently.
+    directories: ['/', '/examples/*']
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 0
+    groups:
+      maven-security:
+        applies-to: security-updates
+        patterns: ['*']
+  - package-ecosystem: gradle
+    # Gradle alerts require dependency submission to the dependency graph.
+    directory: /examples/gradle
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 0
+    groups:
+      gradle-security:
+        applies-to: security-updates
+        patterns: ['*']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 0
+    groups:
+      actions-security:
+        applies-to: security-updates
+        patterns: ['*']

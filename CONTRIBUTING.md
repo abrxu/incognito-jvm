@@ -6,6 +6,8 @@ A missed email, an overmasked reference or a failing consumer build makes a usef
 
 ## Report a problem
 
+For a suspected vulnerability, [report it privately](SECURITY.md). Keep the details out of issues and pull requests, even if the reproduction uses invented data.
+
 Use the [synthetic reproduction template](.github/ISSUE_TEMPLATE/synthetic-reproduction.md). For detection, pair the smallest failing input with a nearby case that should stay visible. For example, these two cases specify the behavior of `Detector.baseline()`.
 
 | Synthetic input | Expected result |

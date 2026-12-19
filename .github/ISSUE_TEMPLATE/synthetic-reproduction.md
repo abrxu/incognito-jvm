@@ -1,7 +1,9 @@
 ---
 name: Synthetic reproduction
-about: Report a missed match, extra masking, incorrect reference or unexpected dispatch.
+about: Report a missed match, extra masking, incorrect reference or other routine bug.
 ---
+
+For a suspected vulnerability, [report it privately](https://github.com/abrxu/spring-incognito/security/policy). Keep security details out of this issue.
 
 Invent a minimal example from scratch, even in private reports. Omit real prompts, transcripts, logs, token mappings, credentials and model files.
 

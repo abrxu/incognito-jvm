@@ -1,0 +1,28 @@
+name: Dependency review
+on:
+  pull_request:
+    paths:
+      - '**/pom.xml'
+      - '**/*.gradle'
+      - '**/*.gradle.kts'
+      - '**/gradle.properties'
+      - '**/gradle.lockfile'
+      - '**/*.versions.toml'
+      - '.github/workflows/*.yml'
+      - '.github/workflows/*.yaml'
+permissions:
+  contents: read
+jobs:
+  review:
+    # Dependency review is unavailable for private repositories on GitHub Free.
+    if: github.event.repository.visibility == 'public'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      # The action compares GitHub's dependency graph using the PR's base and head SHAs.
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          fail-on-scopes: runtime, development, unknown
+          license-check: false
+          show-openssf-scorecard: false

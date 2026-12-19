@@ -81,7 +81,7 @@ Each interval contains 20 consecutive 30-second windows. The latency values are 
 
 ## How to read this run
 
-The [original Boot 3 run](../boot3/README.md) used the same framework versions, input, model files, CPU placement and heap sizes. This run includes the changes proposed in [#26](https://github.com/abrxu/spring-incognito/pull/26). No project builds ran during either complete hour. The cloud host was shared, so these figures do not isolate the effect of any individual change.
+The [original Boot 3 run](../boot3/README.md) used the same framework versions, input, model files, CPU placement and heap sizes. This run includes the changes from [the corrected Boot 3 branch](https://github.com/abrxu/spring-incognito/tree/5426616a8b981e55de1071f65e9b4136a7f94d86). No project builds ran during either complete hour. The cloud host was shared, so these figures do not isolate the effect of any individual change.
 
 The [application and workload sources](https://github.com/abrxu/spring-incognito/tree/a09a48120960e2225fe888a49137bde184c65d73/examples/reference) come from `a09a4812`. Both loads ran concurrently in one Linux x86-64 cloud environment, with an AMD EPYC 9V74, a shared four-CPU quota and a 16 GiB memory limit. The application used Temurin 25.0.5.1, the mixed JVM used Temurin 21.0.13.1, and both used ONNX Runtime 1.22.0 and the [pinned models](../../../../ONNX.md). The HTTP application and driver shared logical CPUs 2–3. The mixed JVM ran on 0–1 with nice level 12. Each JVM reported two available processors. Heap limits were 256 MiB for HTTP and 192 MiB for mixed.
 

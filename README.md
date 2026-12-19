@@ -57,7 +57,7 @@ Use the [guarded client](ADVISOR.md) for free text. Local rules and optional ONN
 
 ## Compatibility
 
-The library targets Java 21 so applications on either JDK can use the same JARs. [CI](.github/workflows/verify.yml) runs the JVM tests and packaged examples on both JDKs without model weights. This branch targets Boot 4.2 and Spring AI 2.1. Applications using Boot 3 and Spring AI 1.1 should keep the [previous integration](https://github.com/abrxu/spring-incognito/pull/26) in a separate checkout. The snapshots share coordinates, so stage each checkout independently. See the [migration checks](SPRING-PRACTICES.md#upgrading-a-host-application) before enabling the guard.
+The library targets Java 21 so applications on either JDK can use the same JARs. [CI](.github/workflows/verify.yml) runs the JVM tests and packaged examples on both JDKs without model weights. This branch targets Boot 4.2 and Spring AI 2.1. Applications using Boot 3 and Spring AI 1.1 should keep the [previous integration](https://github.com/abrxu/spring-incognito/tree/5426616a8b981e55de1071f65e9b4136a7f94d86) in a separate checkout. The snapshots share coordinates, so stage each checkout independently. See the [migration checks](SPRING-PRACTICES.md#upgrading-a-host-application) before enabling the guard.
 
 ## Try it locally
 
@@ -179,6 +179,8 @@ For one command that provisions both pinned models and checks for skipped suites
 With dependencies cached, add `-o` to Maven. Open [the offline replay](demo/README.md) at `demo/target/spring-incognito.html` after the full build. Select **Conversation** to inspect the provider JSON before and after a clarification, or **Blocked** to see a rejected dispatch.
 
 ## Contributing
+
+For security issues, [request a private channel](SECURITY.md) before sharing details.
 
 See [Contributing](CONTRIBUTING.md) for focused tests and a minimal report. Try [adding a language rule](examples/plain/LANGUAGES.md) or start with the [backlog](BACKLOG.md) and [test conventions](SPRING-PRACTICES.md). Include a minimal synthetic example, the expected protected spans and a regression test. Never submit real prompts, originals, token mappings, credentials, model weights or production logs.
 
