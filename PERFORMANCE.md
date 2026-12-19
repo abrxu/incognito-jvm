@@ -32,6 +32,11 @@ of that turn on the corrected Boot 3 build and 1,090 on Boot 4. A repeatable
 denial can pass the stability test, so [model qualification](CONTRIBUTING.md#add-or-review-detection-evidence)
 also checks every template on calls and streams.
 
+In a separate [Boot 4 comparison of one and two ONNX threads](examples/reference/runs/boot4/threads/README.md),
+using one thread in the service reduced mean CPU use across the two JVMs
+and drivers from 3.39 to 2.60 cores. The median window p50 rose from 14.1 to
+18.7 ms. Each setting ran twice for five minutes on the same short HTTP inputs.
+
 For one hour of concurrent PT-BR and English conversations under Linux CPU and memory limits, see the [bilingual stability test](examples/reference/MIXED.md).
 
 To run both a packaged HTTP service and those conversations concurrently, use the [combined load test](examples/reference/LOAD.md). It includes a short smoke test and completion checks for both drivers.

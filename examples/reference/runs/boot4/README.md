@@ -89,6 +89,8 @@ The [application and workload sources](https://github.com/abrxu/spring-incognito
 - The [mixed driver](../../MIXED.md) exercised the guarded client in process, using 21 turns per language and local inference in both languages. Review required the expected type and span at every substitution. Repetition measures consistency on these 42 messages. It provides no additional independent examples of detection accuracy.
 - Both chat models were in-process stubs. The results exclude external provider latency. A stable RSS sample alone cannot rule out a leak. The driver checks HTTP and SSE outcomes and scans Prometheus for the synthetic email domain and email token prefix. A separate check found neither marker in application logs. These checks cannot rule out other disclosure paths.
 
+For a separate CPU and latency comparison on this same JAR, see [one or two ONNX threads](threads/README.md). The four short runs are excluded from the one-hour figures.
+
 ## Verify the archive
 
 See the [combined runner](../../LOAD.md) for current reproduction commands and resource settings. Use the linked source revision to build this particular application. The archived [HTTP windows](http.csv), [mixed windows](mixed.csv) and [warm-up outcomes and drain marker](mixed-stderr.txt) contain no requests or token mappings. From the repository root, run
