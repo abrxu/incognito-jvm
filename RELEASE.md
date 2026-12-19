@@ -1,73 +1,65 @@
-# Publishing Incognito JVM 0.1.0
+# Publishing Incognito JVM
 
-This is the first release under `io.github.abrxu`. It targets Java 21 and includes the Java core, Spring AI adapter, Spring Boot starter, Micrometer integration, model installer, ONNX integration and experimental Quarkus JVM extension (runtime and deployment). Spring Boot uses [`incognito.*` settings](STARTER.md#configuration-prefix). The core works without models. [Models and native dependencies](THIRD-PARTY.md) have separate distribution terms.
+**Pushing a new tag such as `v0.1.0` publishes all eight libraries and both parent POMs to Maven Central.** Published versions are immutable. Tag only an approved commit already in `main`. The tag must equal `v` plus the version in the root POM. A local tag stays on your computer. PRs and manual [Maven Central](.github/workflows/central.yml) runs only preview the bundle.
 
-The release contains two parent POMs and eight libraries. Each library contributes a POM and three JARs (binary, sources and Javadoc). The demo, standalone applications and model weights stay outside the bundle.
+## One-time setup
 
-## Preview without credentials
-
-Use the wrapper with JDK 21 and Python 3.9+ from the repository root. The release profile signs and deploys by default, so **keep both skip flags for a preview**. Use a separate Maven repository to avoid installing an unpublished build into your usual cache.
-
-```sh
-./mvnw -B -ntp -Prelease,quarkus -Dquarkus.analytics.disabled=true \
-  -Dmaven.repo.local="$(mktemp -d)" \
-  -DskipUpload=true -Dgpg.skip=true clean deploy
-python3 scripts/verify-central.py target/central-publishing/central-bundle.zip --unsigned
-```
-
-The [Maven Central workflow](.github/workflows/central.yml) runs the same preview when dispatched with staging unchecked. A push or tag alone never uploads anything. The checker requires the expected files, four checksums per artifact and the project license in each JAR. An unsigned preview cannot be published.
-
-## Prepare the first release
-
-1. Sign in to the [Central Portal](https://central.sonatype.com/) with the maintainer's GitHub account. Check that [Namespaces](https://central.sonatype.com/publishing/namespaces) lists `io.github.abrxu` as verified. If it is missing, follow [Sonatype's namespace instructions](https://central.sonatype.org/register/namespace/).
-2. Choose a passphrase-protected OpenPGP signing key or create one locally with `gpg --full-generate-key`. Use a public project identity and a GitHub noreply address if desired. The key's user ID will be public. Back up the private key securely and keep it out of Git, logs and chat.
-3. Run `gpg --list-secret-keys --keyid-format long`. Set `FINGERPRINT` to the full fingerprint of the signing key. Publish only its **public** part with `gpg --keyserver hkps://keyserver.ubuntu.com --send-keys "$FINGERPRINT"`. Allow time for [Central to find the key](https://central.sonatype.org/publish/requirements/gpg/).
-4. Check the commit's [CI results](https://github.com/abrxu/incognito-jvm/actions), the [release inventory](THIRD-PARTY.md) and the [model qualification](CONTRIBUTING.md). Run `sh examples/verify-models.sh "$MODEL_ROOT"` followed by `sh examples/verify-quarkus.sh "$MODEL_ROOT"` using the same writable model directory. These commands can download the pinned models.
-5. Check that the repository and source links will be publicly accessible. From the approved clean commit, create the annotated tag with `git tag -a v0.1.0 -m "Incognito JVM 0.1.0"` and push it with `git push origin refs/tags/v0.1.0`. The tag must match the version in the root POM.
-
-Choose **one** of the following upload methods.
-
-## Option A — Sign locally and upload through the portal
-
-This route keeps the signing key on your machine and needs no CI secrets or Portal API token. In a clean checkout of the tag, run the following in Bash. Set `FINGERPRINT` in the same shell.
-
-```bash
-(
-  set -eu
-  test "$(git describe --tags --exact-match HEAD)" = v0.1.0
-  test -z "$(git status --porcelain)"
-  read -rs -p "Signing key passphrase " MAVEN_GPG_PASSPHRASE
-  echo
-  export MAVEN_GPG_PASSPHRASE
-  ./mvnw -B -ntp -Prelease,quarkus -Dquarkus.analytics.disabled=true \
-    -Dmaven.repo.local="$(mktemp -d)" \
-    -DskipUpload=true -Dgpg.keyname="${FINGERPRINT:?Set FINGERPRINT first}" clean deploy
-  python3 scripts/verify-central.py target/central-publishing/central-bundle.zip --signed --tag v0.1.0
-)
-```
-
-Check that GnuPG used the intended signing key and verified all 34 signatures. Use **Publish Component** in the [Central Portal](https://central.sonatype.com/publishing) to [upload the verified ZIP](https://central.sonatype.org/publish/publish-portal-upload/) at `target/central-publishing/central-bundle.zip`. Keep publishing manual. Never upload a preview or a test-key bundle.
-
-## Option B — Stage through GitHub Actions
-
-Create the `maven-central` GitHub environment, restrict deployments to reviewed release tags and configure approval where available. Use the local route if you cannot protect the environment. Store these four environment secrets.
+1. Sign in to the [Central Portal](https://central.sonatype.com/) with the maintainer's GitHub account. Confirm that [Namespaces](https://central.sonatype.com/publishing/namespaces) shows `io.github.abrxu` as verified. Follow the [namespace guide](https://central.sonatype.org/register/namespace/) if needed.
+2. [Generate a Central Portal user token](https://central.sonatype.org/publish/generate-portal-token/). Save its generated username and password securely.
+3. Use a dedicated, passphrase-protected OpenPGP signing key. To create one locally, run `gpg --full-generate-key`. The user ID becomes public. Use a project alias and a GitHub noreply address if desired. Back up the key securely. Run `gpg --list-secret-keys --keyid-format long` and set `FINGERPRINT` to the full fingerprint of that key.
+4. [Publish the public key](https://central.sonatype.org/publish/requirements/gpg/) with `gpg --keyserver hkps://keyserver.ubuntu.com --send-keys "$FINGERPRINT"`. Allow time for the key to propagate.
+5. In [GitHub Environments](https://github.com/abrxu/incognito-jvm/settings/environments) create `maven-central`, select deployment **tags** matching `v*` and add the four secrets below. If your plan lacks environments for private repositories, [repository secrets](https://github.com/abrxu/incognito-jvm/settings/secrets/actions) also work. Use that fallback only while all writers are trusted. Move secrets into the protected environment and remove repository copies when available.
 
 | Secret | Value |
 | --- | --- |
-| `CENTRAL_USERNAME` | Username from a [Central Portal user token](https://central.sonatype.org/publish/generate-portal-token/) |
+| `CENTRAL_USERNAME` | Username from the Central user token |
 | `CENTRAL_PASSWORD` | Password from the same token |
-| `MAVEN_GPG_PRIVATE_KEY` | ASCII-armored export of the dedicated signing key, including header and footer |
-| `MAVEN_GPG_PASSPHRASE` | Passphrase for that key |
+| `MAVEN_GPG_PRIVATE_KEY` | ASCII-armored signing key, including the header and footer |
+| `MAVEN_GPG_PASSPHRASE` | Passphrase for the signing key |
 
-Use the release tag as the workflow ref. For example, run `gh workflow run central.yml --ref v0.1.0 -f stage=true`. The preview checks the tag and bundle before the signing job receives credentials. The [publishing plugin](https://central.sonatype.org/publish/publish-portal-maven/) waits for validation with automatic publishing disabled. If a job times out, inspect the portal before retrying to avoid a duplicate deployment.
+On macOS, copy the private key directly to the clipboard with `gpg --armor --export-secret-keys "$FINGERPRINT" | pbcopy`. Paste only into the GitHub secret field on a trusted device. Clear the clipboard with `pbcopy < /dev/null`. Keep the key and tokens out of files in Git, chat and build logs.
 
-## Publish once
+## Review and authorization
 
-In the portal, wait for `VALIDATED`. Review the namespace, version, artifact list, signatures and tag. Drop an incorrect deployment before trying again. Click **Publish** only after review. Published versions are immutable. A correction requires a new version.
+- Follow the [compatibility policy](CONTRIBUTING.md#compatibility-and-versioning) and include a proposed version and migration notes in the PR. Check the entire diff since the last published tag.
+- Before giving others write access, [protect main and release tags](https://github.com/abrxu/incognito-jvm/settings/rules). Require a PR, passing checks and an independent maintainer's approval for changes to main. Dismiss stale approvals. Restrict creation of `v*` tags to release maintainers and block tag updates and deletion. Review workflow, build and dependency changes as privileged code. A workflow file in an untrusted tag could bypass checks inside that file.
+- A maintainer can release immediately after PR approval by pushing a tag. To require a second decision at release time, enable required reviewers and prevent self-review on the `maven-central` environment where supported. The job will pause before receiving secrets. These controls require repository settings. The workflow alone cannot enforce contributor consensus.
+
+## Preview without credentials
+
+Use JDK 21, Python 3.9+, Bash, curl and jq on Linux, or run the workflow manually on GitHub. The release profile normally signs and deploys, so keep **both** skip flags for a local preview.
+
+```sh
+./mvnw -B -ntp -Prelease,quarkus -Dquarkus.analytics.disabled=true \
+  -Dmaven.repo.local="$(mktemp -d)" -DskipUpload=true -Dgpg.skip=true clean deploy
+bundle=target/central-publishing/central-bundle.zip
+python3 scripts/verify-central.py "$bundle" --unsigned
+python3 scripts/release.py "$bundle"
+```
+
+Preview checks 34 artifacts, four checksums per artifact and the license in every JAR. It compares the eight binary JARs with the latest stable release from Central. Only the first `0.1.0` can proceed with no published parent. A tag from a failed upload does not become the compatibility baseline.
+
+## Release a version
+
+1. The first version is already set to `0.1.0`. For a subsequent patch, run `python3 scripts/prepare-version.py 0.1.1` on a review branch. Inspect `git diff` for the root version, reactor parents, example coordinates, launch scripts and current installation instructions. The command changes files only. Keep all modules on one exact version. Review the [inventory](THIRD-PARTY.md) and [CI results](https://github.com/abrxu/incognito-jvm/actions) at the intended commit. For the first release, make the repository and source links public before tagging.
+2. Qualify the pinned models with `sh examples/verify-models.sh "$MODEL_ROOT"` followed by `sh examples/verify-quarkus.sh "$MODEL_ROOT"`. Use the same writable model directory. These checks can download model files.
+3. After approval, push **one** new tag from the approved main commit. For the first release, use the following commands. The final command starts publication.
+
+```sh
+git switch main
+git pull --ff-only origin main
+git log -1 --oneline
+git tag -a v0.1.0 -m "Incognito JVM 0.1.0"
+git push origin refs/tags/v0.1.0
+```
+
+The [workflow](.github/workflows/central.yml) checks tag, version, main ancestry and the previous published tag. It builds the signed ZIP with upload disabled, verifies the signatures and compatibility of those exact bytes, then submits it once with [automatic publication](https://central.sonatype.org/publish/publish-portal-api/) and waits for `PUBLISHED`. Local Maven settings retain manual approval. The demo, examples and model weights stay outside the ZIP.
+
+If a run fails or times out, inspect the deployment ID in the [Central Portal](https://central.sonatype.com/publishing) **before retrying**. A timeout can follow a successful upload. Wait for a processing deployment. If upload never happened, fix credentials and rerun the original failed tag job. For a rejected deployment, resolve it in the portal first. For code changes or an already published version, use a new version and tag. Never move a release tag.
 
 ## Verify the published version
 
-After the deployment shows `PUBLISHED`, wait for Central to serve the artifacts. Test a fresh Maven repository to rule out locally installed copies of `0.1.0`.
+Allow time for Central to serve the artifacts. Check consumers in a fresh local repository, without staged artifacts.
 
 ```sh
 (
@@ -80,4 +72,4 @@ After the deployment shows `PUBLISHED`, wait for Central to serve the artifacts.
 )
 ```
 
-Check all four builds and confirm the artifacts came from Central. Remove local Gradle repository overrides for this group and use `mavenCentral()`. For Maven, keep using a fresh repository if you installed a development build with the same coordinates. Update the source-only installation instructions, publish release notes linking the tag, then move development to the next snapshot.
+Confirm downloads came from Central. Remove local Gradle repository overrides for this group and use `mavenCentral()`. Announce the version with release notes linking the tag and migration guidance. Update the source-only installation instructions.

@@ -79,6 +79,22 @@ Use `-Dincognito.breakdown=true` to inspect type and domain counts. [CorpusInven
 
 Check each module's `target/surefire-reports` for executed and skipped tests. In [ChallengeTests](onnx/CHALLENGE.md), the reserve, acceptance and audit batches run inside the language tests only when `incognito.holdout=true`. Check for those batches in the output even if the language tests report zero skips.
 
+## Compatibility and versioning
+
+Before the first publication, update callers, docs and tests together. After `0.1.0`, protect consumers even during 0.x. All modules share one version. Compare the full change since the latest stable version published to Maven Central. Use the highest impact across modules.
+
+| Change | Example | Next version from 0.1.0 |
+| --- | --- | --- |
+| Patch | Restore documented behavior without changing the supported API | `0.1.1` |
+| Minor | Add an optional detector, method or setting while keeping existing behavior | `0.2.0` |
+| Major | Remove a method, rename a configuration key, raise the JDK floor or break a supported default | `1.0.0` |
+
+For a breaking change, discuss affected applications, alternatives, deprecation and migration with maintainers before tagging. A major bump permits an intentional break after review. It never authorizes disclosure of sensitive values.
+
+The [release check](scripts/release.py) uses japicmp on public and protected members. A patch rejects API changes. A minor rejects detected binary or source incompatibilities. Major changes are reported for review. PRs still using the previous version get the compatibility check before the release bump. A matching tag cannot republish that version.
+
+Check behavior separately. The comparison ignores unresolved external supertypes and cannot prove compatibility of configuration binding, annotations, Kotlin call sites, bean selection, detection defaults, restoration permissions, telemetry or dispatch refusal. Run representative consumers, including previous configurations and failure cases, and document any migration.
+
 ## Open a pull request
 
 Link any related issue and list the checks you ran or skipped. For behavior changes, describe the difference and link the regression test. Update the affected guide and any relevant consumer example when an API or default changes. Report aggregate metrics and explain trade-offs such as increased masking of public codes.

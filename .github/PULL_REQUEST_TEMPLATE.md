@@ -2,6 +2,10 @@
 
 Link any related issue. Describe changes to behavior, defaults or APIs. If dispatch changes, explain what reaches the provider and when calls are refused.
 
+## Compatibility
+
+For consumer changes, name the published baseline or explain why there is none. Propose patch, minor or major with a reason. Include migration and rollback steps for affected callers, settings or defaults.
+
 ## How did you check it?
 
 List checks, results and relevant skips, including any missing models. For behavior changes, link the regression test and give the JDK version. Update affected guides and examples as needed.

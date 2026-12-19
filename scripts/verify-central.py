@@ -3,16 +3,13 @@ import argparse
 import hashlib
 import io
 from pathlib import Path
-import re
 import subprocess
 import tempfile
-import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
-ROOT = Path(__file__).resolve().parents[1]
+from release import LIBRARIES, ROOT, project_version
+
 LICENSE = (ROOT / "LICENSE").read_bytes()
-LIBRARIES = ("core", "micrometer", "model-setup", "onnx", "spring-ai",
-             "spring-boot-starter", "quarkus", "quarkus-deployment")
 PARENTS = ("parent", "quarkus-parent")
 CHECKSUMS = ("md5", "sha1", "sha256", "sha512")
 
@@ -53,9 +50,7 @@ def main():
     mode.add_argument("--unsigned", action="store_true")
     parser.add_argument("--tag", help="Require the release tag to match the root POM")
     args = parser.parse_args()
-    version = ET.parse(ROOT / "pom.xml").findtext("{*}version", "")
-    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
-        raise SystemExit(f"Expected a final release version, got {version!r}")
+    version = project_version()
     if args.tag is not None and args.tag != "v" + version:
         raise SystemExit(f"Expected tag v{version}")
 

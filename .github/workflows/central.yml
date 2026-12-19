@@ -1,12 +1,9 @@
 name: Maven Central
 on:
+  pull_request:
   workflow_dispatch:
-    inputs:
-      stage:
-        description: 'Sign and upload a release tag for manual approval in the Central Portal'
-        type: boolean
-        required: true
-        default: false
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
 
 permissions:
   contents: read
@@ -17,58 +14,63 @@ concurrency:
 
 jobs:
   preview:
+    if: github.event_name != 'push' || (github.event.created && !github.event.deleted && !github.event.forced)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - name: Require a release tag for uploads
-        if: inputs.stage && github.ref_type != 'tag'
-        run: |
-          echo "::error::Select the release tag or disable staging."
-          exit 1
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: '21'
-      - name: Build and check the bundle without credentials
+      - name: Test release checks
+        run: python3 -m unittest discover -s scripts
+      - name: Verify the bundle and compare the published API
         run: |
           ./mvnw -B -ntp -Prelease,quarkus -Dquarkus.analytics.disabled=true \
             -DskipUpload=true -Dgpg.skip=true clean deploy
+          bundle=target/central-publishing/central-bundle.zip
+          python3 scripts/verify-central.py "$bundle" --unsigned
           args=()
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             args+=(--tag "$GITHUB_REF_NAME")
           fi
-          python3 scripts/verify-central.py target/central-publishing/central-bundle.zip --unsigned "${args[@]}"
+          python3 scripts/release.py "$bundle" "${args[@]}"
 
-  stage:
+  publish:
     needs: preview
-    if: inputs.stage && github.ref_type == 'tag' && github.repository == 'abrxu/incognito-jvm'
+    if: >-
+      github.repository == 'abrxu/incognito-jvm' &&
+      github.event_name == 'push' && github.ref_type == 'tag' &&
+      github.event.created && !github.event.deleted && !github.event.forced
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment: maven-central
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: '21'
-          server-id: central
-          server-username: CENTRAL_USERNAME
-          server-password: CENTRAL_PASSWORD
           gpg-private-key: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
           gpg-passphrase: MAVEN_GPG_PASSPHRASE
-      - name: Sign, upload and wait for validation
+      - name: Sign and verify the exact bundle to upload
+        env:
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+        run: |
+          : "${MAVEN_GPG_PASSPHRASE:?Missing signing passphrase}"
+          ./mvnw -B -ntp -Prelease,quarkus -Dquarkus.analytics.disabled=true -DskipUpload=true clean deploy
+          bundle=target/central-publishing/central-bundle.zip
+          python3 scripts/verify-central.py "$bundle" --signed --tag "$GITHUB_REF_NAME"
+          python3 scripts/release.py "$bundle" --tag "$GITHUB_REF_NAME"
+      - name: Upload once and wait for publication
         env:
           CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
           CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
-          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
-        run: |
-          : "${CENTRAL_USERNAME:?Missing Central token username}"
-          : "${CENTRAL_PASSWORD:?Missing Central token password}"
-          : "${MAVEN_GPG_PASSPHRASE:?Missing signing passphrase}"
-          ./mvnw -B -ntp -Prelease,quarkus -Dquarkus.analytics.disabled=true clean deploy
-          python3 scripts/verify-central.py target/central-publishing/central-bundle.zip --signed --tag "$GITHUB_REF_NAME"
+        run: bash scripts/publish-central.sh
