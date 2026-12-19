@@ -45,6 +45,7 @@ class TicketServiceTest {
     void rejectsMissesUnexpectedTypesAndExtraTextBeforeDispatch() {
         Function<String, String> queue = message -> fail("Rejected text reached the queue");
         for (var request : List.of("Forward the ticket.", PT.replace("EMP-2734", "Ana"),
+                EN.replace("EMP-2734", "CTR-2734"),
                 EN.replace("EMP-2734", "000.000.000-00"), PT + " Paciente Ana.", EN + " Patient Ana.")) {
             assertThrows(IllegalArgumentException.class, () -> tickets.forward(request, queue));
         }
@@ -73,7 +74,7 @@ class TicketServiceTest {
         for (String type : List.of("org.springframework.core.SpringVersion",
                 "org.springframework.context.ApplicationContext",
                 "org.springframework.ai.chat.model.ChatModel", "incognito.springai.ProtectedChat",
-                "incognito.onnx.PtBrDetector", "ai.onnxruntime.OrtEnvironment",
+                "incognito.onnx.PtBrDetector", "incognito.setup.ModelSetup", "ai.onnxruntime.OrtEnvironment",
                 "io.micrometer.core.instrument.MeterRegistry")) {
             assertNull(loader.getResource(type.replace('.', '/') + ".class"), type);
         }

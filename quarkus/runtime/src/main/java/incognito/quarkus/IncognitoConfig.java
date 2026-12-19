@@ -18,12 +18,15 @@ import org.eclipse.microprofile.config.spi.Converter;
 @ConfigRoot(phase = ConfigPhase.RUN_TIME)
 public interface IncognitoConfig {
 
-    /** Detection profile. Balanced and strict require a CDI detector or a local ONNX model. */
+    /** Balanced and strict require a CDI detector, named provider or local ONNX model. */
     @WithDefault("performance")
     DetectionProfile profile();
 
     /** Additional regular expressions applied in every profile. */
     List<Rule> rules();
+
+    /** Select an application-provided model using both provider and model name. */
+    Optional<Model> model();
 
     /** Local ONNX inference settings. */
     Onnx onnx();
@@ -39,6 +42,14 @@ public interface IncognitoConfig {
         String pattern();
     }
 
+    interface Model {
+        /** Set only for named models, together with the model name. Must match a CDI ModelProvider. */
+        String provider();
+
+        /** Set only for named models. The selected provider interprets this identifier. */
+        String name();
+    }
+
     interface Onnx {
         /** Load a local model at startup for the balanced or strict profile. */
         @WithDefault("false")
@@ -49,8 +60,12 @@ public interface IncognitoConfig {
         @WithDefault("pii-br")
         String model();
 
-        /** Directory containing the model files. Required when ONNX is enabled. */
+        /** Directory containing the model files. Defaults to the setup tool's per-model cache. */
         Optional<Path> directory();
+
+        /** Use local files only (offline) or install the selected model on a cache miss (auto). */
+        @WithDefault("offline")
+        String downloadMode();
 
         /** Number of threads available to execute a single ONNX operator. */
         @WithDefault("2")

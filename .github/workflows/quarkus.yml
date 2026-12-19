@@ -9,6 +9,7 @@ on:
       - 'pom.xml'
       - 'core/**'
       - 'micrometer/**'
+      - 'model-setup/**'
       - 'onnx/**'
       - 'quarkus/**'
       - 'examples/verify-quarkus.sh'

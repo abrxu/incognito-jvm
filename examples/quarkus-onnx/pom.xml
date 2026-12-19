@@ -59,6 +59,7 @@
         <configuration>
           <failIfNoTests>true</failIfNoTests>
           <systemPropertyVariables>
+            <quarkus.http.test-port>0</quarkus.http.test-port>
             <quarkus.incognito.profile>balanced</quarkus.incognito.profile>
             <quarkus.incognito.metrics.enabled>true</quarkus.incognito.metrics.enabled>
             <quarkus.incognito.onnx.enabled>true</quarkus.incognito.onnx.enabled>

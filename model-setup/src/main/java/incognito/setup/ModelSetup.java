@@ -2,10 +2,12 @@ package incognito.setup;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -17,35 +19,130 @@ import java.time.Duration;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 public final class ModelSetup {
 
-    private static final String USAGE = "Usage: ModelSetup DIRECTORY pii-br|pii-distilbert-en --offline=true|false";
+    private static final String USAGE = """
+            Usage: ModelSetup --recommended|--model=NAME [--offline=true|false]
+               or: ModelSetup DIRECTORY NAME --offline=true|false
+            NAME must be pii-br or pii-distilbert-en""";
     private static final String VOCAB = "vocab.txt";
     private static final String ENGLISH_VOCAB_HASH = "eeaa9875b23b04b4c54ef759d03db9d1ba1554838f8fb26c5d96fa551df93d02";
 
     private ModelSetup() {}
 
     public static void main(String[] args) throws Exception {
-        if (args.length != 3 || args[0].isBlank()) {
+        if (args.length == 3 && !args[0].isBlank() && !args[0].startsWith("--")) {
+            setup(args[1], Path.of(args[0]), offline(args[2]));
+            return;
+        }
+        if (args.length < 1 || args.length > 2) {
             throw new IllegalArgumentException(USAGE);
         }
-        var name = args[1];
-        var directory = Path.of(args[0]).toAbsolutePath().normalize();
-        var spec = model(name);
-        switch (args[2]) {
-            case "--offline=false" -> install(directory, spec, ModelSetup::download);
-            case "--offline=true" -> {
-                if (!cached(directory, spec)) {
-                    throw new IOException("Model missing in offline mode");
-                }
-            }
-            default -> throw new IllegalArgumentException(USAGE);
+        boolean offline = args.length == 2 && offline(args[1]);
+        if ("--recommended".equals(args[0])) {
+            setup("pii-br", null, offline);
+            setup("pii-distilbert-en", null, offline);
         }
-        System.out.println("Verified " + name + " weights and vocabulary.");
+        else if (args[0].startsWith("--model=")) {
+            setup(args[0].substring("--model=".length()), null, offline);
+        }
+        else {
+            throw new IllegalArgumentException(USAGE);
+        }
+    }
+
+    private static boolean offline(String option) {
+        return switch (option) {
+            case "--offline=false" -> false;
+            case "--offline=true" -> true;
+            default -> throw new IllegalArgumentException(USAGE);
+        };
+    }
+
+    private static void setup(String name, Path directory, boolean offline) throws IOException, InterruptedException {
+        var target = provision(name, directory, offline);
+        System.out.println("Verified " + name + " weights and vocabulary at " + target);
+    }
+
+    /**
+     * Install or verify one pinned model and return its directory. A null directory uses
+     * the per-model cache under the current user's home. Offline mode never writes files.
+     */
+    public static Path provision(String name, Path directory, boolean offline) throws IOException, InterruptedException {
+        var spec = model(name);
+        var target = target(name, directory);
+        if (!offline) {
+            install(target, spec, ModelSetup::download);
+        }
+        else if (!cached(target, spec)) {
+            throw missing(name, target);
+        }
+        return target;
+    }
+
+    /**
+     * Resolve the model directory at startup. Only "auto" permits a download.
+     * An explicit offline directory may use symbolic links and need not allow listing.
+     * On a cache hit the ONNX detector must verify the digests when it opens the files.
+     * Use {@link #provision} for standalone verification.
+     */
+    public static Path resolve(String name, Path directory, String downloadMode) {
+        return resolve(name, directory, downloadMode, ModelSetup::download);
+    }
+
+    static Path resolve(String name, Path directory, String downloadMode, Download download) {
+        var spec = model(name);
+        var target = target(name, directory);
+        boolean auto = switch (downloadMode) {
+            case "auto" -> true;
+            case null -> false;
+            case "offline" -> false;
+            default -> throw new IllegalArgumentException("Set download-mode to offline or auto");
+        };
+        try {
+            boolean available = !auto && directory != null
+                    ? Files.isRegularFile(target.resolve(spec.weights())) && Files.isRegularFile(target.resolve(VOCAB))
+                    : present(target, spec);
+            if (!available) {
+                if (!auto) {
+                    throw missing(name, target);
+                }
+                install(target, spec, download);
+            }
+            return target;
+        }
+        catch (IOException ex) {
+            throw new UncheckedIOException(ex);
+        }
+        catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while installing " + name, ex);
+        }
+    }
+
+    private static IOException missing(String name, Path target) {
+        return new IOException("Model missing in offline mode: " + name + " at " + target);
+    }
+
+    private static Path target(String name, Path directory) {
+        if (directory == null) {
+            var home = System.getProperty("user.home");
+            if (home == null || home.isBlank()) {
+                throw new IllegalStateException("Set a model directory when user.home is unavailable");
+            }
+            directory = Path.of(home, ".cache", "incognito", "models", name);
+        }
+        if (directory.toString().isBlank()) {
+            throw new IllegalArgumentException("Expected a nonblank model directory");
+        }
+        return directory.toAbsolutePath().normalize();
     }
 
     record Model(String repository, String revision, String weights, String weightsHash,
@@ -74,7 +171,7 @@ public final class ModelSetup {
         void fetch(URI source, Path target) throws IOException, InterruptedException;
     }
 
-    private static boolean cached(Path target, Model model) throws IOException {
+    private static boolean present(Path target, Model model) throws IOException {
         if (Files.notExists(target, LinkOption.NOFOLLOW_LINKS)) {
             return false;
         }
@@ -85,6 +182,15 @@ public final class ModelSetup {
             if (entries.findAny().isEmpty()) {
                 return false;
             }
+        }
+        requireFile(target.resolve(model.weights()));
+        requireFile(target.resolve(VOCAB));
+        return true;
+    }
+
+    private static boolean cached(Path target, Model model) throws IOException {
+        if (!present(target, model)) {
+            return false;
         }
         verify(target.resolve(model.weights()), model.weightsHash());
         verify(target.resolve(VOCAB), model.vocabularyHash());
@@ -133,21 +239,56 @@ public final class ModelSetup {
     }
 
     private static void download(URI source, Path target) throws IOException, InterruptedException {
-        System.out.println("Downloading " + target.getFileName());
-        var request = HttpRequest.newBuilder(source).timeout(Duration.ofMinutes(10)).build();
-        try (var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30))
-                .followRedirects(HttpClient.Redirect.NORMAL).build()) {
-            var result = client.send(request, HttpResponse.BodyHandlers.ofFile(target));
-            if (result.statusCode() != 200) {
-                throw new IOException("Download failed for " + target.getFileName() + " (HTTP " + result.statusCode() + ")");
+        download(source, target, Duration.ofMinutes(10));
+    }
+
+    static void download(URI source, Path target, Duration timeout) throws IOException, InterruptedException {
+        var request = HttpRequest.newBuilder(source).build();
+        var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30))
+                .followRedirects(HttpClient.Redirect.NORMAL).build();
+        try {
+            // On JDK 21 a request timeout alone does not cover a stalled response body.
+            var transfer = client.sendAsync(request, headers -> {
+                if (headers.statusCode() != 200) {
+                    throw new UncheckedIOException(new IOException("Download failed for " + target.getFileName()
+                            + " (HTTP " + headers.statusCode() + ")"));
+                }
+                return HttpResponse.BodySubscribers.ofFile(target);
+            });
+            try {
+                transfer.get(timeout.toNanos(), TimeUnit.NANOSECONDS);
             }
+            catch (TimeoutException ex) {
+                throw new HttpTimeoutException("Download timed out for " + target.getFileName());
+            }
+            catch (ExecutionException ex) {
+                if (ex.getCause() instanceof UncheckedIOException failure) {
+                    throw failure.getCause();
+                }
+                if (ex.getCause() instanceof IOException failure) {
+                    throw failure;
+                }
+                throw new IOException("Download failed for " + target.getFileName(), ex.getCause());
+            }
+            finally {
+                if (!transfer.isDone()) {
+                    transfer.cancel(true);
+                }
+            }
+        }
+        finally {
+            client.shutdownNow();
+        }
+    }
+
+    private static void requireFile(Path file) throws IOException {
+        if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
+            throw new IOException("Missing or invalid file in model directory: " + file.getFileName());
         }
     }
 
     private static void verify(Path file, String expected) throws IOException {
-        if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
-            throw new IOException("Missing or invalid file in model directory: " + file.getFileName());
-        }
+        requireFile(file);
         try (var input = new DigestInputStream(Files.newInputStream(file), MessageDigest.getInstance("SHA-256"))) {
             input.transferTo(OutputStream.nullOutputStream());
             if (!HexFormat.of().formatHex(input.getMessageDigest().digest()).equals(expected)) {

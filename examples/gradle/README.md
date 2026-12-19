@@ -28,7 +28,7 @@ Enable the advisor in [application.yml](src/test/resources/application.yml), sup
 
 Spring AI 2 lets an advisor own the tool-call loop. Incognito takes that role for the guarded builder. Keep additional advisors and automatic tool callbacks off this client. The [migration guide](../boot/README.md) covers clients that bypass the guard.
 
-The default example uses rules only. [Select a model at build time](../../ONNX.md#provision-once) to test the same guard with local inference. The review allows one receipt template. The model gets a single message containing an email token for `desk1234@example.org`. Adding unexpected text triggers `REVIEW_DENIED` before the model receives a call. Adjust the review and the [detector profile](../../STARTER.md) for your own message formats.
+The default example uses rules only. [Select a model at build time](../../ONNX.md#provision-during-a-build) to test the same guard with local inference. The review allows one receipt template. The model gets a single message containing an email token for `desk1234@example.org`. Adding unexpected text triggers `REVIEW_DENIED` before the model receives a call. Adjust the review and the [detector profile](../../STARTER.md) for your own message formats.
 
 ## Check the resolved versions
 

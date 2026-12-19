@@ -8,6 +8,11 @@ archive=${url##*/}
 name=${archive%-bin.zip}
 cache="${MAVEN_USER_HOME:-$HOME/.m2}/wrapper/dists/$name/$checksum"
 if [ ! -x "$cache/$name/bin/mvn" ]; then
+    for argument do
+        case "$argument" in
+            -o|--offline) echo "Maven distribution missing in offline mode: $name" >&2; exit 1 ;;
+        esac
+    done
     mkdir -p "$cache"
     temp=$(mktemp -d "$cache/download.XXXXXXXX")
     trap 'rm -rf "$temp"' EXIT

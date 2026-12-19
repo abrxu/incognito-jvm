@@ -1,16 +1,19 @@
 package incognito.boot;
 
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.function.BiConsumer;
 import java.util.function.IntSupplier;
 
+import incognito.DetectionProfile;
 import incognito.Detector;
 import incognito.micrometer.MicrometerInferenceObserver;
 import incognito.onnx.EnglishDetector;
 import incognito.onnx.InferenceLimits;
 import incognito.onnx.InferenceObserver;
 import incognito.onnx.PtBrDetector;
+import incognito.setup.ModelSetup;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -24,12 +27,14 @@ import org.springframework.boot.context.properties.bind.ConstructorBinding;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 
 @AutoConfiguration
 @ConditionalOnProperty(prefix = "spring.incognito", name = "enabled", havingValue = "true", matchIfMissing = true)
 @ConditionalOnProperty(prefix = "spring.incognito.onnx", name = "enabled", havingValue = "true")
 @ConditionalOnMissingBean(Detector.class)
 @EnableConfigurationProperties(OnnxAutoConfiguration.Settings.class)
+@Import(DetectionConfiguration.Policy.class)
 public class OnnxAutoConfiguration {
 
     @ConfigurationProperties("spring.incognito.onnx")
@@ -38,11 +43,15 @@ public class OnnxAutoConfiguration {
             @DefaultValue("16") int maxPendingInferences,
             @DefaultValue("1s") Duration queueTimeout,
             @DefaultValue("false") boolean metricsEnabled,
-            @DefaultValue("2") int intraOpThreads) {
+            @DefaultValue("2") int intraOpThreads,
+            @DefaultValue("offline") String downloadMode) {
         @ConstructorBinding
         public Settings {
             if (!"pii-br".equals(model) && !"pii-distilbert-en".equals(model)) {
                 throw new IllegalArgumentException("Set spring.incognito.onnx.model to pii-br or pii-distilbert-en");
+            }
+            if (!"offline".equals(downloadMode) && !"auto".equals(downloadMode)) {
+                throw new IllegalArgumentException("Set spring.incognito.onnx.download-mode to offline or auto");
             }
             if (maxConcurrentInferences < 1) {
                 throw new IllegalArgumentException("Set spring.incognito.onnx.max-concurrent-inferences to a positive integer");
@@ -56,6 +65,12 @@ public class OnnxAutoConfiguration {
             if (intraOpThreads < 1) {
                 throw new IllegalArgumentException("Set spring.incognito.onnx.intra-op-threads to a positive integer");
             }
+        }
+
+        public Settings(Path directory, String model, int maxConcurrentInferences, int maxPendingInferences,
+                Duration queueTimeout, boolean metricsEnabled, int intraOpThreads) {
+            this(directory, model, maxConcurrentInferences, maxPendingInferences, queueTimeout, metricsEnabled,
+                    intraOpThreads, "offline");
         }
 
         public Settings(Path directory, String model, int maxConcurrentInferences,
@@ -75,11 +90,22 @@ public class OnnxAutoConfiguration {
             this(directory, "pii-br");
         }
 
-        Path requireDirectory(String modelDescription) {
-            if (directory == null || directory.toString().isBlank()) {
-                throw new IllegalStateException("Set spring.incognito.onnx.directory to a local " + modelDescription + " model directory");
+        Path resolveDirectory(DetectionConfiguration.Policy policy) {
+            if (policy.settings.model() != null) {
+                throw new IllegalStateException("spring.incognito.model.provider conflicts with spring.incognito.onnx.enabled=true");
             }
-            return directory;
+            if (downloadMode.equals("auto") && policy.settings.profile() == DetectionProfile.PERFORMANCE) {
+                throw new IllegalStateException("spring.incognito.onnx.download-mode=auto requires "
+                        + "spring.incognito.profile=balanced or strict");
+            }
+            policy.checkPlaceholders("onnx.directory");
+            try {
+                return ModelSetup.resolve(model, directory, downloadMode);
+            }
+            catch (UncheckedIOException failure) {
+                throw new IllegalStateException("Could not provision " + model + ". Check spring.incognito.onnx.directory "
+                        + "and spring.incognito.onnx.download-mode.", failure);
+            }
         }
     }
 
@@ -118,11 +144,12 @@ public class OnnxAutoConfiguration {
     static class LocalPtBrDetector {
 
         @Bean(destroyMethod = "close")
-        PtBrDetector ptBrDetector(Settings settings, ObjectProvider<Monitoring> monitoring) {
+        PtBrDetector ptBrDetector(Settings settings, DetectionConfiguration.Policy policy,
+                ObjectProvider<Monitoring> monitoring) {
             var metrics = monitoring.getIfAvailable(Monitoring::none);
             var limits = new InferenceLimits(settings.maxConcurrentInferences(), settings.maxPendingInferences(),
                     settings.queueTimeout(), settings.intraOpThreads());
-            var detector = new PtBrDetector(settings.requireDirectory("PT-BR"), limits, metrics.observer());
+            var detector = new PtBrDetector(settings.resolveDirectory(policy), limits, metrics.observer());
             metrics.gauges().accept(detector::activeInferences, detector::pendingInferences);
             return detector;
         }
@@ -134,11 +161,12 @@ public class OnnxAutoConfiguration {
     static class LocalEnglishDetector {
 
         @Bean(destroyMethod = "close")
-        EnglishDetector englishDetector(Settings settings, ObjectProvider<Monitoring> monitoring) {
+        EnglishDetector englishDetector(Settings settings, DetectionConfiguration.Policy policy,
+                ObjectProvider<Monitoring> monitoring) {
             var metrics = monitoring.getIfAvailable(Monitoring::none);
             var limits = new InferenceLimits(settings.maxConcurrentInferences(), settings.maxPendingInferences(),
                     settings.queueTimeout(), settings.intraOpThreads());
-            var detector = new EnglishDetector(settings.requireDirectory("English"), limits, metrics.observer());
+            var detector = new EnglishDetector(settings.resolveDirectory(policy), limits, metrics.observer());
             metrics.gauges().accept(detector::activeInferences, detector::pendingInferences);
             return detector;
         }

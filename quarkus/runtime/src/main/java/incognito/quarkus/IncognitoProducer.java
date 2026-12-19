@@ -7,21 +7,29 @@ import java.util.Objects;
 
 import incognito.DetectionProfile;
 import incognito.Detector;
+import incognito.ModelProvider;
 import io.quarkus.arc.All;
 import io.quarkus.arc.DefaultBean;
 import io.quarkus.arc.InjectableInstance;
 import io.quarkus.runtime.StartupEvent;
 import jakarta.annotation.PreDestroy;
 import jakarta.enterprise.event.Observes;
+import jakarta.enterprise.inject.Any;
 import jakarta.enterprise.inject.Default;
 import jakarta.enterprise.inject.Instance;
 import jakarta.enterprise.inject.Produces;
+import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
 public class IncognitoProducer {
     private final MetricsSupport metrics = new MetricsSupport();
     private OnnxSupport.Session session;
+
+    // Tie @Dependent providers to this singleton so CDI destroys them even if pseudonymizer creation fails.
+    @Inject
+    @Any
+    Instance<ModelProvider> providers;
 
     void initialize(@Observes StartupEvent event, InjectableInstance<Pseudonymizer> beans) {
         // Validate the extension eagerly without invoking an application producer before its first use.
@@ -62,6 +70,18 @@ public class IncognitoProducer {
     }
 
     private Detector localDetector(IncognitoConfig config, Instance<Detector> detectors) {
+        if (config.model().isPresent()) {
+            if (config.profile() == DetectionProfile.PERFORMANCE) {
+                throw new IllegalStateException("quarkus.incognito.model.provider requires "
+                        + "quarkus.incognito.profile=balanced or strict");
+            }
+            if (config.onnx().enabled() || !detectors.isUnsatisfied()) {
+                throw new IllegalStateException("quarkus.incognito.model.provider cannot be combined with "
+                        + "quarkus.incognito.onnx.enabled=true or an @Default incognito.Detector bean");
+            }
+            var model = config.model().orElseThrow();
+            return ModelProvider.select(providers, model.provider(), model.name());
+        }
         if (config.profile() == DetectionProfile.PERFORMANCE) {
             if (config.onnx().enabled()) {
                 throw new IllegalStateException("quarkus.incognito.onnx.enabled=true requires "
@@ -82,7 +102,7 @@ public class IncognitoProducer {
         }
         if (detectors.isUnsatisfied()) {
             throw new IllegalStateException("quarkus.incognito.profile=" + config.profile().name().toLowerCase(Locale.ROOT)
-                    + " requires an incognito.Detector bean. Provide one or enable a local ONNX model.");
+                    + " requires an incognito.Detector bean. Provide one, select a model provider or enable local ONNX.");
         }
         return detectors.get();
     }

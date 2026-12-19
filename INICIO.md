@@ -100,4 +100,21 @@ Na raiz da aplicação, execute `./mvnw -Dtest=PreviaLocalTest test`.
 
 **Revise o texto inteiro antes de compartilhá-lo.** O perfil `performance` usa regras e pode deixar nomes em claro. Se nenhuma regra corresponder, a entrada volta intacta. Pseudonimização não garante anonimato. Mantenha entradas, resultados e tokens fora dos logs.
 
+## Adicione um modelo local
+
+Inclua `dev.incognito:incognito-onnx:0.1.0-SNAPSHOT` na aplicação e consulte os [termos dos modelos](THIRD-PARTY.md). Para baixar só o modelo em português na primeira inicialização, substitua a configuração anterior por esta.
+
+```properties
+spring.incognito.pseudonymization.enabled=true
+spring.incognito.profile=balanced
+spring.incognito.onnx.enabled=true
+spring.incognito.onnx.download-mode=auto
+```
+
+Para inglês, acrescente `spring.incognito.onnx.model=pii-distilbert-en`. Cada aplicação carrega um modelo por configuração. Para usar os dois juntos, veja o [exemplo com dois detectores](STARTER.md#both-local-models).
+
+Para iniciar sem acesso à rede, execute `./setup-models` na raiz da biblioteca antes do deploy e remova a linha `download-mode=auto`. O comando verifica e instala os dois modelos em `~/.cache/incognito/models/`. Se a aplicação rodar com outro usuário, dê a ele permissão para acessar a pasta e ler os arquivos. Monte a pasta do idioma e defina `spring.incognito.onnx.directory` com o caminho exato. O modo padrão é `offline`.
+
+Para um modelo próprio, registre um [`ModelProvider`](STARTER.md#select-a-named-model) e use `spring.incognito.model.provider` e `spring.incognito.model.name` no lugar das propriedades de ONNX. O [exemplo em Quarkus](QUARKUS.md#select-a-named-model) usa a mesma interface e o prefixo `quarkus.incognito`.
+
 [Regras personalizadas](STARTER.md#configure-rules) · [Anotações `@ProtectedPrompt` e `@Sensitive`](USAGE.md#structured-spring-ai-calls) · [Revisão de mensagens no Spring AI](ADVISOR.md) · [Kotlin](examples/kotlin/README.md)
