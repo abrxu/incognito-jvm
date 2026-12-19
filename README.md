@@ -1,25 +1,59 @@
 # Spring Incognito
 
-Pseudonymize personal data inside your JVM before sending a prompt through Spring AI. Use Java on its own, or opt into a guarded `ChatClient` with Spring Boot. Local models support Brazilian Portuguese and English. Detection needs no sidecar or cloud account.
+Spring Incognito is a Java library that **replaces sensitive details about people and companies with typed tokens before a prompt reaches an external AI provider**. Keep names, email addresses, tax IDs and contract numbers in your application while the model works with the rest of the request.
 
-**Experimental** · Java 21 · Spring Boot 3.5.14 · Spring AI 1.1.8 · [Apache-2.0](LICENSE)
+Use the Java core on its own, call Spring AI with explicitly labeled fields, or guard a Spring Boot `ChatClient`. Detection runs in the same JVM. Optional local models support Brazilian Portuguese and English without a separate inference service.
 
-[Run the service](examples/reference/README.md) · [Use the starter](STARTER.md) · [Explore conversations](CONVERSATIONS.md) · [Read the measurements](PERFORMANCE.md)
+**Experimental** · Java 21 bytecode · Spring Boot 3.5.14 · Spring AI 1.1.8 · [Apache-2.0](LICENSE)
 
-## What reaches the model?
+[Try the starter](STARTER.md) · [Migrate a client](examples/boot/README.md) · [Run the service](examples/reference/README.md) · [Explore conversations](CONVERSATIONS.md) · [Read the measurements](PERFORMANCE.md)
 
-The [reference service](examples/reference/src/main/java/example/reference/ReferenceApplication.java) accepts only synthetic email addresses. Here is one possible exchange.
+## What does the provider see?
 
-| Step | Value |
-| --- | --- |
-| Your application receives | `desk1234@example.org` |
-| Local review checks | `<EMAIL:26b8f77b2568480b83cfc8235ea5e972>` |
-| The in-process chat model receives | `<EMAIL:26b8f77b2568480b83cfc8235ea5e972>` |
-| The client receives | `OK` |
+Suppose a billing team wants an AI assistant to draft a reminder. The application already knows which fields identify the contact, company and contract. It can label those fields directly, without a detection model.
 
-Tokens vary between requests. The mapping stays local. A [conversation](CONVERSATIONS.md) can reuse references across turns, keep two people with the same name distinct and attach a shared document to both. Resolving an identity never grants permission to disclose the original.
+**Inside the application** · Synthetic values
 
-> **Detection can miss sensitive data.** Treat every candidate as sensitive. The guarded free-text path requires an application-owned local review of the whole candidate. Dispatch stops if the detector returns zero hits, fails, rejects the load or the review denies the candidate. Calls made directly to a model, separate clients, embeddings, retrieval, external memory and application logs are outside this boundary. See [the protection boundary](ADVISOR.md) before using real data.
+```text
+Draft an invoice reminder for Ana Solmar (ana@example.org) at Oficina Aurora,
+CNPJ 00.000.000/0000-47, contract CT-48217.
+```
+
+**At the Spring AI model boundary** · Token IDs shortened for readability
+
+```text
+Draft an invoice reminder for <PERSON:77a9…> (<EMAIL:4fb8…>) at <ORGANIZATION:bc01…>,
+CNPJ <CNPJ:d92e…>, contract <DOCUMENT:182f…>.
+```
+
+The model sees the task, field types and relationships implied by the sentence. The mapping stays in a local scope. Only trusted application code can restore selected values. Treat the reply and the remaining context as sensitive. Pseudonymization does not guarantee anonymity.
+
+```java
+@ProtectedPrompt("Draft an invoice reminder for {contact} ({email}) at {company}, CNPJ {taxId}, contract {contract}.")
+public record BillingRequest(
+        @Sensitive("PERSON") String contact,
+        @Sensitive("EMAIL") String email,
+        @Sensitive("ORGANIZATION") String company,
+        @Sensitive("CNPJ") String taxId,
+        @Sensitive("DOCUMENT") String contract) {}
+```
+
+Call the [structured adapter](USAGE.md#structured-spring-ai-calls) with a dedicated `ChatModel` and the populated record.
+
+```java
+try (var scope = new Scope()) {
+    var response = new ProtectedChat(model).call(scope, request);
+    return response.getResult().getOutput().getText();
+}
+```
+
+The [executable example](spring-ai/src/test/java/incognito/springai/InvoicePromptTests.java) verifies that the model receives one message with five distinct tokens and none of the original field values. `ORGANIZATION` is an application-defined label here. Automatic detection of arbitrary company names in free text is outside this example.
+
+## What if users type the message?
+
+Use the [guarded client](ADVISOR.md) for free text. Local rules and optional ONNX inference identify candidate spans. Your application reviews the **entire** protected message before dispatch. A [conversation](CONVERSATIONS.md) can reuse references across turns, keep two people with the same name distinct and attach a shared document to both. Resolving an identity never grants permission to disclose the original.
+
+> **Detection can miss sensitive data.** A successful match on an email can still leave a name exposed. Dispatch stops on zero matches, detection failure, overload or denied review. Direct model calls, independently built clients, embeddings, retrieval, external memory and application logs are outside this guard. Check the [migration tests](examples/boot/README.md) before enabling it on an existing service.
 
 ## Try it locally
 
