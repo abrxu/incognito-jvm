@@ -2,6 +2,19 @@
 
 The project targets Java 21 bytecode. The [verification workflow](.github/workflows/verify.yml) exercises Spring AI 1.1.8 on JDK 21 and 25, including the separate consumer builds. The links below illustrate upstream patterns on development branches. The starter targets Spring Boot 3.5.14.
 
+## Upstream practices for contributors
+
+The [Spring AI quickstart](https://github.com/spring-projects/spring-ai#getting-started) shows a working call before listing integrations. For Incognito, the first example should show what the provider receives. The [invoice test](spring-ai/src/test/java/incognito/springai/InvoicePromptTests.java) checks that promise with five synthetic fields.
+
+| Project | Practice | Application in Incognito |
+| --- | --- | --- |
+| Spring AI | The [build guide](https://github.com/spring-projects/spring-ai/blob/main/CONTRIBUTING.md#integration-tests) scopes integration tests by module. The [1.1 advisor API](https://docs.spring.io/spring-ai/reference/1.1/api/advisors.html) separates calls and streams. | Exercise both paths against a local provider and inspect the outgoing payload. |
+| Spring Cloud Commons | The [contribution notes](https://github.com/spring-cloud/spring-cloud-commons#contributing) encourage unit tests. The [discovery guide](https://docs.spring.io/spring-cloud-commons/reference/spring-cloud-commons/common-abstractions.html) describes interchangeable implementations and defaults. | Keep [Detector](core/src/main/java/incognito/Detector.java) independent of Spring. Test which implementation the starter selects when an application [supplies its own](STARTER.md#application-provided-local-detection). |
+| Micrometer | The [contributor guide](https://github.com/micrometer-metrics/micrometer/blob/main/CONTRIBUTING.md#running-docker-integration-tests) separates optional integration tests. Its [in-memory registry](https://docs.micrometer.io/micrometer/reference/concepts/registry.html) works without an exporter. | Check [meter values and allowed tag keys](starter/src/test/java/incognito/boot/MicrometerInferenceObserverTests.java) without starting a monitoring service. |
+| Resilience4j | The [bug guide](https://github.com/resilience4j/resilience4j/blob/master/CONTRIBUTING.adoc#bugs) asks for a small JUnit reproduction. Its [examples](https://resilience4j.readme.io/docs/getting-started) show how to compose retries and other decorators. | Reproduce [retry and cancellation behavior](spring-ai/src/test/java/incognito/springai/AdvisorRetryTests.java) by counting calls and checking that an approval cannot be reused. |
+
+[Spring Cloud Commons](https://github.com/spring-cloud/spring-cloud-commons#checkstyle-configuration) documents how to enable Checkstyle. [Micrometer](https://github.com/micrometer-metrics/micrometer/blob/main/CONTRIBUTING.md#code-formatting) runs formatting checks in its build. Incognito's [parent POM](pom.xml) pins the compiler and Surefire plugins. The [contributor guide](CONTRIBUTING.md) uses the wrapper and requires no IDE plugins.
+
 ## Current checks
 
 JUnit Jupiter and AssertJ run through Maven Surefire. Core tests exercise graph snapshots, exact restoration, failed detection, scope isolation and trusted ID binding. ProtectedChatTests use a recording ChatModel to check the number of calls, including zero on invalid input. ProviderPayloadTests use Spring AI’s OpenAI client with a local HTTP server. They inspect the decoded JSON and simulate a request for the original document. The adapter declares the OpenAI dependency optional for option validation. The demo includes it directly. The local servers supply scripted replies without contacting a hosted model.
