@@ -3,10 +3,13 @@ package incognito.springai;
 import java.time.Duration;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
@@ -19,7 +22,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
+import reactor.core.Disposable;
 import reactor.core.publisher.Flux;
+import reactor.core.scheduler.Schedulers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -171,6 +176,89 @@ class ProtectedChatPublicationTests {
                 release.countDown();
             }
             rejected.get(5, TimeUnit.SECONDS);
+            assertThat(prompts).hasSize(1);
+            assertThat(scope.referencesFor("EMAIL", EMAIL)).containsExactly(prompts.element());
+        }
+    }
+
+    @Test
+    void cancellingDuringReviewDiscardsLateApprovalAndAllowsANewSubscription() throws Exception {
+        var entered = new CountDownLatch(1);
+        var release = new CompletableFuture<Void>();
+        var finished = new CountDownLatch(1);
+        var pending = new AtomicReference<String>();
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor(); var scope = new Scope()) {
+            var original = scope.issue("EMAIL", EMAIL);
+            var stream = chat.streamReviewed(scope, EMAIL, Detector.baseline(), candidate -> {
+                if (pending.compareAndSet(null, candidate)) {
+                    entered.countDown();
+                    // Simulate a reviewer that ignores interruption without hanging the suite.
+                    release.orTimeout(10, TimeUnit.SECONDS).join();
+                }
+                return candidate.matches("<EMAIL:[0-9a-f]{32}>");
+            });
+            var subscription = subscribeAndTrackTask(stream, finished);
+            try {
+                assertThat(entered.await(5, TimeUnit.SECONDS)).isTrue();
+                executor.submit(subscription::dispose).get(5, TimeUnit.SECONDS);
+                assertThat(finished.getCount()).isOne();
+            }
+            finally {
+                release.complete(null);
+                subscription.dispose();
+            }
+            assertThat(finished.await(5, TimeUnit.SECONDS)).isTrue();
+            assertThat(prompts).isEmpty();
+            assertThat(scope.referencesFor("EMAIL", EMAIL)).containsExactly(original);
+            assertThatThrownBy(() -> scope.restore(pending.get(), Set.of(pending.get())))
+                    .isInstanceOf(IllegalArgumentException.class);
+
+            stream.blockLast(TIMEOUT);
+            assertThat(prompts).hasSize(1).doesNotContain(pending.get());
+            assertThat(scope.referencesFor("EMAIL", EMAIL)).containsExactlyInAnyOrder(original, prompts.element());
+        }
+    }
+
+    // A latch in the predicate would fire before the adapter handles its return value.
+    private static Disposable subscribeAndTrackTask(Flux<ChatResponse> stream, CountDownLatch finished) {
+        var subscriber = Thread.currentThread();
+        String key = ProtectedChatPublicationTests.class.getName() + subscriber.threadId();
+        Schedulers.onScheduleHook(key, task -> Thread.currentThread() != subscriber ? task : () -> {
+            try {
+                task.run();
+            }
+            finally {
+                finished.countDown();
+            }
+        });
+        try {
+            return stream.subscribe();
+        }
+        finally {
+            Schedulers.resetOnScheduleHook(key);
+        }
+    }
+
+    @Test
+    void cancellationAfterDispatchPreservesThePublishedReference() {
+        var cancelled = new AtomicBoolean();
+        var client = new ProtectedChat(new ChatModel() {
+            @Override
+            public ChatResponse call(Prompt prompt) {
+                throw new AssertionError("Unexpected call");
+            }
+
+            @Override
+            public Flux<ChatResponse> stream(Prompt prompt) {
+                prompts.add(prompt.getContents());
+                return Flux.just(new ChatResponse(List.of())).concatWith(Flux.never())
+                        .doOnCancel(() -> cancelled.set(true));
+            }
+        });
+        try (var scope = new Scope()) {
+            client.streamReviewed(scope, EMAIL, Detector.baseline(), text -> text.matches("<EMAIL:[0-9a-f]{32}>"))
+                    .take(1).blockLast(TIMEOUT);
+            assertThat(cancelled).isTrue();
             assertThat(prompts).hasSize(1);
             assertThat(scope.referencesFor("EMAIL", EMAIL)).containsExactly(prompts.element());
         }

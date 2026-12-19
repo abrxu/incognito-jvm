@@ -49,29 +49,45 @@ public final class ProtectedChat {
     }
 
     public ChatResponse callReviewed(Scope scope, String input, Detector detector, Predicate<String> review) {
-        return model.call(reviewedPrompt(scope, input, detector, review));
+        return model.call(protectedPrompt(reviewedText(scope, input, withBaseline(detector), review)));
     }
 
     public Flux<ChatResponse> streamReviewed(Scope scope, String input, Detector detector, Predicate<String> review) {
-        return Mono.fromCallable(() -> reviewedPrompt(scope, input, detector, review))
-                .subscribeOn(Schedulers.boundedElastic())
-                .flatMapMany(model::stream);
+        return Flux.using(() -> reviewBatch(scope),
+                batch -> Mono.fromCallable(() -> reviewCandidate(batch, input, withBaseline(detector), review))
+                        .subscribeOn(Schedulers.boundedElastic())
+                        .flatMapMany(candidate -> {
+                            // A cancelled subscription discards a late review result before publication.
+                            var prompt = protectedPrompt(candidate);
+                            batch.commit();
+                            return model.stream(prompt);
+                        }),
+                Scope.Batch::close);
     }
 
-    private static Prompt reviewedPrompt(Scope scope, String input, Detector detector, Predicate<String> review) {
-        return protectedPrompt(reviewedText(scope, input, Detector.combine(detector, Detector.baseline()), review));
+    private static Detector withBaseline(Detector detector) {
+        return Detector.combine(detector, Detector.baseline());
+    }
+
+    private static Scope.Batch reviewBatch(Scope scope) {
+        return detect(() -> scope.beginBatch());
     }
 
     static String reviewedText(Scope scope, String input, Detector detector, Predicate<String> review) {
-        try (var batch = detect(() -> scope.beginBatch())) {
-            var candidate = detect(() -> batch.detectAndProtect(input, detector));
-            if (candidate.tokens().isEmpty()) {
-                throw new DispatchRejectedException(Reason.NO_DETECTIONS);
-            }
-            requireApproval(candidate.text(), review);
+        try (var batch = reviewBatch(scope)) {
+            var candidate = reviewCandidate(batch, input, detector, review);
             batch.commit();
-            return candidate.text();
+            return candidate;
         }
+    }
+
+    private static String reviewCandidate(Scope.Batch batch, String input, Detector detector, Predicate<String> review) {
+        var candidate = detect(() -> batch.detectAndProtect(input, detector));
+        if (candidate.tokens().isEmpty()) {
+            throw new DispatchRejectedException(Reason.NO_DETECTIONS);
+        }
+        requireApproval(candidate.text(), review);
+        return candidate.text();
     }
 
     private static <T> T detect(Supplier<T> operation) {
