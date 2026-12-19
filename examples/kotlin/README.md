@@ -1,6 +1,18 @@
 # Spring Boot from Kotlin
 
-This standalone Maven consumer compiles Kotlin 2.3.21 to JVM 21 bytecode against the packaged Spring Incognito starter. It runs a non-web Boot application with a recording `ChatModel`, synthetic inputs and no model files or credentials.
+This standalone Maven consumer compiles Kotlin 2.3.21 to JVM 21 bytecode against the packaged Spring Incognito starter. It starts Spring Boot with synthetic inputs and no model files or credentials. The Spring AI tests use a recording `ChatModel`.
+
+## Local pseudonymization
+
+For local processing, enable `spring.incognito.pseudonymization.enabled=true` and set `spring.incognito.profile=performance`. Leave the advisor disabled. Inject `incognito.boot.Pseudonymizer` and open a fresh scope per request.
+
+```kotlin
+val candidate = Scope().use { scope ->
+    pseudonymizer.protect(scope, "Recibo RC-7891, lia@example.org")
+}
+```
+
+The [configured receipt rule](src/test/resources/application.properties) and built-in email rule produce `Recibo <RECEIPT:…>, <EMAIL:…>`. Review the entire candidate locally. Unmatched text stays visible. [LocalReceiptTest](src/test/kotlin/example/LocalReceiptTest.kt) disables the advisor, runs without a chat model and verifies that a second scope cannot restore tokens from the first.
 
 ## Structured requests
 
