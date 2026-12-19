@@ -14,7 +14,7 @@ def prepare(version):
     files = [ROOT / "pom.xml", *ROOT.glob("*/pom.xml"), *ROOT.glob("quarkus/*/pom.xml"),
              *ROOT.glob("examples/*/pom.xml")]
     files.extend(ROOT / path for path in (
-        "README.md", "INICIO.md", "STARTER.md", "QUARKUS.md", "ONNX.md",
+        "README.md", "QUICKSTART.md", "STARTER.md", "QUARKUS.md", "ONNX.md",
         "examples/README.md", "examples/verify.sh", "examples/gradle/README.md",
         "examples/gradle/build.gradle.kts", "examples/reference/README.md",
         "examples/reference/MIXED.md", "examples/reference/run_load.py"))

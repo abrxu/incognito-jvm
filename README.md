@@ -6,7 +6,7 @@
 
 **Replace sensitive values with typed tokens before sending a prompt to an AI model.** Incognito JVM keeps the mapping in your application. Use plain Java, Spring Boot, Spring AI or Quarkus. Optional local models detect personal data in Brazilian Portuguese and English.
 
-[Try it locally](#try-it-locally) · [Início rápido em português](INICIO.md) · [Integrations](#compatibility) · [Offline demo](demo/README.md) · [PT-BR and English results](#verify-both-languages)
+[Try it locally](#try-it-locally) · [Spring Boot quickstart](QUICKSTART.md) · [Integrations](#compatibility) · [Offline demo](demo/README.md) · [PT-BR and English results](#verify-both-languages)
 
 ## What does the provider see?
 
