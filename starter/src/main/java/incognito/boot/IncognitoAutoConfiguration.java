@@ -14,7 +14,7 @@ import org.springframework.core.Ordered;
 
 @AutoConfiguration
 @AutoConfigureOrder(Ordered.LOWEST_PRECEDENCE)
-@ConditionalOnClass(ChatModel.class)
+@ConditionalOnClass({ChatModel.class, ProtectedChat.class, ProtectedTools.class})
 @ConditionalOnSingleCandidate(ChatModel.class)
 @ConditionalOnProperty(prefix = "spring.incognito", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class IncognitoAutoConfiguration {

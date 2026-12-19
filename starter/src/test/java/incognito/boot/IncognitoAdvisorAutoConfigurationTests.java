@@ -29,6 +29,7 @@ import org.springframework.ai.chat.observation.ChatModelObservationDocumentation
 import org.springframework.ai.chat.observation.DefaultChatModelObservationConvention;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.boot.test.context.FilteredClassLoader;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.annotation.Order;
@@ -57,6 +58,22 @@ class IncognitoAdvisorAutoConfigurationTests {
         runner.run(context -> assertThat(context).doesNotHaveBean("incognitoChatClientBuilder"));
         enabled.withPropertyValues("spring.incognito.enabled=false")
                 .run(context -> assertThat(context).doesNotHaveBean("incognitoChatClientBuilder"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"incognito.springai", "org.springframework.ai"})
+    void refusesAnExplicitGuardWhenItsDependenciesAreMissing(String excluded) {
+        enabled.withClassLoader(new FilteredClassLoader(excluded))
+                .withPropertyValues("spring.incognito.profile=performance")
+                .run(context -> assertThat(context.getStartupFailure())
+                        .hasMessageContaining("spring.incognito.advisor.enabled requires incognito-spring-ai"));
+    }
+
+    @Test
+    void globalDisableAlsoSuppressesTheGuardDependencyCheck() {
+        enabled.withClassLoader(new FilteredClassLoader("incognito.springai"))
+                .withPropertyValues("spring.incognito.enabled=false")
+                .run(context -> assertThat(context).hasNotFailed().doesNotHaveBean("incognitoChatClientBuilder"));
     }
 
     @Test
