@@ -49,6 +49,22 @@ outside all labels. No profile flagged any of the ten controls per language.
 - Balanced covered all ten document spans. Eight received a different label, including passports and licenses classified more specifically than the coarse DOCUMENT annotation. One English email became SENSITIVE. We retained the original labels.
 - Performance missed every annotated name on this first pass. Its rules can be useful on a bounded format. An email match alone does not establish that a message can be sent.
 
+## Regression after changes to name fields
+
+With the rules at `e8a418e` on the same JDK and models, both model-backed
+profiles covered all 76 spans, including the uppercase name. They matched the
+exact type and boundaries on 67. English Balanced recorded 32 TP, 4 FP and
+4 FN (F1 88.9%). English Strict recorded 32 TP, 5 FP and 4 FN (F1 87.7%),
+including 13 excess UTF-16 units. PT-BR scores and all controls were unchanged.
+These cases informed the changes. Use the first measurement above for evidence
+from previously unseen inputs.
+
+The rules-only Performance profile covered 26/40 PT-BR and 23/36 English spans.
+It left 223 PT-BR and 181 English units exposed. Of the 27 incomplete messages,
+**11 already had another detection** (7 PT-BR and 4 English). The
+`incompleteWithHits` count isolates these cases. Rejecting only empty hit lists
+would still let these messages through. Review the whole candidate locally.
+
 ## Reproduce
 
 Run from the repository root after [model setup](../../../ONNX.md). The regular

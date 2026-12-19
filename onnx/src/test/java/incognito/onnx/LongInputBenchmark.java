@@ -18,28 +18,34 @@ public final class LongInputBenchmark {
     private static final String EMAIL = "last@example.org";
 
     public static void main(String[] args) throws Exception {
-        if (args.length != 3 || !List.of("pt", "en").contains(args[0])) {
-            throw new IllegalArgumentException("Expected (pt|en) model-directory samples");
+        if ((args.length != 3 && args.length != 4) || !List.of("pt", "en").contains(args[0])) {
+            throw new IllegalArgumentException("Expected (pt|en) model-directory samples [intra-op-threads]");
         }
         var directory = Path.of(args[1]);
         int samples = Integer.parseInt(args[2]);
         if (samples < 1) {
             throw new IllegalArgumentException("Expected a positive sample count");
         }
-        var tokenizer = new CasedWordPiece(Files.readAllLines(directory.resolve("vocab.txt")));
-        var threads = new ArrayList<String>();
-        for (var file : LongTurnTests.files(Path.of("onnx/src/test/resources/long-turns", args[0]))) {
-            threads.add(String.join(" ", LongTurnTests.rows(file).stream().map(Corpus.Example::text).toList()));
+        var limits = new InferenceLimits(1);
+        if (args.length == 4) {
+            limits = limits.withIntraOpThreads(Integer.parseInt(args[3]));
         }
-        if (threads.size() != 3) {
+        var tokenizer = new CasedWordPiece(Files.readAllLines(directory.resolve("vocab.txt")));
+        var conversations = new ArrayList<String>();
+        for (var file : LongTurnTests.files(Path.of("onnx/src/test/resources/long-turns", args[0]))) {
+            conversations.add(String.join(" ", LongTurnTests.rows(file).stream().map(Corpus.Example::text).toList()));
+        }
+        if (conversations.size() != 3) {
             throw new IllegalStateException("Expected three synthetic conversations");
         }
-        System.out.printf("language=%s inputs=%d%n", args[0], threads.size());
-        try (var model = ConcurrencyBenchmark.model(args[0], directory, 1)) {
+        try (var model = args[0].equals("pt") ? new PtBrDetector(directory, limits)
+                : new EnglishDetector(directory, limits)) {
+            System.out.printf("language=%s inputs=%d intraOpThreads=%d%n",
+                    args[0], conversations.size(), model.intraOpThreads());
             var detector = DetectionProfile.BALANCED.detector(model);
             Latency.memory("loaded");
             for (int pieces : new int[] {32, 128, 256, 384, 510}) {
-                var texts = threads.stream().map(thread -> fit(thread, tokenizer, pieces)).toList();
+                var texts = conversations.stream().map(text -> fit(text, tokenizer, pieces)).toList();
                 var lengths = texts.stream().mapToInt(String::length).summaryStatistics();
                 System.out.printf(Locale.ROOT, "pieces=%d min=%d mean=%.1f max=%d%n",
                         pieces, lengths.getMin(), lengths.getAverage(), lengths.getMax());

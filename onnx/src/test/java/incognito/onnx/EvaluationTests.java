@@ -48,7 +48,8 @@ class EvaluationTests {
         // A wrong type, a duplicate exact prediction and a fragment crossing into public text.
         var mask = scores.add(row, List.of(new Hit("ADDRESS", 2, 5), new Hit("PHONE", 6, 9),
                 new Hit("PHONE", 6, 9), new Hit("CPF", 12, 15), new Hit("CPF", 13, 15)), false);
-        assertThat(mask).isEqualTo(new Corpus.Mask(9, 1, 1));
+        assertThat(mask).isEqualTo(new Corpus.Mask(9, 1, 1,
+                Set.of(new Hit("PERSON", 2, 5), new Hit("PHONE", 6, 9))));
         assertThat(scores.byType.get("ADDRESS").toString()).startsWith("TP=0 FP=1 FN=0 P=0.0 R=- F1=0.0");
         assertThat(scores.byType.get("PERSON").toString()).startsWith("TP=0 FP=0 FN=1 P=- R=0.0 F1=0.0 covered=1/1");
         assertThat(scores.byType.get("PHONE").toString()).startsWith("TP=1 FP=1 FN=0 P=50.0 R=100.0 F1=66.7");

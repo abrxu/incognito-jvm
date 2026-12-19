@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
 
@@ -96,7 +97,7 @@ final class Corpus {
         }
     }
 
-    record Mask(int labeledUnits, int exposedUnits, int excessUnits) {}
+    record Mask(int labeledUnits, int exposedUnits, int excessUnits, Set<Hit> fullyCovered) {}
 
     static final class Scores extends SpanScores {
         final Map<String, SpanScores> byType = new TreeMap<>();
@@ -137,6 +138,7 @@ final class Corpus {
             }
             // Coverage uses all predictions, including wrong types and adjacent fragments.
             var labeled = new BitSet(example.text().length());
+            var fullyCovered = new HashSet<Hit>();
             for (var hit : example.expected()) {
                 var type = byType.computeIfAbsent(hit.type(), key -> new SpanScores());
                 expected++;
@@ -146,6 +148,7 @@ final class Corpus {
                 if (covered == hit.end() - hit.start()) {
                     full++;
                     type.full++;
+                    fullyCovered.add(hit);
                 }
                 else {
                     if (covered > 0) {
@@ -168,7 +171,7 @@ final class Corpus {
                 System.out.printf("%s expected=%s hits=%s uncovered=%s extra=%s%n",
                         example, example.expected(), hits, labeled, excess);
             }
-            var mask = new Mask(units, labeled.cardinality(), excess.cardinality());
+            var mask = new Mask(units, labeled.cardinality(), excess.cardinality(), Set.copyOf(fullyCovered));
             labeledUnits += mask.labeledUnits();
             publicUnits += example.text().length() - mask.labeledUnits();
             exposedUnits += mask.exposedUnits();

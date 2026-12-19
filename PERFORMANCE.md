@@ -77,16 +77,11 @@ java -Xms128m -Xmx128m -XX:+AlwaysPreTouch -cp "$cp" incognito.onnx.LongInputBen
 java -Xms128m -Xmx128m -XX:+AlwaysPreTouch -cp "$cp" incognito.onnx.LongInputBenchmark en ../models/pii-en 30
 ```
 
-For the one-thread control only, compile a copy in the build directory. It changes one ONNX session option without changing the source tree or the library API.
+For the one-thread control, append the intra-op thread count. Omitting the last argument keeps the default of two. Both runs use one active inference per session.
 
 ```sh
-single=onnx/target/single
-mkdir -p "$single"
-sed 's/setIntraOpNumThreads(2)/setIntraOpNumThreads(1)/' \
-  onnx/src/main/java/incognito/onnx/WordPieceDetector.java > "$single/WordPieceDetector.java"
-javac -cp "$cp" -d "$single" "$single/WordPieceDetector.java"
-java -Xms128m -Xmx128m -XX:+AlwaysPreTouch -cp "$single:$cp" incognito.onnx.LongInputBenchmark pt ../models/pii-br 30
-java -Xms128m -Xmx128m -XX:+AlwaysPreTouch -cp "$single:$cp" incognito.onnx.LongInputBenchmark en ../models/pii-en 30
+java -Xms128m -Xmx128m -XX:+AlwaysPreTouch -cp "$cp" incognito.onnx.LongInputBenchmark pt ../models/pii-br 30 1
+java -Xms128m -Xmx128m -XX:+AlwaysPreTouch -cp "$cp" incognito.onnx.LongInputBenchmark en ../models/pii-en 30 1
 ```
 
 ## Does the service recover?

@@ -35,6 +35,12 @@
       "description": "Local directory containing the supported model files."
     },
     {
+      "name": "spring.incognito.onnx.intra-op-threads",
+      "type": "java.lang.Integer",
+      "description": "CPU threads per ONNX operation, including the calling thread. Must be positive. Independent of the concurrent request limit.",
+      "defaultValue": 2
+    },
+    {
       "name": "spring.incognito.onnx.max-concurrent-inferences",
       "type": "java.lang.Integer",
       "description": "Maximum simultaneous inferences on the shared local ONNX session. Must be positive.",

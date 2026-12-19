@@ -42,8 +42,69 @@ class NameDisclosureTests {
     void keepsContactAndBirthLabelsVisibleWhenFormsLoseLineBreaks() {
         assertForm("Full Name: ", "Dana", " Email Address: ", "user@example.org", "EMAIL");
         assertForm("First Name: ", "Dana", " Date of Birth: ", "1999-01-01", "DATE_OF_BIRTH");
+        assertForm("First Name: ", "Dana", " Date Of Birth: ", "1999-01-01", "DATE_OF_BIRTH");
+        assertForm("Full Name: ", "Dana", " Mailing Address: ", "68 Maple Street", "ADDRESS");
         assertForm("Nome Completo: ", "Ana", " Data de Nascimento: ", "01/01/1999", "DATE_OF_BIRTH");
+        assertForm("Nome Do Titular: ", "Ana", " Data De Nascimento: ", "01/01/1999", "DATE_OF_BIRTH");
         assertForm("Full Name: ", "Dana", " Phone Number: ", "312-555-0188", "PHONE");
+        assertDeclaration("Full Name: ", "Dana", " Product Name: ECHO");
+        assertDeclaration("First Name: ", "Dana", " Company Name: TIDAL LLC");
+    }
+
+    @Test
+    void keepsNamesSeparateFromAdjacentMailboxesStartingWithTheSameName() {
+        assertForm("Nome completo: ", "ANA COSTA", " ", "ANA.COSTA@example.org", "EMAIL");
+        assertForm("Full Name: ", "Dana Zane", " ", "DANA+test@example.org", "EMAIL");
+        assertForm("Full Name: ", "Dana Zane", " ", "Dana.Zane@example.org", "EMAIL");
+    }
+
+    @Test
+    void coversCapitalizedNamesInPersonalDeclarationsAndCorrections() {
+        assertDeclaration("🛂 My legal name is ", "FAE O'REILLY", ", thank you.");
+        assertDeclaration("Me chamo ", "LÍVIA DOS ANJOS", " e vim buscar a ficha.");
+        assertDeclaration("Meu nome completo é ", "MAI\u0301RA LUZ", ".");
+        assertDeclaration("Meu nome social é ", "NOA S MIRANDA", ".");
+        assertDeclaration("Surname: ", "O’REILLY", ".");
+        assertDeclaration("Sobrenome: ", "COSTA", ".");
+        assertDeclaration("The passenger’s name is ", "MIRA VAN DER LEE", ", thanks.");
+        assertDeclaration("O nome da beneficiária é ", "ELZA FERRAZ", ".");
+        assertDeclaration("My name in the patient record should read “", "ZARA J. FINCH", "”.");
+        assertDeclaration("The name on my membership card must be ", "OLIVIA-MAE YOUNG", ".");
+        assertDeclaration("O nome na ficha de inscrição deve constar como ", "ÍRIS D’ÁVILA", ".");
+        assertDeclaration("O nome na etiqueta de envio deve ser ", "ANA SOARES", ".");
+    }
+
+    private static void assertDeclaration(String before, String value, String after) {
+        String text = before + value + after;
+        for (var profile : DetectionProfile.values()) {
+            assertThat(profile.detector(ignored -> List.of()).detect(text)).as("%s %s", profile, text)
+                    .containsExactly(new Detector.Hit("PERSON", before.length(), before.length() + value.length()));
+        }
+    }
+
+    @Test
+    void keepsCorporateLabelsInstructionsAndAlphanumericReferencesVisible() {
+        for (var text : List.of("The company name on my badge should read PUBLIC SERVICE.",
+                "Product name: ECHO SIX.", "O nome da empresa é CLARO NORTE.",
+                "The name on the product label should read BLUE RIVER.",
+                "O nome na etiqueta de produto deve ser RIO AZUL.",
+                "Product legal name: WINTER FESTIVAL.", "Surname: Unknown.",
+                "The name on the badge should read TIDAL SHIPPING LLC.",
+                "O nome no cadastro deve ser MONTANHA LTDA.",
+                "O nome no cadastro deve ser MONTANHA S.A.",
+                "The name on the form must be OCEAN VIEW, INC.",
+                "The name on the badge should be PRINTED IN CAPITAL LETTERS.",
+                "The name on the form should read DO NOT PRINT.",
+                "O nome na ficha deve ser PREENCHIDO EM LETRA DE FORMA.",
+                "Full name: LEAVE BLANK.", "Nome completo: NÃO PREENCHER.",
+                "Full name: ENTER YOUR NAME.", "Nome do titular: DIGITE AQUI.",
+                "The name on my card is correct. The message should read HELLO WORLD.",
+                "O nome no cadastro foi corrigido. O status deve ser APROVADO.",
+                "Full name: QR-1234.", "Nome completo: SIG-7Z.", "The name on my badge is CODE-4.")) {
+            for (var profile : DetectionProfile.values()) {
+                assertThat(profile.detector(ignored -> List.of()).detect(text)).as("%s %s", profile, text).isEmpty();
+            }
+        }
     }
 
     private static void assertForm(String before, String name, String between, String value, String type) {

@@ -25,6 +25,11 @@
         </dependency>
         <dependency>
             <groupId>dev.incognito</groupId>
+            <artifactId>incognito-core</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>dev.incognito</groupId>
             <artifactId>incognito-spring-ai</artifactId>
             <version>${project.version}</version>
         </dependency>

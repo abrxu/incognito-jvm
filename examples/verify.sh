@@ -5,12 +5,12 @@ cache=${MAVEN_REPO_LOCAL:-$HOME/.m2/repository}
 version=0.1.0-SNAPSHOT
 
 usage() {
-    printf 'Usage: sh examples/verify.sh [models | kotlin [-o] | reference [-o]]\n' >&2
+    printf 'Usage: sh examples/verify.sh [models | kotlin [-o] | local [-o] | reference [-o]]\n' >&2
     exit 2
 }
 
 case "$#:${1:-}:${2:-}" in
-    0::|1:reference:|1:models:|1:kotlin:|2:kotlin:-o|2:reference:-o) ;;
+    0::|1:reference:|1:models:|1:kotlin:|1:local:|2:kotlin:-o|2:local:-o|2:reference:-o) ;;
     *) usage ;;
 esac
 
@@ -31,7 +31,9 @@ stage() {
 
 stage parent .
 stage core core
-stage spring-ai spring-ai
+if [ "${1:-}" != local ]; then
+    stage spring-ai spring-ai
+fi
 stage spring-boot-starter starter
 
 if [ "${1:-}" = models ]; then
@@ -40,7 +42,7 @@ if [ "${1:-}" = models ]; then
     exit 0
 fi
 
-if [ "${1:-}" = reference ] || [ "${1:-}" = kotlin ]; then
+if [ "$#" -gt 0 ]; then
     app=$1
     shift
     if [ "$app" = reference ]; then

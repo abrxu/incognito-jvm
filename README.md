@@ -84,7 +84,7 @@ The baseline recognizes a small set of patterns. It preserves unmatched text. Us
 
 ## Use Spring Boot without a chat model
 
-Install the [starter](STARTER.md) and add two lines to `application.properties` for local rules. No service or model download is needed.
+Install the [starter](STARTER.md) and add two lines to `application.properties` for local rules. No service or model download is needed. The [minimal Boot example](examples/local/README.md) also shows how to exclude Spring AI from the classpath.
 
 ```properties
 spring.incognito.pseudonymization.enabled=true
@@ -149,6 +149,10 @@ The [runnable service](examples/reference/README.md) uses the default `balanced`
 | Size a deployment and handle overload | [Load tests](PERFORMANCE.md) · [Bilingual soak](examples/reference/MIXED.md) · [Operations](OPERATIONS.md) · [Concurrency](CONCURRENCY.md) |
 
 ## Verify both languages
+
+The [80-message intake evaluation](onnx/evaluation/intake/README.md) distinguishes character coverage from exact types. On the first run, the balanced profile covered all 40 PT-BR spans but assigned the expected type to only 35. The [conversation tests](onnx/TURNS.md#coverage-of-every-explicit-name-mention) also check whether every explicitly attributed name was masked across turns.
+
+For one command that provisions both pinned models and checks for skipped suites, see [model qualification](CONTRIBUTING.md#add-or-review-detection-evidence).
 
 [Select the model during the build](ONNX.md#provision-once) with `-Pincognito.model=pii-br` in Gradle or `-Dincognito.model=pii-distilbert-en` in Maven. Both examples support both languages. The optional Java tool verifies the files before installation. Application startup works offline. No Python or model service is required. Review [the terms](THIRD-PARTY.md) and provision both directories before running the full evaluation.
 

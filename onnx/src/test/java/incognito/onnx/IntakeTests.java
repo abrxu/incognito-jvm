@@ -28,7 +28,7 @@ class IntakeTests {
             assertThat(sums).contains(HexFormat.of().formatHex(digest) + "  " + file);
         }
         check("portuguese", DetectionProfile.PERFORMANCE, null, 40, 23, 26, 223, 0);
-        check("english", DetectionProfile.PERFORMANCE, null, 36, 21, 22, 195, 0);
+        check("english", DetectionProfile.PERFORMANCE, null, 36, 22, 23, 181, 0);
     }
 
     @Test
@@ -44,8 +44,8 @@ class IntakeTests {
     @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
     void english() throws IOException {
         try (var model = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
-            check("english", DetectionProfile.BALANCED, model, 36, 31, 35, 14, 0);
-            check("english", DetectionProfile.STRICT, model, 36, 31, 35, 14, 13);
+            check("english", DetectionProfile.BALANCED, model, 36, 32, 36, 0, 0);
+            check("english", DetectionProfile.STRICT, model, 36, 32, 36, 0, 13);
         }
     }
 
@@ -54,25 +54,27 @@ class IntakeTests {
         var rows = Corpus.load(ROOT, List.of(language));
         var detector = profile.detector(model);
         var scores = new Corpus.Scores();
+        int incompleteWithHits = 0;
         for (var row : rows) {
             var hits = detector.detect(row.text());
             var mask = scores.add(row, hits, Boolean.getBoolean("incognito.trace"));
+            if (!hits.isEmpty() && mask.exposedUnits() > 0) {
+                incompleteWithHits++;
+            }
             if (profile != DetectionProfile.PERFORMANCE) {
-                // The first measurement missed one English name and STRICT masked one extra phrase.
-                // Improvements on those rows must not hide regressions elsewhere.
-                if (!language.equals("english") || row.line() != 32) {
-                    assertThat(mask.exposedUnits()).as("%s %s", row, profile).isZero();
-                    for (var span : row.expected()) {
-                        assertThat(hits).as("%s %s", row, profile).anyMatch(hit ->
-                                hit.start() == span.start() && hit.end() == span.end());
-                    }
+                assertThat(mask.exposedUnits()).as("%s %s", row, profile).isZero();
+                for (var span : row.expected()) {
+                    assertThat(hits).as("%s %s", row, profile).anyMatch(hit ->
+                            hit.start() == span.start() && hit.end() == span.end());
                 }
+                // Only this English STRICT case may still mask extra text.
                 if (profile != DetectionProfile.STRICT || !language.equals("english") || row.line() != 10) {
                     assertThat(mask.excessUnits()).as("%s %s", row, profile).isZero();
                 }
             }
         }
-        System.out.printf("intake %s %s %s%n", language, profile, scores);
+        System.out.printf("intake %s %s %s incompleteWithHits=%d%n",
+                language, profile, scores, incompleteWithHits);
         if (Boolean.getBoolean("incognito.breakdown")) {
             scores.byType.forEach((type, result) ->
                     System.out.printf("intake %s %s %s %s%n", language, profile, type, result));
