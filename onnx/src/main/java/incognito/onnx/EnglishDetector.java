@@ -1,6 +1,7 @@
 package incognito.onnx;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -24,6 +25,25 @@ public final class EnglishDetector extends WordPieceDetector {
             Pattern.compile("(?i)\\b(?:serves?|feeds?|(?:recipe|ingredients?|servings?)\\b[^\\r\\n]{0,120}\\bfor)"
                     + "\\h+(\\d{1,3})\\h+(?-i:people|guests|portions|servings|muffins|cookies|cupcakes|pancakes)[.!?]?$"));
 
+    // A title-cased first name between a personal role and a reported action.
+    // Require a lowercase role to exclude compound titles. A generic -ed suffix
+    // also accepts bare infinitives after modals ("Will need", "May proceed").
+    private static final Pattern PERSONAL_ROLE = Pattern.compile(
+            "(?i:\\b(?:my|our|your|his|her|their))\\h{1,4}(?:friend|neighbor|neighbour|"
+                    + "daughter|son|sister|brother|wife|husband|mother|father|aunt|uncle|cousin|"
+                    + "mom|mum|dad|stepdad|stepmom|grandma|grandpa|partner|"
+                    + "manager|coworker|colleague|supervisor|boss|intern|assistant|receptionist|"
+                    + "nurse|patient|doctor|pharmacist|dietitian|therapist|dentist|vet|teacher|coach|"
+                    + "mechanic|plumber|electrician|builder|technician|driver|barber|landlord|"
+                    + "lawyer|accountant|tutor|cashier|waiter|chef|carpenter|gardener)"
+                    + "\\h{1,4}(?!(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Today|Tomorrow|Yesterday)\\b)"
+                    + "(\\p{Lu}\\p{Ll}{1,30})\\h{1,4}"
+                    + "(?:approved|asked|called|charged|checked|confirmed|emailed|explained|fixed|helped|"
+                    + "offered|ordered|picked|replied|reported|requested|signed|started|texted|turned|visited|"
+                    + "wrote|said|sent|left|chose|told|found|made|took|brought|gave|"
+                    + "went|saw|met|spoke|bought|drove|came|did|was|had|"
+                    + "(?:[Ii]|you|we|they|he|she)['’](?:re|m|ll|ve|s|d))\\b", Pattern.UNICODE_CHARACTER_CLASS);
+
     public EnglishDetector(Path directory) {
         this(directory, 1);
     }
@@ -45,7 +65,29 @@ public final class EnglishDetector extends WordPieceDetector {
 
     @Override
     List<Hit> filter(String text, List<Hit> hits) {
-        return isCountOrStatus(text, hits) ? List.of() : hits;
+        return addRoleNames(text, isCountOrStatus(text, hits) ? List.of() : hits);
+    }
+
+    // Preserve existing predictions, including longer names. Both inputs are in reading order.
+    static List<Hit> addRoleNames(String text, List<Hit> hits) {
+        var match = PERSONAL_ROLE.matcher(text);
+        if (!match.find()) {
+            return hits;
+        }
+        var expanded = new ArrayList<Hit>(hits.size() + 1);
+        int cursor = 0;
+        do {
+            int start = match.start(1);
+            int end = match.end(1);
+            while (cursor < hits.size() && hits.get(cursor).end() <= start) {
+                expanded.add(hits.get(cursor++));
+            }
+            if (cursor == hits.size() || hits.get(cursor).start() >= end) {
+                expanded.add(new Hit("PERSON", start, end));
+            }
+        } while (match.find());
+        expanded.addAll(hits.subList(cursor, hits.size()));
+        return List.copyOf(expanded);
     }
 
     static boolean isCountOrStatus(String text, List<Hit> hits) {

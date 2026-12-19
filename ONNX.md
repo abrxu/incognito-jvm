@@ -17,6 +17,8 @@ In an independent Spring Boot application using `balanced`, each model masked on
 - **Exact matches** require the right boundaries and type. On the [first synthetic intake run](onnx/evaluation/intake/README.md#first-measurement), `balanced` covered 40/40 PT-BR spans with 35 exact matches and 35/36 English spans with 31 exact matches. Later runs used those cases for regression testing.
 - **Excess masking** (`excessUnits`) counts text hidden outside the labels, including words like `Envie` next to a correctly masked email. The `falseAlarms` count only includes unlabeled messages with a detection.
 
+The [first-name evaluation](onnx/FIRST-NAMES.md) measures ambiguous names in both languages, including colors, places and modal verbs.
+
 Measure latency at your expected input lengths and concurrency. The [32–510 token benchmark](PERFORMANCE.md#how-much-does-a-long-prompt-cost) measures serial detection. The [reference application](examples/reference/README.md) exercises HTTP and streaming requests.
 
 ## Provision once

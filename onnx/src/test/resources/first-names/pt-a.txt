@@ -1,0 +1,100 @@
+⟦PERSON:Rosa⟧ fotografou uma rosa do jardim para a capa do catálogo.
+⟦PERSON:Clara⟧ reescreveu a conclusão do artigo e deixou a hipótese bem mais clara.
+⟦PERSON:Vitória⟧ entrevistou a torcida logo depois da vitória na semifinal.
+⟦PERSON:Marina⟧ gravou o barulho dos barcos atracando na marina.
+⟦PERSON:Flora⟧ passou dois anos catalogando a flora das dunas.
+⟦PERSON:Íris⟧ ampliou o retrato até dar pra ver o reflexo da janela na íris do modelo.
+⟦PERSON:Marco⟧ considerou a estreia do rádio comunitário um marco na história do bairro.
+⟦PERSON:Lia⟧ se emocionou enquanto lia em voz alta as cartas do acervo.
+⟦PERSON:Tom⟧ baixou o tom da música pra conseguir cantar o refrão sem forçar a voz.
+⟦PERSON:Norma⟧ pediu à equipe uma cópia da norma que rege a pesquisa com voluntários.
+⟦PERSON:Graça⟧ contou uma piada no meio da palestra e só ela achou graça.
+⟦PERSON:Mel⟧ comparou no microscópio o pólen de três amostras de mel.
+⟦PERSON:Aurora⟧ programou a câmera para registrar a primeira luz da aurora.
+⟦PERSON:Branca⟧ desenhou o cenário inteiro com giz sobre uma parede branca.
+⟦PERSON:Sol⟧ trocou de lugar com o repórter porque o sol estava batendo nos olhos dela.
+⟦PERSON:Franco⟧ foi bem franco com a editora sobre as falhas da reportagem.
+⟦PERSON:Celeste⟧ orientou os alunos a localizar o polo sul celeste nas fotos de longa exposição.
+⟦PERSON:Violeta⟧ misturou dois pigmentos até conseguir o violeta que queria para a gravura.
+⟦PERSON:Serena⟧ manteve a voz serena mesmo quando o microfone falhou pela terceira vez.
+⟦PERSON:Pilar⟧ descobriu uma inscrição no pilar de pedra enquanto fazia o levantamento da igreja.
+⟦PERSON:Margarida⟧ ensinou a turma a bordar uma margarida com ponto de corrente.
+⟦PERSON:Bento⟧ perguntou ao padre se o sino já tinha sido bento na época da filmagem.
+⟦PERSON:Esmeralda⟧ identificou uma esmeralda de laboratório entre as pedras da coleção.
+⟦PERSON:Glória⟧ dirigiu um curta sobre os tempos de glória do cinema de rua.
+⟦PERSON:Caio⟧ encerrou o depoimento com a frase “Eu caio, mas levanto”.
+⟦PERSON:Estela⟧ decifrou parte do texto gravado numa estela funerária.
+⟦PERSON:Pérola⟧ passou a tarde tentando reproduzir em aquarela o brilho de uma pérola.
+⟦PERSON:Bela⟧ escreveu uma bela resenha do espetáculo de ontem.
+⟦PERSON:Jade⟧ examinou as marcas de ferramenta numa máscara de jade.
+⟦PERSON:Luzia⟧ anotou no caderno de campo que a água luzia mesmo à noite.
+Foi a pesquisadora ⟦PERSON:Clara⟧ quem sugeriu usar clara de ovo como aglutinante na oficina de pintura.
+Na hora de fechar a edição, ⟦PERSON:Rosa⟧ percebeu que o fundo rosa dificultava a leitura da legenda.
+O produtor perguntou ao ⟦PERSON:Tom⟧ se o tom de brincadeira combinava com a campanha.
+Quem assina o capítulo sobre a flora costeira é a bióloga ⟦PERSON:Flora⟧.
+Segundo a arquiteta ⟦PERSON:Marina⟧, a maquete da marina ainda vai ganhar um píer.
+A primeira vitória da equipe rendeu à jornalista ⟦PERSON:Vitória⟧ uma ótima pauta.
+“Tem que seguir a norma até nas notas de rodapé?”, perguntou ⟦PERSON:Norma⟧ ao orientador.
+Passei pra ⟦PERSON:Lia⟧ o roteiro que eu lia quando a chamada caiu.
+Foi de graça que a atriz ⟦PERSON:Graça⟧ deu aquela oficina de improviso.
+O professor ⟦PERSON:Marco⟧ me mostrou onde ficava o marco zero da antiga estrada.
+Sem tirar os olhos da partitura, ⟦PERSON:Sol⟧ repetiu a passagem em sol menor.
+No ensaio de ontem, a figurinista ⟦PERSON:Branca⟧ pediu que eu levasse uma camisa branca extra.
+O desenho da íris que abre o manual é da ilustradora ⟦PERSON:Íris⟧.
+Na entrevista, ⟦PERSON:Amparo⟧ defendeu a criação de um fundo de amparo aos artistas locais.
+Aquela foto da aurora boreal ganhou um prêmio e a fotógrafa ⟦PERSON:Aurora⟧ foi lá receber.
+Pedi à cantora ⟦PERSON:Mel⟧ que lesse o anúncio do mel de laranjeira sem cantar.
+O crítico ⟦PERSON:Franco⟧ preferiu ser franco com o diretor e contou que dormiu no meio do filme.
+A escultora ⟦PERSON:Dália⟧ usou uma dália do próprio quintal como modelo para a peça.
+“Essa é a nossa última esperança de recuperar o áudio”, disse a técnica ⟦PERSON:Esperança⟧.
+Antes de gravar a locução, ⟦PERSON:Vera⟧ quis saber se a expressão “pra valer” podia substituir “à vera”.
+Vitória sediou um festival de cinema sobre a vitória de movimentos populares no país.
+Natal recebeu em julho a equipe que vai gravar o especial de Natal.
+Palmas foi a única capital em que o público recebeu o elenco com dez minutos de palmas.
+Fortaleza ganhou uma exposição sobre a antiga fortaleza que deu nome à cidade.
+Recife entrou no roteiro do documentário por causa de um recife de arenito bem perto do porto.
+Manaus e Vitória disputaram a sede do congresso, e a vitória ficou com a capital capixaba.
+Na planta de Belo Horizonte, a avenida apontava para um belo horizonte de montanhas.
+A prefeitura de Esperança anunciou a mostra de fotos “Ainda há esperança”.
+O município de Luz trocou a iluminação da praça por lâmpadas de luz amarela.
+O bairro da Glória virou cenário de uma série sobre a glória e o declínio das rádios de auditório.
+A editora Rosa dos Ventos adotou uma rosa dos ventos como símbolo.
+O jornal A Voz da Serra deu voz aos moradores que perderam o sinal de rádio.
+A banda Sol a Pino gravou o clipe inteiro debaixo de sol.
+O coletivo Flora Urbana mapeou a flora das praças com a ajuda dos alunos.
+O Cine Aurora vai exibir uma sequência de imagens da aurora vistas do espaço.
+A revista Íris publicou uma matéria sobre o uso da íris na identificação de pessoas.
+O Instituto Pilar financiou a restauração do último pilar original do teatro.
+A galeria Pérola expôs uma joia feita com uma única pérola de rio.
+A rádio Vitória transmitiu ao vivo a festa da vitória do time da casa.
+O coral Tom Maior abriu o concerto com uma canção em tom menor.
+A tinta Branca de Neve ficou meio cinza quando secou na tela branca.
+O esmalte Rosa Antigo parece mais rosa no anúncio do que na unha.
+Na embalagem do sabonete Violeta, a foto da violeta ficou toda estourada.
+O rótulo do chá Serena promete uma noite serena até pra quem trabalha em turnos.
+O aplicativo Norma avisa quando uma norma técnica citada no artigo sai de circulação.
+O filtro Jade simula a cor do jade polido nas áreas mais claras da foto.
+O microfone da linha Cristal captou até o toque das taças de cristal.
+O cartaz do curta “Marina em obras” mostra a marina fechada para reforma, com os barcos em terra.
+No mapa da exposição, a sala Esmeralda fica ao lado da vitrine com a maior esmeralda do acervo.
+O violão modelo Aurora apareceu no comercial ao som dos pássaros da aurora.
+Rosa foi a cor que mais apareceu nas respostas, sobretudo o rosa queimado.
+Clara demais para a projeção, a foto ficou ainda mais clara na cópia impressa.
+Mel de florada mista apresentou mais variação de cor que o mel de eucalipto.
+Norma por norma, a comissão revisou tudo o que constava no manual de pesquisa.
+Marco de uma época, o mural acabou servindo de marco de referência para os mapas do bairro.
+Lia uma página do roteiro, gravava o áudio e só então lia a próxima.
+Caio na risada toda vez que ouço a gravação em que caio da cadeira.
+Branca no negativo, a sombra virou uma faixa preta na cópia em papel de borda branca.
+Bela mesmo era a fachada do cinema, tão bela que foi parar na capa da revista.
+Serena no começo, a trilha vai ficando tensa até voltar à melodia serena da abertura.
+Franco era o debate na redação, e mais franco ainda o papo depois do expediente.
+Sol é a nota mais grave da flauta que aparece no solo em sol maior.
+Pilar por pilar, os restauradores fotografaram o galpão até chegar ao pilar central.
+Graça nenhuma teve a sessão de comédia, mesmo com a entrada de graça.
+Vitória por um voto ainda é vitória, dizia a manchete do jornal estudantil.
+Íris é o título da gravura em que as pétalas de uma flor formam a íris de um olho.
+Flora e fauna aparecem juntas no título, mas o livro só traz ilustrações da flora.
+Aurora boreal e aurora austral são temas de duas sessões diferentes do planetário.
+Marina é como se chama uma pintura que retrata o mar, e no acervo há uma marina a óleo do século passado.
+Tom sobre tom foi a técnica usada na estampa que ganhou o concurso de design.

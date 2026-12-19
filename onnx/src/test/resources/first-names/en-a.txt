@@ -1,0 +1,100 @@
+⟦PERSON:May⟧ may be our youngest lab assistant, but she's the only one here who can fix that pump.
+⟦PERSON:Will⟧ says he will take the night train if we can get him a bunk.
+⟦PERSON:Rose⟧ was still in her wetsuit when the tide rose over the steps.
+⟦PERSON:Mark⟧ showed his students how to mark the vanishing point with a pin.
+⟦PERSON:Hope⟧ left her passport in the copier again, so I hope she hasn't boarded the bus yet.
+⟦PERSON:Bill⟧ wants us to split the hotel bill three ways even though he got the suite.
+⟦PERSON:Grace⟧ asked her professor for a day's grace on the field report.
+⟦PERSON:Grant⟧ was halfway through his doctorate when the grant came through.
+⟦PERSON:Summer⟧ spent the summer teaching her little brother to read music.
+⟦PERSON:Dawn⟧ has to get up before dawn to catch her flight home.
+⟦PERSON:Faith⟧ laughed when I told her I still had faith in the old printer.
+⟦PERSON:Pat⟧ taught me to pat the clay dry with a cloth she keeps by the wheel.
+⟦PERSON:Joy⟧ says the real joy of teaching is seeing kids figure things out on their own.
+⟦PERSON:Hunter⟧ is training to be a pilot, just like his dad.
+⟦PERSON:April⟧ just called to say she's running late for her thesis defense.
+⟦PERSON:Frank⟧ was pretty frank with me about why he quit art school.
+⟦PERSON:Chase⟧ had to chase his sketchbook down the platform after a gust of wind caught it.
+⟦PERSON:Lily⟧ drew a lily on the cast around her wrist.
+⟦PERSON:Amber⟧ put on her safety glasses and reached for the amber bottle.
+⟦PERSON:Ruby⟧ wants to wear her grandmother's ruby earrings for graduation.
+⟦PERSON:Reed⟧ swears he can recognize every frog in the reed bed by ear.
+⟦PERSON:Violet⟧ mixed a little violet into the gray she was using for the shadows.
+⟦PERSON:Robin⟧ took her class outside to watch a robin feeding its chicks.
+⟦PERSON:Hazel⟧ brought in a branch from the hazel tree in her garden.
+⟦PERSON:Jack⟧ asked if he could borrow the jack from our rental car.
+⟦PERSON:Clay⟧ still has red clay under his nails from yesterday's dig.
+⟦PERSON:Penny⟧ bet me a penny she could build a bridge out of index cards.
+⟦PERSON:Ivy⟧ got a rash on her arms pulling ivy off the greenhouse.
+⟦PERSON:Max⟧ thinks he'll max out his travel card before we even get to the conference.
+⟦PERSON:Belle⟧ gave up her aisle seat so a family could sit together.
+⟦PERSON:Dean⟧ says he's got a meeting with the dean about his scholarship.
+⟦PERSON:Crystal⟧ sent me a picture of the first salt crystal she grew in class.
+⟦PERSON:Cliff⟧ was the only student brave enough to take his camera out near the edge of the cliff.
+⟦PERSON:Sky⟧ stayed up all night with her telescope waiting for the sky to clear.
+⟦PERSON:Lane⟧ nearly missed his turn because the bike lane ended so abruptly.
+⟦PERSON:Autumn⟧ is taking a semester off to hike with her sister.
+⟦PERSON:Miles⟧ reckons he walked six miles looking for the hostel.
+⟦PERSON:Willow⟧ asked me to proofread the chapter of her dissertation on willow bark.
+My roommate ⟦PERSON:Beau⟧ is lending us his camera for the eclipse.
+I promised ⟦PERSON:June⟧ I'd cover her shifts at the museum until she gets back from camp.
+Can you ask ⟦PERSON:Bob⟧ how he got the pendulum bob to hang straight?
+We let ⟦PERSON:Scout⟧ pick the trail since she's the most experienced hiker in our group.
+Our tutor ⟦PERSON:Ray⟧ drew a single ray of light going through a prism and asked us what was wrong.
+I saw ⟦PERSON:Brook⟧ testing her new water sensor in the brook behind the dorms.
+Did your cousin ⟦PERSON:Art⟧ ever finish that book on public art?
+I think ⟦PERSON:Harmony⟧ finally found a harmony she can sing without straining her voice.
+The new intern, ⟦PERSON:Olive⟧, wants to try an olive background for the poster.
+According to my lab partner ⟦PERSON:Ash⟧, the gray stuff on the filter is volcanic ash.
+When I asked ⟦PERSON:Melody⟧ to hum the melody, she sang the entire song instead.
+We've got a seat for ⟦PERSON:Wade⟧ if he decides he'd rather ride back than wade across the creek.
+May I borrow your field guide until the end of the week?
+Will the afternoon train stop at the airport if nobody books a ticket?
+Rose gold looks a bit pink on my monitor, even with the brightness down.
+Mark the high tide line with chalk so we can compare it with tomorrow's reading.
+Hope you saved a copy of that map before you folded it up.
+Bill the department for the microscope slides and I'll pay for the snacks.
+Grace periods vary by course, so check the syllabus before you submit anything late.
+Grant applications have to go through the university this year.
+Summer classes start a week earlier than they did last year.
+Dawn is when the light finally hits the back wall of the canyon.
+Faith in the original measurements took a hit when we found that loose cable.
+Pat the paper dry before you try to lift the print.
+Joy is a tricky emotion to convey with just two dots and a line.
+Hunter green might work for the headings if we keep the page background white.
+April was the wettest month of our entire field season.
+Frank feedback on the first draft would save us a lot of work later.
+Chase sent me a new debit card after the old one expired, and I activated it through its banking app.
+Lily pads cover most of the pond by the time school lets out.
+Amber means the battery is charging, and green means it's ready to go.
+Ruby is a language that lets you write the same loop a couple of different ways.
+Oscar nominations came out just as our film studies class was starting.
+Violet bends more than red when white light passes through glass.
+Robin eggs are a brighter blue than I expected from the textbook.
+Hazel grows well in the shaded part of the school garden.
+Jack up the front of the trailer a little so the water drains out the back.
+Clay shrinks as it dries, which explains the gap around the rim.
+Penny stocks came up in our economics seminar this morning.
+Ivy can pull the paint right off a wooden fence.
+Max keeps showing a sign-in screen when I try to stream the documentary.
+Belle Époque posters are all over the walls of that little train station.
+Reading is only half an hour from London on the fast train.
+Crystal growth slows down once the solution starts to cool in this setup.
+Apple says its new display supports a wider range of colors.
+Sky charged us twice for broadband while we were away, and its billing portal shows both charges.
+Lane closures are making it hard to reach the science center by bus.
+Autumn brings a lot of birdwatchers to this stretch of coast.
+Miles of sandy beach disappeared from view as we climbed into the clouds.
+Nice has a tram that goes all the way out to the airport.
+I thought the guide said we could see Bath from the top of this hill.
+Is June usually this cold up in the mountains?
+Watch the little brass bob at the end of the string while I move the stand.
+Can you scout out a quieter spot for the class photo?
+We used a thin ray of light to check the alignment of the mirrors.
+The brook behind the dorms froze over during winter break.
+Art was the only subject I could fit into my schedule on Fridays.
+The choir app plays the harmony in one ear and the main tune in the other.
+Olive looks almost brown on the paint swatch under the lights in the design studio.
+Ash from the eruption forced the airline to cancel our flight.
+That melody keeps coming back every time the camera pans across the lake.
+Wade in slowly so you don't stir up the sediment we're trying to sample.

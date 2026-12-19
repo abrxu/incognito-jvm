@@ -1,0 +1,100 @@
+Ask our pharmacist ⟦PERSON:Mark⟧ which of these can be taken with food.
+Wait until the light turns amber before pressing the button again.
+My coworker drew a quick sketch of the floor plan.
+Can we borrow the tent from your uncle ⟦PERSON:Bill⟧ for the weekend?
+We named the boat after our mother, ⟦PERSON:Grace⟧.
+Your building manager should know where the first aid kit is.
+Why does our intern have to chase down every missing invoice?
+Did your brother ⟦PERSON:Will⟧ ever get that old truck running?
+My pulse rose as soon as the cuff tightened.
+I'd like to add my husband ⟦PERSON:Mark⟧ as an emergency contact.
+Check whether your dad has a jack in the trunk.
+I promised my nephew ⟦PERSON:Jack⟧ a ride on the ferry.
+My aunt may need a little help getting up the stairs.
+Our dietitian says there's room for the foods that bring us joy.
+May I speak to the nurse who took my blood pressure?
+Could you check with my physical therapist ⟦PERSON:Will⟧ before you increase the weight?
+Give the dog a gentle pat while the vet checks his ears.
+We posted the opening for a Patient Advocate last week.
+We gave our daughter ⟦PERSON:June⟧ the bigger room so she'd have space for her drums.
+My dentist is taking the first week of April off.
+Does your husband mark the jars with the date he made the jam?
+The exercises my speech therapist ⟦PERSON:Carol⟧ gave me are getting easier.
+According to your caseworker ⟦PERSON:Pat⟧, the appeal is still pending.
+How did your niece ⟦PERSON:Amber⟧ do at the auditions?
+Please copy our project lead ⟦PERSON:May⟧ on the revised estimate.
+Our daughter was born in June, just before school let out.
+Will your roommate be home to sign for the package?
+My best friend ⟦PERSON:Autumn⟧ is the only one who knows the whole story.
+Your grandma ⟦PERSON:Rose⟧ taught me how to do that stitch.
+Who should I list under Primary Care Provider if I only use the walk-in clinic?
+I thought your roommate ⟦PERSON:Will⟧ was allergic to cats.
+My mother always said grace before dinner.
+Please change my role from Viewer to Editor so I can fix the totals.
+The red mug is mine and the green one is ⟦PERSON:Mark⟧'s.
+The new manager likes to get in before dawn.
+The spare key is with your building manager ⟦PERSON:Ray⟧.
+My sister ⟦PERSON:May⟧ and I take turns picking up the groceries.
+It looks like ⟦PERSON:Pat⟧ was right about the loose cable.
+Where did my brother put the bag of clay?
+I've asked my assistant ⟦PERSON:Grant⟧ to hold the afternoon open.
+My stepdad teaches art at the community center.
+I chose Billing Specialist from the phone menu and still got the main desk.
+If my cousin ⟦PERSON:April⟧ calls, tell her I found the missing piece.
+The sign on the door still says Acting Director.
+The best time to divide these plants is early autumn.
+Do we need a separate signature on the line marked Parent or Guardian?
+My great-aunt left me a pearl necklace and two matching pins.
+That's a photo of your cousin ⟦PERSON:Miles⟧ on his first day of school.
+Your caseworker can grant an extension if you need more time.
+I can cover the front desk if ⟦PERSON:May⟧ takes the early shift.
+May is the busiest month at my sister's flower shop.
+Has anyone heard back from the on-call vet, ⟦PERSON:Kit⟧?
+⟦PERSON:Rose⟧, would you mind reading that last line aloud?
+My midwife is booked solid through June.
+Our youngest, ⟦PERSON:August⟧, is finally sleeping through the night.
+Thanks to my coworker ⟦PERSON:Drew⟧ for spotting that typo before we went to print.
+My supervisor will be out for the rest of the week.
+The speech therapist asked me to hum a familiar carol.
+Save a seat near the aisle for my stepdad ⟦PERSON:Art⟧.
+Your brother will have to bring his own helmet.
+Our pharmacist put a red mark on the measuring cup.
+My nurse ⟦PERSON:May⟧ showed me how to change the dressing myself.
+I left a message for my counselor ⟦PERSON:Hope⟧ about switching to video visits.
+Your new manager, ⟦PERSON:Dawn⟧, will walk you through the closing routine.
+Your cousin walked six miles to raise money for the shelter.
+I have complete faith in our editor's judgment.
+Our neighbor grows tomatoes on the balcony every summer.
+The person wearing the Team Captain badge gets to choose first.
+I hope my counselor has an opening on Friday.
+Until our bookkeeper ⟦PERSON:Grace⟧ gets back, leave the receipts in the tray.
+Your care coordinator ⟦PERSON:Rose⟧ can arrange a ride home after the procedure.
+The bookkeeper said we still have a five-day grace period.
+A robin built a nest above the bakery door.
+You'll meet your midwife ⟦PERSON:June⟧ at the next appointment.
+Even my older brother ⟦PERSON:Clay⟧ can't reach that shelf.
+We're planning a family reunion for the last weekend in August.
+We went over the meal plan with our dietitian ⟦PERSON:Joy⟧ this morning.
+For years I bought my bread from the same baker, ⟦PERSON:Robin⟧.
+By the time ⟦PERSON:April⟧ got downstairs, the delivery van was gone.
+I've been staying with my cousin since April.
+Our neighbor ⟦PERSON:Summer⟧ has offered to water the seedlings while we're away.
+Our project lead may approve purchases under the limit.
+My dentist, ⟦PERSON:April⟧, recommended a softer brush.
+Select Shift Lead from the list of roles when you request access.
+Will my physical therapist send the exercises by email?
+I haven't seen ⟦PERSON:Drew⟧ since we closed the old shop.
+That blue bowl belonged to my great-aunt ⟦PERSON:Pearl⟧.
+The job title on my offer letter is Assistant Store Manager.
+My supervisor ⟦PERSON:Will⟧ wants a breakdown of the overtime costs.
+Can ⟦PERSON:Bill⟧ join us by phone for the budget review?
+Is our intern ⟦PERSON:Chase⟧ set up with a badge yet?
+⟦PERSON:June⟧ has a spare set of slides in her bag.
+Leave the Emergency Contact field blank for now.
+Can your uncle bill the club directly for the repairs?
+Please let ⟦PERSON:Will⟧ know the shipment arrived in two boxes.
+My aunt ⟦PERSON:May⟧ used to save the heels of the loaf for bread pudding.
+Nobody told ⟦PERSON:Grant⟧ we'd moved the meeting upstairs.
+My grandma rose early to catch the first bus.
+Have your assistant mark the changes in bold.
+It was our editor ⟦PERSON:Faith⟧ who suggested cutting the first paragraph.

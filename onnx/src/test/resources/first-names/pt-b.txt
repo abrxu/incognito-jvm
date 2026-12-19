@@ -1,0 +1,100 @@
+Oi, aqui é a ⟦PERSON:Jéssica⟧ do atendimento, em que posso ajudar?
+O entregador ⟦PERSON:Bento⟧ já saiu com a encomenda.
+⟦PERSON:Clara⟧, deu certo aquele ajuste no cadastro?
+Foi o ⟦PERSON:André⟧ quem me orientou a reiniciar o aparelho.
+Deixei uma mensagem pra ⟦PERSON:Vitória⟧ assim que desliguei.
+A enfermeira ⟦PERSON:Rosa⟧ confirmou que ainda tinha vaga.
+Quem fala é o ⟦PERSON:Caio⟧, tô retornando sua ligação.
+Quando cheguei, a ⟦PERSON:Graça⟧ já tinha fechado o caixa.
+Pede pro ⟦PERSON:Heitor⟧ dar uma olhada na impressora, por favor.
+O orçamento veio com uma observação da ⟦PERSON:Íris⟧ sobre o frete.
+Valeu pela força, ⟦PERSON:Gil⟧!
+A ⟦PERSON:Luz⟧ atendeu no segundo toque e anotou o recado.
+Segundo o técnico ⟦PERSON:Ravi⟧, a falha estava no cabo.
+Cê conseguiu falar com a ⟦PERSON:Sol⟧ pelo chat?
+O ⟦PERSON:Augusto⟧ trocou o turno comigo e nem avisou a chefia.
+Acabei de ouvir o áudio do ⟦PERSON:Leandro⟧ sobre a devolução.
+Meu nome é ⟦PERSON:Esperança⟧ e eu queria acompanhar um pedido.
+Na hora da coleta, quem assinou o recibo foi a ⟦PERSON:Letícia⟧.
+Dá um alô quando estiver na portaria, ⟦PERSON:Chico⟧.
+A gente só descobriu o erro porque o ⟦PERSON:Samuel⟧ mandou um print.
+O chamado ficou aos cuidados da analista ⟦PERSON:Estela⟧.
+Alô, é da oficina que o ⟦PERSON:Jonas⟧ indicou?
+Até a ⟦PERSON:Serena⟧ tentou abrir o anexo e não conseguiu.
+Posso passar a ligação pra senhora ⟦PERSON:Dulce⟧?
+No grupo, o ⟦PERSON:Max⟧ disse que a van quebrou de novo.
+Sou ⟦PERSON:Raquel⟧, a nova responsável pelas trocas.
+Assim que o sinal voltou, a ⟦PERSON:Neide⟧ me ligou de volta.
+Conforme combinei com o seu ⟦PERSON:Nélson⟧, vou buscar as caixas amanhã.
+A atendente se apresentou como ⟦PERSON:Flor⟧ e pediu desculpa pela informação errada.
+Chegou a resposta que estávamos esperando do ⟦PERSON:Wesley⟧?
+A moça que me atendeu se apresentou como ⟦PERSON:Alana⟧.
+Olha se o fone que ficou na sala é do ⟦PERSON:Hugo⟧.
+A ⟦PERSON:Inês⟧ se esqueceu de tirar o microfone do mudo.
+Na dúvida, encaminhei a conversa à supervisora ⟦PERSON:Bianca⟧.
+Fala, ⟦PERSON:Davi⟧, beleza por aí?
+O rapaz da manutenção, ⟦PERSON:Joel⟧, veio cedo e destravou o portão.
+Recebi da ⟦PERSON:Glória⟧ a confirmação de que o estorno caiu.
+Com licença, eu sou o ⟦PERSON:Danilo⟧ e vim retirar uma peça.
+Por que o ⟦PERSON:Éder⟧ cancelou a visita sem me consultar?
+Ainda bem que a ⟦PERSON:Dora⟧ guardou a embalagem original.
+Pro ⟦PERSON:Valter⟧ apareceu uma tela diferente depois da atualização.
+Quem puder, avise a dona ⟦PERSON:Conceição⟧ que o elevador voltou a funcionar.
+Ficou faltando só a assinatura do motorista ⟦PERSON:Álvaro⟧.
+Lembra de mim, ⟦PERSON:Bel⟧?
+Foi mal pela demora, tava ajudando o ⟦PERSON:Kauã⟧ a configurar o roteador.
+Não entendi nada do que a ⟦PERSON:Linda⟧ falou no viva-voz.
+Pelo que consta aqui, a atendente ⟦PERSON:Marina⟧ reabriu a solicitação ontem.
+Faz um favor pra mim, ⟦PERSON:Téo⟧, e testa com outra tomada.
+O ⟦PERSON:Antônio⟧ desceu pra receber a compra e o carro já tinha ido embora.
+Se a ⟦PERSON:Regina⟧ ligar de novo, pode transferir direto pra cá.
+Oi, falo da central de atendimento da loja.
+A transportadora Rota Azul remarcou a coleta sem dar explicação.
+O fundo da tela ficou claro demais, mesmo com o brilho no mínimo.
+A orientação do suporte foi desligar tudo da tomada.
+Mandei uma mensagem pra equipe de vendas e ninguém visualizou.
+A recepcionista disse que a consulta de retorno era de graça.
+Tem alguém do estoque na linha?
+Na hora de pagar, o caixa deu erro e a fila travou.
+Deixei a bateria na oficina pra fazerem um teste de carga.
+No orçamento da gráfica veio o papel rosa em vez do branco.
+Deu certo aqui, turma, obrigado!
+A luz do modem parou de piscar depois que apertei o botão.
+A garantia cobre reparos fora da rede autorizada?
+Será que dá pra ler o visor no sol?
+O gerente de plantão deixou um aviso na porta.
+Apaguei sem querer o áudio do grupo de entregas.
+Ainda tenho esperança de receber a compra antes do feriado.
+Quem fez a retirada precisa levar a segunda via do recibo.
+Quando chegar na portaria, é só tocar o interfone.
+O aplicativo travou assim que tentei tirar um print.
+Meu chamado foi parar no setor de análise de crédito.
+Alô, tô ouvindo só um chiado.
+Até agora não consegui baixar o arquivo chamado Manual do Usuário.
+A encarregada do turno da noite já foi embora?
+O rastreio da Expresso do Vale não sai de “Em trânsito”.
+É pelo portal da cooperativa que se atualiza o cadastro?
+A ligação caiu bem na hora de confirmar a troca.
+Como faço pra devolver as caixas à transportadora?
+Desculpa incomodar, mas a estampa de flor veio de cabeça pra baixo.
+O aviso de sessão expirada continua aparecendo toda vez que entro.
+Apareceu “Olá, visitante” mesmo depois de eu entrar na conta.
+O fone sem fio ficou cadastrado como Dispositivo desconhecido.
+A opção Silenciar todos sumiu do menu da reunião.
+O condomínio exige nota fiscal pra liberar a entrada de material.
+Fala mais perto do microfone que tá baixinho demais.
+O pessoal da manutenção só atende por ordem de chegada.
+Sem o comprovante não dá pra contestar a cobrança em duplicidade?
+Com licença, é aqui que se retira o material reservado?
+Já cliquei umas dez vezes em Cancelar visita e nada.
+Acabou o estoque da cor verde na loja Bela Casa.
+Pra mim só aparece a opção Restaurar padrão.
+A síndica está ciente de que o elevador parou outra vez?
+Faltou preencher o campo Nome do motorista no formulário.
+A função Lembrar de mim deixa a senha salva?
+O sinal da operadora Melhor Conexão sumiu de vez.
+Depois da gravação veio aquele barulhinho de linha ocupada.
+O histórico da central mostra dois atendimentos em aberto.
+Por gentileza, mantenha o aparelho conectado à tomada durante o teste.
+O aplicativo avisou que o motorista estava a caminho e fechou sozinho.
+Se cair na caixa postal de novo, tenta mais tarde.
