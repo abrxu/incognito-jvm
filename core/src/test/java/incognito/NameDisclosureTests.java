@@ -34,6 +34,24 @@ class NameDisclosureTests {
                     .containsExactly(new Detector.Hit("PERSON", 12, 16), new Detector.Hit("PERSON", 28, 32));
             assertThat(detector.detect("Nome Completo: Lia Viana")).as(profile.name())
                     .containsExactly(new Detector.Hit("PERSON", 15, 24));
+            assertThat(detector.detect("First Name: Last Name: First Name: Last Name:")).as(profile.name()).isEmpty();
+        }
+    }
+
+    @Test
+    void keepsContactAndBirthLabelsVisibleWhenFormsLoseLineBreaks() {
+        assertForm("Full Name: ", "Dana", " Email Address: ", "user@example.org", "EMAIL");
+        assertForm("First Name: ", "Dana", " Date of Birth: ", "1999-01-01", "DATE_OF_BIRTH");
+        assertForm("Nome Completo: ", "Ana", " Data de Nascimento: ", "01/01/1999", "DATE_OF_BIRTH");
+        assertForm("Full Name: ", "Dana", " Phone Number: ", "312-555-0188", "PHONE");
+    }
+
+    private static void assertForm(String before, String name, String between, String value, String type) {
+        String text = before + name + between + value;
+        for (var profile : DetectionProfile.values()) {
+            assertThat(profile.detector(ignored -> List.of()).detect(text)).as("%s %s", profile, text)
+                    .containsExactly(new Detector.Hit("PERSON", before.length(), before.length() + name.length()),
+                            new Detector.Hit(type, text.length() - value.length(), text.length()));
         }
     }
 
