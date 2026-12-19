@@ -18,12 +18,18 @@ import jakarta.enterprise.inject.Any;
 import jakarta.enterprise.inject.Default;
 import jakarta.enterprise.inject.Instance;
 import jakarta.enterprise.inject.Produces;
+import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
 @Singleton
 public class IncognitoProducer {
     private final MetricsSupport metrics = new MetricsSupport();
     private OnnxSupport.Session session;
+
+    // Tie @Dependent providers to this singleton so CDI destroys them even if pseudonymizer creation fails.
+    @Inject
+    @Any
+    Instance<ModelProvider> providers;
 
     void initialize(@Observes StartupEvent event, InjectableInstance<Pseudonymizer> beans) {
         // Validate the extension eagerly without invoking an application producer before its first use.
@@ -37,7 +43,7 @@ public class IncognitoProducer {
     @Singleton
     @DefaultBean
     Pseudonymizer pseudonymizer(IncognitoConfig config, @Default Instance<Detector> detectors,
-            @Any Instance<ModelProvider> providers, @All List<DetectionRule> rules) {
+            @All List<DetectionRule> rules) {
         var sources = new ArrayList<Detector>();
         for (int i = 0; i < config.rules().size(); i++) {
             var rule = config.rules().get(i);
@@ -49,7 +55,7 @@ public class IncognitoProducer {
 
         try {
             var profile = config.profile();
-            sources.addFirst(profile.detector(localDetector(config, detectors, providers)));
+            sources.addFirst(profile.detector(localDetector(config, detectors)));
             var combined = sources.size() == 1 ? sources.getFirst() : Detector.combine(sources.toArray(Detector[]::new));
             var detector = config.metrics().enabled() ? metrics.instrument(combined, profile) : combined;
             return (scope, text) -> scope.detectAndProtect(text, detector);
@@ -63,8 +69,7 @@ public class IncognitoProducer {
         }
     }
 
-    private Detector localDetector(IncognitoConfig config, Instance<Detector> detectors,
-            Instance<ModelProvider> providers) {
+    private Detector localDetector(IncognitoConfig config, Instance<Detector> detectors) {
         if (config.model().isPresent()) {
             if (config.profile() == DetectionProfile.PERFORMANCE) {
                 throw new IllegalStateException("quarkus.incognito.model.provider requires "
