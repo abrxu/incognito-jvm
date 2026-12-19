@@ -11,7 +11,7 @@ Run these commands from the repository root with JDK 21. The first build needs M
 sh examples/verify.sh reference
 ```
 
-The [build script](../verify.sh) stages library snapshots in `examples/target/repository`. The service has its [own POM](pom.xml) outside the main build. Its three [HTTP tests](src/test/java/example/reference/ReferenceHttpTests.java) use a synthetic detector for deterministic failures. Once dependencies are cached, use `./mvnw -o -pl starter -am package` and `sh examples/verify.sh reference -o`.
+The [build script](../verify.sh) stages library snapshots in `examples/target/repository`. The service has its [own POM](pom.xml) outside the main build. Its three [HTTP tests](src/test/java/example/reference/ReferenceHttpTests.java) use a synthetic detector for deterministic failures. Three more [workload checks](src/test/java/example/reference/MixedLoadTests.java) exercise the bilingual fixtures without ONNX. Once dependencies are cached, use `./mvnw -o -pl starter -am package` and `sh examples/verify.sh reference -o`.
 
 ### Brazilian Portuguese
 
@@ -60,6 +60,10 @@ curl -fsS "$base/actuator/prometheus" | grep -E '^(incognito_onnx_|reference_mod
 | 503 | Overload or a detection or review failure prevented dispatch. |
 
 A refusal before the first event can still set the HTTP status. A committed stream cannot change that status. Keep this unauthenticated example on loopback. Do not enable body logging or pass real personal data to it.
+
+## Test both languages in one JVM
+
+The [one-hour workload](MIXED.md) alternates synchronous requests and streams, replays protected history and checks each message against synthetic annotations. Both detectors run concurrently. This driver calls the advisor in process. The HTTP endpoints above keep their narrow email policy.
 
 ## Exercise overload and recovery
 
