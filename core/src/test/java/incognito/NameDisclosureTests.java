@@ -56,6 +56,24 @@ class NameDisclosureTests {
         assertForm("Nome completo: ", "ANA COSTA", " ", "ANA.COSTA@example.org", "EMAIL");
         assertForm("Full Name: ", "Dana Zane", " ", "DANA+test@example.org", "EMAIL");
         assertForm("Full Name: ", "Dana Zane", " ", "Dana.Zane@example.org", "EMAIL");
+        assertForm("Nome completo: ", "ANA COSTA", " ", "ANA.COSTA [at] example [dot] org", "EMAIL");
+        assertForm("Full Name: ", "Dana Zane", " ", "Dana.Zane (at) example (dot) org", "EMAIL");
+        assertForm("📋 Nome completo: ", "ANA COSTA", "\u00a0", "ANA.COSTA [arroba] example [ponto] org", "EMAIL");
+    }
+
+    @Test
+    void restoresDeclarationsBetweenAndAfterMultipleMailboxes() {
+        String text = "📋 help@example.org / Full Name: Lia Cruz Lia.Cruz [at] example [dot] net / Nome completo: Rita Luz";
+        for (var profile : DetectionProfile.values()) {
+            try (var scope = new Scope()) {
+                var message = scope.detectAndProtect(text, profile.detector(ignored -> List.of()));
+                var tokens = message.tokens();
+                assertThat(tokens).as(profile.name()).hasSize(4);
+                assertThat(message.text()).isEqualTo("📋 " + tokens.get(0) + " / Full Name: " + tokens.get(1)
+                        + " " + tokens.get(2) + " / Nome completo: " + tokens.get(3));
+                assertThat(scope.restore(message.text(), Set.copyOf(tokens))).isEqualTo(text);
+            }
+        }
     }
 
     @Test
@@ -72,6 +90,10 @@ class NameDisclosureTests {
         assertDeclaration("The name on my membership card must be ", "OLIVIA-MAE YOUNG", ".");
         assertDeclaration("O nome na ficha de inscrição deve constar como ", "ÍRIS D’ÁVILA", ".");
         assertDeclaration("O nome na etiqueta de envio deve ser ", "ANA SOARES", ".");
+        assertDeclaration("Meu nome no contrato deve ser ", "ANA LUZ", ".");
+        assertDeclaration("My name on the invoice should read ", "FAE FINCH", ".");
+        assertDeclaration("The name on my credit card should read ", "JANE DOE", ".");
+        assertDeclaration("The name on my ID card must be ", "MARA WEST", ".");
     }
 
     private static void assertDeclaration(String before, String value, String after) {
@@ -86,6 +108,10 @@ class NameDisclosureTests {
     void keepsCorporateLabelsInstructionsAndAlphanumericReferencesVisible() {
         for (var text : List.of("The company name on my badge should read PUBLIC SERVICE.",
                 "Product name: ECHO SIX.", "O nome da empresa é CLARO NORTE.",
+                "The product’s full name is ECHO SIX.", "The company's legal name is ECHO.",
+                "The name on the invoice should read CABIN RENTAL.",
+                "O nome no contrato deve ser PLANO AZUL.",
+                "The company name on my credit card should read BLUE SEA.",
                 "The name on the product label should read BLUE RIVER.",
                 "O nome na etiqueta de produto deve ser RIO AZUL.",
                 "Product legal name: WINTER FESTIVAL.", "Surname: Unknown.",
