@@ -1,0 +1,40 @@
+Could you add ⟦PERSON:Maia Alderwick⟧ to the guest list and send the parking pass to ⟦EMAIL:maia.a+parking@example.org⟧?
+Is there a quiet room where I can take a call between sessions?
+I scanned my passport twice and it keeps dropping the first letter of ⟦DOCUMENT:XK702861⟧.
+The courier can reach me at ⟦PHONE:(312) 555-0146⟧ if the gate sticks again.
+The invoice shows three months of service. We only signed up for one.
+Would you print ⟦PERSON:Noel Harpenfell⟧ on the badge? That's the name I go by at work.
+My driver's license number is ⟦DOCUMENT:H04821653⟧. Do you need the issue date too?
+still waiting for the reset link at ⟦EMAIL:second.inbox_7@example.com⟧ — checked spam already
+The birth date on file for ⟦PERSON:Amira Bellfern⟧ should be ⟦DATE_OF_BIRTH:April 19, 1992⟧.
+Our Brazilian supplier listed ⟦CNPJ:48.872.892/0001-74⟧ as its CNPJ on the quote. Can you check why the form rejects it?
+Does the passport photo have to be in color?
+I'm covering the evening shift for ⟦PERSON:Kieran O’Brindle⟧. Could you switch our lockers too?
+For a copy of the lease, email ⟦EMAIL:rent-desk@example.net⟧ with the subject line “Renewal”.
+We moved the piano to ⟦ADDRESS:86 Silverkettle Lane, Unit 3B⟧. Please use the side door.
+The checkout page goes blank when I click “Pay now”.
+For the exam, my student ID is ⟦DOCUMENT:ST-4702186⟧ and I’m listed under the wrong section.
+How many carry-on bags are included in the basic fare?
+Our new starter is ⟦PERSON:Sora Lindenmarch⟧ (⟦EMAIL:sora.l@example.com⟧). Can she join the orientation call from home?
+I might've swapped two digits in my Brazilian tax ID. The CPF I typed was ⟦CPF:116.505.702-98⟧.
+Can I leave the date of birth field empty on a guest checkout?
+Please remove ⟦EMAIL:OLD.LIST@EXAMPLE.ORG⟧ from the mailing list, but keep sending paper statements.
+My replacement passport just arrived! Its number is ⟦DOCUMENT:P90418326⟧.
+The table for six is under ⟦PERSON:Anaïs Brookmere-Saye⟧, in case you can't find the booking.
+Send the spare key to my home address, ⟦ADDRESS:14 Bramblewhistle Road⟧, by registered mail.
+Try ⟦PHONE:+1 206 555 0182⟧ first. If I miss you, send the estimate to ⟦EMAIL:studio+repairs@example.net⟧.
+can you put ⟦PERSON:emma reedvale⟧ down as my emergency contact for the trip?
+Is the pool closed for repairs this weekend?
+I was born on ⟦DATE_OF_BIRTH:1987-09-26⟧ and the app says I'm too young to open an account.
+The upload failed halfway through. Can you send a fresh link to ⟦EMAIL:clip.box@example.org⟧?
+Our students need larger captions on the training videos.
+Please route the refund request to ⟦PERSON:Devon J. Ellersby⟧ at ⟦EMAIL:devon.ellersby@example.com⟧.
+The name on the shipping label should read ⟦PERSON:RAVI NORTHMERE⟧, all caps.
+I left my wallet on the train. My state ID number is ⟦DOCUMENT:ZQ-8172046⟧ if that helps.
+My account still uses ⟦EMAIL:blue.kite@example.net⟧. Can I switch it to ⟦EMAIL:kite-new@example.org⟧ without losing my files?
+Please text the pickup code to ⟦PHONE:617-555-0109⟧ when the order is ready.
+I brought my ID but forgot the signed waiver. Can I fill one out here?
+Before you publish the program, please credit the illustrations to ⟦PERSON:Leila Fernholt⟧.
+I approved the proof. Send the final artwork straight to ⟦EMAIL:press_room@example.com⟧, please.
+We need a projector, two microphones and a longer extension cord.
+I'm ⟦PERSON:Evan de Norvale⟧, the tenant upstairs. Did anyone turn in a set of keys?
