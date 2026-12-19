@@ -126,7 +126,7 @@ The [runnable service](examples/reference/README.md) uses the default `balanced`
 | Review prompts and handle streaming | [Advisor](ADVISOR.md) · [Streaming](STREAMING.md) |
 | Allow one pre-authorized lookup | [Tool calling](TOOLS.md) |
 | Resolve ambiguous names and corrections | [Contextual identity](CONVERSATIONS.md) · [Long conversations](LONG-TURNS.md) |
-| Size a deployment and handle overload | [Load tests](PERFORMANCE.md) · [Operations](OPERATIONS.md) · [Concurrency](CONCURRENCY.md) |
+| Size a deployment and handle overload | [Load tests](PERFORMANCE.md) · [Bilingual soak](examples/reference/MIXED.md) · [Operations](OPERATIONS.md) · [Concurrency](CONCURRENCY.md) |
 
 ## Verify both languages
 
