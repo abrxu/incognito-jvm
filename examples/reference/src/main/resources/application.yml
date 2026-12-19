@@ -1,16 +1,15 @@
 server:
   address: 127.0.0.1
-spring:
-  incognito:
-    advisor:
-      enabled: true
-    onnx:
-      enabled: true
-      model: pii-br
-      max-concurrent-inferences: 1
-      max-pending-inferences: 4
-      queue-timeout: 100ms
-      metrics-enabled: true
+incognito:
+  advisor:
+    enabled: true
+  onnx:
+    enabled: true
+    model: pii-br
+    max-concurrent-inferences: 1
+    max-pending-inferences: 4
+    queue-timeout: 100ms
+    metrics-enabled: true
 management:
   otlp:
     metrics:

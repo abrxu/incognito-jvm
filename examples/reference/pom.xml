@@ -75,10 +75,10 @@
         <profile>
             <id>incognito-model</id>
             <activation>
-                <property><name>incognito.model</name></property>
+                <property><name>incognito.setup.model</name></property>
             </activation>
             <properties>
-                <incognito.modelDirectory>${project.basedir}/models/${incognito.model}</incognito.modelDirectory>
+                <incognito.setup.directory>${project.basedir}/models/${incognito.setup.model}</incognito.setup.directory>
             </properties>
             <build>
                 <plugins>
@@ -102,8 +102,8 @@
                                     <includeProjectDependencies>false</includeProjectDependencies>
                                     <includePluginDependencies>true</includePluginDependencies>
                                     <arguments>
-                                        <argument>${incognito.modelDirectory}</argument>
-                                        <argument>${incognito.model}</argument>
+                                        <argument>${incognito.setup.directory}</argument>
+                                        <argument>${incognito.setup.model}</argument>
                                         <argument>--offline=${session.offline}</argument>
                                     </arguments>
                                 </configuration>

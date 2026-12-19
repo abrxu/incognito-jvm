@@ -15,8 +15,8 @@ reference() {
     ./mvnw -B -ntp -f examples/reference/pom.xml \
         "-Dmaven.repo.local=$PWD/examples/target/repository" "-Dmaven.repo.local.tail=$cache" "$@"
 }
-reference -Dincognito.model=pii-br "-Dincognito.modelDirectory=$models/pii-br" generate-resources
-reference -Dincognito.model=pii-distilbert-en "-Dincognito.modelDirectory=$models/pii-en" generate-resources
+reference -Dincognito.setup.model=pii-br "-Dincognito.setup.directory=$models/pii-br" generate-resources
+reference -Dincognito.setup.model=pii-distilbert-en "-Dincognito.setup.directory=$models/pii-en" generate-resources
 ./mvnw -B -ntp clean verify -Dincognito.holdout=true -Dincognito.breakdown=true \
     "-Dincognito.ptbr.directory=$models/pii-br" "-Dincognito.en.directory=$models/pii-en"
 

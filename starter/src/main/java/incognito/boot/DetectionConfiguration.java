@@ -24,7 +24,7 @@ import org.springframework.core.env.Environment;
 @Import({DetectionConfiguration.Metrics.class, DetectionConfiguration.Policy.class})
 class DetectionConfiguration {
 
-    @ConfigurationProperties("spring.incognito")
+    @ConfigurationProperties("incognito")
     record Settings(@DefaultValue("BALANCED") DetectionProfile profile, List<Rule> rules, Model model) {
         Settings {
             rules = rules == null ? List.of() : List.copyOf(rules);
@@ -55,7 +55,7 @@ class DetectionConfiguration {
         void checkPlaceholders(String key) {
             // Boot's binder retains unresolved placeholders as literal text. Read the
             // original property through Spring's strict resolver before opening a model.
-            environment.getProperty("spring.incognito." + key);
+            environment.getProperty("incognito." + key);
         }
     }
 
@@ -63,7 +63,7 @@ class DetectionConfiguration {
 
     record Rule(String type, String pattern) {
         Detector compile(int index) {
-            return Detector.configuredPattern(type, pattern, "spring.incognito.rules[" + index + "]");
+            return Detector.configuredPattern(type, pattern, "incognito.rules[" + index + "]");
         }
     }
 
@@ -75,7 +75,7 @@ class DetectionConfiguration {
     }
 
     @ConditionalOnClass(MeterRegistry.class)
-    @ConditionalOnProperty(prefix = "spring.incognito.metrics", name = "enabled", havingValue = "true")
+    @ConditionalOnProperty(prefix = "incognito.metrics", name = "enabled", havingValue = "true")
     static class Metrics {
 
         @Bean
@@ -106,10 +106,10 @@ class DetectionConfiguration {
         var model = settings.model();
         if (model != null) {
             if (settings.profile() == DetectionProfile.PERFORMANCE) {
-                throw new IllegalStateException("spring.incognito.model.provider requires spring.incognito.profile=balanced or strict");
+                throw new IllegalStateException("incognito.model.provider requires incognito.profile=balanced or strict");
             }
             if (BeanFactoryUtils.beanNamesForTypeIncludingAncestors(factory, Detector.class, true, false).length != 0) {
-                throw new IllegalStateException("spring.incognito.model.provider conflicts with an incognito.Detector bean");
+                throw new IllegalStateException("incognito.model.provider conflicts with an incognito.Detector bean");
             }
             return ModelProvider.select(providers, model.provider(), model.name());
         }
@@ -117,7 +117,7 @@ class DetectionConfiguration {
             return null;
         }
         return detectors.getIfAvailable(() -> {
-            throw new IllegalStateException("spring.incognito.profile=" + settings.profile().name().toLowerCase(Locale.ROOT)
+            throw new IllegalStateException("incognito.profile=" + settings.profile().name().toLowerCase(Locale.ROOT)
                     + " requires an incognito.Detector bean. Provide one, select a model provider or enable local ONNX.");
         });
     }

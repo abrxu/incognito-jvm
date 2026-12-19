@@ -7,11 +7,10 @@ See the [quick start](README.md) for a local build or run the [reference service
 Install the [starter](STARTER.md) in a dedicated application with a ChatModel. For a first run without weights, configure the rules-only profile and supply a strict local review bean. The production profile and approval policy must be chosen against application-specific examples.
 
 ```yaml
-spring:
-  incognito:
-    advisor:
-      enabled: true
-    profile: performance
+incognito:
+  advisor:
+    enabled: true
+  profile: performance
 ```
 
 ```java
@@ -104,7 +103,7 @@ Only restore into an authorized local destination. The example authorizes every 
 
 `Detector.baseline()` covers a narrow set of email and CPF patterns. Use
 `DetectionProfile.PERFORMANCE.detector(null)` in plain Java or
-`spring.incognito.profile=performance` in Boot for the wider rules. Reuse
+`incognito.profile=performance` in Boot for the wider rules. Reuse
 the detector across requests and keep the scope local.
 
 | Synthetic input | Behavior covered by tests |

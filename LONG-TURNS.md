@@ -47,7 +47,7 @@ With bindings, `BALANCED` created 21 of 22 pending mentions and `STRICT` created
 
 The same word illustrates a separate risk in replay. On turn 12 of the savings thread, a new person prediction matched literal text in the preceding window. Replay correctly blocked the turn and rolled back its changes. The benchmark counts this refusal. Never retry by forwarding raw history. Review the context locally before deciding how to continue.
 
-Use `new Conversation(100, 1024)` or `spring.incognito.conversation.max-turns=100` when that capacity is appropriate. The default limit remains 32 committed turns. Shrinking the replay window does not release stored history. The [Java and Boot consumers](examples/README.md) are runnable examples.
+Use `new Conversation(100, 1024)` or `incognito.conversation.max-turns=100` when that capacity is appropriate. The default limit remains 32 committed turns. Shrinking the replay window does not release stored history. The [Java and Boot consumers](examples/README.md) are runnable examples.
 
 ## Latency and process memory
 

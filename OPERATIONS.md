@@ -9,17 +9,16 @@ Start with **one shared detector per model**. For a PT-BR service with two CPUs,
 This example opts into metrics and a shorter queue than the defaults. It requires the [starter and ONNX module](STARTER.md), provisioned local weights and a `MeterRegistry` for metrics. Use `pii-distilbert-en` and the corresponding directory for English. The [guarded client](ADVISOR.md) requires its own opt-in and local review policy.
 
 ```yaml
-spring:
-  incognito:
-    onnx:
-      enabled: true
-      model: pii-br
-      directory: /opt/models/pii-br
-      intra-op-threads: 2
-      max-concurrent-inferences: 1
-      max-pending-inferences: 4
-      queue-timeout: 100ms
-      metrics-enabled: true
+incognito:
+  onnx:
+    enabled: true
+    model: pii-br
+    directory: /opt/models/pii-br
+    intra-op-threads: 2
+    max-concurrent-inferences: 1
+    max-pending-inferences: 4
+    queue-timeout: 100ms
+    metrics-enabled: true
 ```
 
 Plain Java can use the same limits without Spring or Micrometer. Create a long-lived model and close it on shutdown.
@@ -64,8 +63,8 @@ Both metric switches default to off. The starter uses a single or primary Microm
 For a starter-managed `Pseudonymizer` or guarded builder, enable the first switch below. The second switch adds the separate inference measurements when the starter manages ONNX. The last two lines are optional Spring Boot settings for comparing two deployments in Prometheus.
 
 ```properties
-spring.incognito.metrics.enabled=true
-spring.incognito.onnx.metrics-enabled=true
+incognito.metrics.enabled=true
+incognito.onnx.metrics-enabled=true
 management.metrics.distribution.percentiles-histogram.incognito.detection=true
 management.metrics.tags.variant=standard
 ```
@@ -98,7 +97,7 @@ This exports registry metrics. You do not need to enable prompt logging, tracing
 
 ### Inspect ONNX admission and execution
 
-Enable `spring.incognito.onnx.metrics-enabled=true` for the starter's local models. An application that provides its own model owns its inference instrumentation.
+Enable `incognito.onnx.metrics-enabled=true` for the starter's local models. An application that provides its own model owns its inference instrumentation.
 
 | Meter | Type | Meaning |
 | --- | --- | --- |

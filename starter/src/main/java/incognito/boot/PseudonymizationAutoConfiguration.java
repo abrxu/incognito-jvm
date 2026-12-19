@@ -8,8 +8,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Lazy;
 
 @AutoConfiguration(after = OnnxAutoConfiguration.class)
-@ConditionalOnProperty(prefix = "spring.incognito", name = "enabled", havingValue = "true", matchIfMissing = true)
-@ConditionalOnProperty(prefix = "spring.incognito.pseudonymization", name = "enabled", havingValue = "true")
+@ConditionalOnProperty(prefix = "incognito", name = "enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "incognito.pseudonymization", name = "enabled", havingValue = "true")
 @ConditionalOnMissingBean(Pseudonymizer.class)
 @Import(DetectionConfiguration.class)
 public class PseudonymizationAutoConfiguration {

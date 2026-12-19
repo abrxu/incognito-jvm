@@ -28,7 +28,7 @@ The [setup tool](model-setup/src/main/java/incognito/setup/ModelSetup.java) and 
 
 Add `dev.incognito:incognito-onnx` at the same version as your [Spring Boot starter](STARTER.md#optional-local-inference) or [Quarkus extension](QUARKUS.md#enable-a-local-model). This dependency brings the runtime and installer. Model files stay outside the JAR. The default model is `pii-br`. Set `onnx.model=pii-distilbert-en` under your framework's prefix to use English.
 
-| Setting under `spring.incognito` or `quarkus.incognito` | Behavior |
+| Setting under `incognito` or `quarkus.incognito` | Behavior |
 | --- | --- |
 | `onnx.enabled=true` | Open the selected local model. Use the `balanced` or `strict` profile for inference. |
 | `onnx.download-mode=offline` (default) | Read the cache or the configured directory. A missing model stops initialization. |
@@ -43,6 +43,10 @@ For containers and multiple replicas, provision once during the build and keep s
 
 ## Provision during a build
 
+When upgrading build scripts or CI, replace `incognito.model` with `incognito.setup.model` and `incognito.modelDirectory` with `incognito.setup.directory`. Use `-P` for Gradle and `-D` for Maven. The old flags no longer trigger model installation.
+
+At runtime, use `incognito.onnx.model` for a recommended model or `incognito.model.provider` and `incognito.model.name` for a custom provider.
+
 From the repository root, stage the unpublished snapshots once with JDK 21 or 25. This does not install them in your global Maven repository.
 
 ```sh
@@ -53,15 +57,15 @@ sh examples/verify.sh models
 **Gradle Kotlin DSL**. Pick a language in the [Gradle example](examples/gradle/build.gradle.kts). The `test` task provisions the model, adds ONNX Runtime and starts Boot with the selected local detector. Use `processResources` to provision only.
 
 ```sh
-gradle -p examples/gradle -Pincognito.model=pii-br -Pincognito.modelDirectory="$PWD/../models/pii-br" test
+gradle -p examples/gradle -Pincognito.setup.model=pii-br -Pincognito.setup.directory="$PWD/../models/pii-br" test
 ```
 
-**Maven**. The [reference POM](examples/reference/pom.xml) activates the `incognito-model` profile when you set `incognito.model`. The setup tool runs as a plugin dependency during `generate-resources`. Use `package` instead to build the service too.
+**Maven**. The [reference POM](examples/reference/pom.xml) activates the `incognito-model` profile when you set `incognito.setup.model`. The setup tool runs as a plugin dependency during `generate-resources`. Use `package` instead to build the service too.
 
 ```sh
 ./mvnw -f examples/reference/pom.xml "-Dmaven.repo.local=$PWD/examples/target/repository" \
-  "-Dmaven.repo.local.tail=$HOME/.m2/repository" -Dincognito.model=pii-distilbert-en \
-  "-Dincognito.modelDirectory=$PWD/../models/pii-en" generate-resources
+  "-Dmaven.repo.local.tail=$HOME/.m2/repository" -Dincognito.setup.model=pii-distilbert-en \
+  "-Dincognito.setup.directory=$PWD/../models/pii-en" generate-resources
 ```
 
 Both builds support both model keys. Without a directory override they use `models/<model key>` relative to the consumer project. Without a model key they skip provisioning. Once build dependencies and model files are cached, use `--offline` with Gradle or `-o` with Maven. A missing model fails offline before any download. The PT-BR vocabulary is derived from tokenizer.json in token-ID order. English uses the upstream vocabulary directly.

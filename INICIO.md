@@ -17,6 +17,8 @@ Confira o `BUILD SUCCESS` nos dois comandos. Os [testes](examples/local/src/test
 
 ## Use na sua aplicação
 
+O starter lê as chaves `incognito.*`. No YAML, deixe `incognito:` na raiz. Se você usou um snapshot anterior, remova o prefixo `spring.` das chaves da biblioteca, inclusive nos perfis ativos. Por exemplo, a variável de ambiente do advisor agora é `INCOGNITO_ADVISOR_ENABLED`. O starter recusa as chaves antigas em arquivos de configuração e variáveis de ambiente ao iniciar.
+
 O snapshot de desenvolvimento ainda não está publicado. Para usá-lo em outro projeto Maven, instale os artefatos locais com `./mvnw -pl starter -am install` **na raiz da biblioteca**. Inclua a dependência no `pom.xml` da aplicação.
 
 ```xml
@@ -34,18 +36,17 @@ Em `src/main/resources`, escolha **um** dos arquivos abaixo para ativar o bean `
 **application.properties**
 
 ```properties
-spring.incognito.pseudonymization.enabled=true
-spring.incognito.profile=performance
+incognito.pseudonymization.enabled=true
+incognito.profile=performance
 ```
 
 **application.yml** (requer SnakeYAML)
 
 ```yaml
-spring:
-  incognito:
-    pseudonymization:
-      enabled: true
-    profile: performance
+incognito:
+  pseudonymization:
+    enabled: true
+  profile: performance
 ```
 
 Crie `PreviaLocal.java` no pacote da sua classe `@SpringBootApplication`. Cole o trecho após a declaração de pacote. O Spring injeta o pseudonimizador pelo construtor.
@@ -105,16 +106,16 @@ Na raiz da aplicação, execute `./mvnw -Dtest=PreviaLocalTest test`.
 Inclua `dev.incognito:incognito-onnx:0.1.0-SNAPSHOT` na aplicação e consulte os [termos dos modelos](THIRD-PARTY.md). Para baixar só o modelo em português na primeira inicialização, substitua a configuração anterior por esta.
 
 ```properties
-spring.incognito.pseudonymization.enabled=true
-spring.incognito.profile=balanced
-spring.incognito.onnx.enabled=true
-spring.incognito.onnx.download-mode=auto
+incognito.pseudonymization.enabled=true
+incognito.profile=balanced
+incognito.onnx.enabled=true
+incognito.onnx.download-mode=auto
 ```
 
-Para inglês, acrescente `spring.incognito.onnx.model=pii-distilbert-en`. Cada aplicação carrega um modelo por configuração. Para usar os dois juntos, veja o [exemplo com dois detectores](STARTER.md#both-local-models).
+Para inglês, acrescente `incognito.onnx.model=pii-distilbert-en`. Cada aplicação carrega um modelo por configuração. Para usar os dois juntos, veja o [exemplo com dois detectores](STARTER.md#both-local-models).
 
-Para iniciar sem acesso à rede, execute `./setup-models` na raiz da biblioteca antes do deploy e remova a linha `download-mode=auto`. O comando verifica e instala os dois modelos em `~/.cache/incognito/models/`. Se a aplicação rodar com outro usuário, dê a ele permissão para acessar a pasta e ler os arquivos. Monte a pasta do idioma e defina `spring.incognito.onnx.directory` com o caminho exato. O modo padrão é `offline`.
+Para iniciar sem acesso à rede, execute `./setup-models` na raiz da biblioteca antes do deploy e remova a linha `download-mode=auto`. O comando verifica e instala os dois modelos em `~/.cache/incognito/models/`. Se a aplicação rodar com outro usuário, dê a ele permissão para acessar a pasta e ler os arquivos. Monte a pasta do idioma e defina `incognito.onnx.directory` com o caminho exato. O modo padrão é `offline`.
 
-Para um modelo próprio, registre um [`ModelProvider`](STARTER.md#select-a-named-model) e use `spring.incognito.model.provider` e `spring.incognito.model.name` no lugar das propriedades de ONNX. O [exemplo em Quarkus](QUARKUS.md#select-a-named-model) usa a mesma interface e o prefixo `quarkus.incognito`.
+Para um modelo próprio, registre um [`ModelProvider`](STARTER.md#select-a-named-model) e use `incognito.model.provider` e `incognito.model.name` no lugar das propriedades de ONNX. O [exemplo em Quarkus](QUARKUS.md#select-a-named-model) usa a mesma interface e o prefixo `quarkus.incognito`.
 
 [Regras personalizadas](STARTER.md#configure-rules) · [Anotações `@ProtectedPrompt` e `@Sensitive`](USAGE.md#structured-spring-ai-calls) · [Revisão de mensagens no Spring AI](ADVISOR.md) · [Kotlin](examples/kotlin/README.md)

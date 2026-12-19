@@ -38,7 +38,7 @@ class ReceiptClientTest {
     @Test
     void onlyApprovedPseudonymizedMessagesReachTheModel() {
         try (var app = SpringApplication.run(ReceiptClientTest.class)) {
-            if (Boolean.getBoolean("spring.incognito.onnx.enabled")) {
+            if (Boolean.getBoolean("incognito.onnx.enabled")) {
                 var detector = app.getBean(Detector.class);
                 assertTrue(detector.getClass().getName().startsWith("incognito.onnx."));
             }

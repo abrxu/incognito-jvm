@@ -5,8 +5,8 @@
 Keep two intra-op threads and one active inference for latency-sensitive services with light traffic. On a busy CPU, try these existing settings together and measure both languages at the expected arrival rate.
 
 ```properties
-spring.incognito.onnx.intra-op-threads=1
-spring.incognito.onnx.max-concurrent-inferences=2
+incognito.onnx.intra-op-threads=1
+incognito.onnx.max-concurrent-inferences=2
 ```
 
 We compared the two settings over one hour using four Boot 4.2.1 services on JDK 25. Each configuration had a Portuguese and an English JVM sharing two logical CPUs. We reversed the CPU pairs after 30 minutes. Each half offered 10 minutes at 2 requests/s per JVM, 10 at 4, 5 at 6, 2 at 8 and 3 more at 2 for recovery. Both settings used the starter's 16 waiting places and one-second deadline.

@@ -25,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @AutoConfigureMetrics
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = {"spring.incognito.onnx.enabled=false", "spring.incognito.metrics.enabled=true",
+        properties = {"incognito.onnx.enabled=false", "incognito.metrics.enabled=true",
                 "management.metrics.distribution.percentiles-histogram.incognito.detection=true"})
 class ReferenceHttpTests {
 

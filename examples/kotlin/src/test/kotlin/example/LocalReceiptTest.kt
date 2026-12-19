@@ -15,7 +15,7 @@ import org.springframework.boot.runApplication
 class LocalReceiptTest {
     @Test
     fun protectsLocallyWithoutAModelAndIsolatesRequests() {
-        runApplication<LocalReceiptTest>("--spring.incognito.advisor.enabled=false").use { app ->
+        runApplication<LocalReceiptTest>("--incognito.advisor.enabled=false").use { app ->
             assertTrue(app.getBeansOfType(ChatModel::class.java).isEmpty())
             val service = app.getBean<Pseudonymizer>()
             val text = "Recibo RC-7891, lia@example.org"

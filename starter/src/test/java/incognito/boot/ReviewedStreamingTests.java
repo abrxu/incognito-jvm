@@ -66,9 +66,9 @@ class ReviewedStreamingTests {
         new ApplicationContextRunner().withUserConfiguration(Consumer.class)
                 .withBean(ChatModel.class, () -> model)
                 .withBean(DispatchReview.class, () -> text -> text.matches(REVIEWED))
-                .withPropertyValues("spring.incognito.advisor.enabled=true", "spring.incognito.onnx.enabled=true",
-                        "spring.incognito.onnx.max-concurrent-inferences=2",
-                        "spring.incognito.onnx.directory=" + System.getProperty("incognito.ptbr.directory"))
+                .withPropertyValues("incognito.advisor.enabled=true", "incognito.onnx.enabled=true",
+                        "incognito.onnx.max-concurrent-inferences=2",
+                        "incognito.onnx.directory=" + System.getProperty("incognito.ptbr.directory"))
                 .run(context -> {
                     assertThat(context).hasSingleBean(PtBrDetector.class);
                     var client = context.getBean(ChatClient.Builder.class).build();
@@ -117,8 +117,8 @@ class ReviewedStreamingTests {
         };
         new ApplicationContextRunner().withUserConfiguration(Consumer.class)
                 .withBean(ChatModel.class, () -> model)
-                .withPropertyValues("spring.incognito.onnx.enabled=true",
-                        "spring.incognito.onnx.directory=" + System.getProperty("incognito.ptbr.directory"))
+                .withPropertyValues("incognito.onnx.enabled=true",
+                        "incognito.onnx.directory=" + System.getProperty("incognito.ptbr.directory"))
                 .run(context -> {
                     try (var scope = new Scope()) {
                         var detector = context.getBean(Detector.class);

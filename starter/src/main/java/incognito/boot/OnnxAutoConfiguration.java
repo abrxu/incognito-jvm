@@ -30,14 +30,14 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
 @AutoConfiguration
-@ConditionalOnProperty(prefix = "spring.incognito", name = "enabled", havingValue = "true", matchIfMissing = true)
-@ConditionalOnProperty(prefix = "spring.incognito.onnx", name = "enabled", havingValue = "true")
+@ConditionalOnProperty(prefix = "incognito", name = "enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "incognito.onnx", name = "enabled", havingValue = "true")
 @ConditionalOnMissingBean(Detector.class)
 @EnableConfigurationProperties(OnnxAutoConfiguration.Settings.class)
 @Import(DetectionConfiguration.Policy.class)
 public class OnnxAutoConfiguration {
 
-    @ConfigurationProperties("spring.incognito.onnx")
+    @ConfigurationProperties("incognito.onnx")
     public record Settings(Path directory, @DefaultValue("pii-br") String model,
             @DefaultValue("1") int maxConcurrentInferences,
             @DefaultValue("16") int maxPendingInferences,
@@ -48,22 +48,22 @@ public class OnnxAutoConfiguration {
         @ConstructorBinding
         public Settings {
             if (!"pii-br".equals(model) && !"pii-distilbert-en".equals(model)) {
-                throw new IllegalArgumentException("Set spring.incognito.onnx.model to pii-br or pii-distilbert-en");
+                throw new IllegalArgumentException("Set incognito.onnx.model to pii-br or pii-distilbert-en");
             }
             if (!"offline".equals(downloadMode) && !"auto".equals(downloadMode)) {
-                throw new IllegalArgumentException("Set spring.incognito.onnx.download-mode to offline or auto");
+                throw new IllegalArgumentException("Set incognito.onnx.download-mode to offline or auto");
             }
             if (maxConcurrentInferences < 1) {
-                throw new IllegalArgumentException("Set spring.incognito.onnx.max-concurrent-inferences to a positive integer");
+                throw new IllegalArgumentException("Set incognito.onnx.max-concurrent-inferences to a positive integer");
             }
             if (maxPendingInferences < 0) {
-                throw new IllegalArgumentException("Set spring.incognito.onnx.max-pending-inferences to a nonnegative integer");
+                throw new IllegalArgumentException("Set incognito.onnx.max-pending-inferences to a nonnegative integer");
             }
             if (queueTimeout == null || queueTimeout.isNegative()) {
-                throw new IllegalArgumentException("Set spring.incognito.onnx.queue-timeout to a nonnegative duration");
+                throw new IllegalArgumentException("Set incognito.onnx.queue-timeout to a nonnegative duration");
             }
             if (intraOpThreads < 1) {
-                throw new IllegalArgumentException("Set spring.incognito.onnx.intra-op-threads to a positive integer");
+                throw new IllegalArgumentException("Set incognito.onnx.intra-op-threads to a positive integer");
             }
         }
 
@@ -92,19 +92,19 @@ public class OnnxAutoConfiguration {
 
         Path resolveDirectory(DetectionConfiguration.Policy policy) {
             if (policy.settings.model() != null) {
-                throw new IllegalStateException("spring.incognito.model.provider conflicts with spring.incognito.onnx.enabled=true");
+                throw new IllegalStateException("incognito.model.provider conflicts with incognito.onnx.enabled=true");
             }
             if (downloadMode.equals("auto") && policy.settings.profile() == DetectionProfile.PERFORMANCE) {
-                throw new IllegalStateException("spring.incognito.onnx.download-mode=auto requires "
-                        + "spring.incognito.profile=balanced or strict");
+                throw new IllegalStateException("incognito.onnx.download-mode=auto requires "
+                        + "incognito.profile=balanced or strict");
             }
             policy.checkPlaceholders("onnx.directory");
             try {
                 return ModelSetup.resolve(model, directory, downloadMode);
             }
             catch (UncheckedIOException failure) {
-                throw new IllegalStateException("Could not provision " + model + ". Check spring.incognito.onnx.directory "
-                        + "and spring.incognito.onnx.download-mode.", failure);
+                throw new IllegalStateException("Could not provision " + model + ". Check incognito.onnx.directory "
+                        + "and incognito.onnx.download-mode.", failure);
             }
         }
     }
@@ -124,7 +124,7 @@ public class OnnxAutoConfiguration {
 
     @Configuration(proxyBeanMethods = false)
     @ConditionalOnClass({MeterRegistry.class, InferenceObserver.class})
-    @ConditionalOnProperty(prefix = "spring.incognito.onnx", name = "metrics-enabled", havingValue = "true")
+    @ConditionalOnProperty(prefix = "incognito.onnx", name = "metrics-enabled", havingValue = "true")
     static class Metrics {
 
         @Bean
@@ -140,7 +140,7 @@ public class OnnxAutoConfiguration {
 
     @Configuration(proxyBeanMethods = false)
     @ConditionalOnClass(PtBrDetector.class)
-    @ConditionalOnProperty(prefix = "spring.incognito.onnx", name = "model", havingValue = "pii-br", matchIfMissing = true)
+    @ConditionalOnProperty(prefix = "incognito.onnx", name = "model", havingValue = "pii-br", matchIfMissing = true)
     static class LocalPtBrDetector {
 
         @Bean(destroyMethod = "close")
@@ -157,7 +157,7 @@ public class OnnxAutoConfiguration {
 
     @Configuration(proxyBeanMethods = false)
     @ConditionalOnClass(EnglishDetector.class)
-    @ConditionalOnProperty(prefix = "spring.incognito.onnx", name = "model", havingValue = "pii-distilbert-en")
+    @ConditionalOnProperty(prefix = "incognito.onnx", name = "model", havingValue = "pii-distilbert-en")
     static class LocalEnglishDetector {
 
         @Bean(destroyMethod = "close")
@@ -174,23 +174,23 @@ public class OnnxAutoConfiguration {
 
     @Configuration(proxyBeanMethods = false)
     @ConditionalOnMissingClass("incognito.onnx.PtBrDetector")
-    @ConditionalOnProperty(prefix = "spring.incognito.onnx", name = "model", havingValue = "pii-br", matchIfMissing = true)
+    @ConditionalOnProperty(prefix = "incognito.onnx", name = "model", havingValue = "pii-br", matchIfMissing = true)
     static class MissingPtBrModule {
 
         @Bean
         Detector missingDetector() {
-            throw new IllegalStateException("Add incognito-onnx before enabling spring.incognito.onnx");
+            throw new IllegalStateException("Add incognito-onnx before enabling incognito.onnx");
         }
     }
 
     @Configuration(proxyBeanMethods = false)
     @ConditionalOnMissingClass("incognito.onnx.EnglishDetector")
-    @ConditionalOnProperty(prefix = "spring.incognito.onnx", name = "model", havingValue = "pii-distilbert-en")
+    @ConditionalOnProperty(prefix = "incognito.onnx", name = "model", havingValue = "pii-distilbert-en")
     static class MissingEnglishModule {
 
         @Bean
         Detector missingDetector() {
-            throw new IllegalStateException("Add incognito-onnx before enabling spring.incognito.onnx");
+            throw new IllegalStateException("Add incognito-onnx before enabling incognito.onnx");
         }
     }
 }

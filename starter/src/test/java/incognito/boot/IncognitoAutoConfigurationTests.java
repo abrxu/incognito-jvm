@@ -35,7 +35,7 @@ class IncognitoAutoConfigurationTests {
 
     @Test
     void backsOffWhenDisabled() {
-        runner.withBean(ChatModel.class, () -> model).withPropertyValues("spring.incognito.enabled=false")
+        runner.withBean(ChatModel.class, () -> model).withPropertyValues("incognito.enabled=false")
                 .run(context -> assertThat(context).doesNotHaveBean(ProtectedChat.class).doesNotHaveBean(ProtectedTools.class));
     }
 
@@ -55,7 +55,7 @@ class IncognitoAutoConfigurationTests {
         new ApplicationContextRunner().withUserConfiguration(Consumer.class)
                 .withClassLoader(new FilteredClassLoader("incognito.springai"))
                 .withBean(ChatModel.class, () -> model)
-                .withPropertyValues("spring.incognito.pseudonymization.enabled=true", "spring.incognito.profile=performance")
+                .withPropertyValues("incognito.pseudonymization.enabled=true", "incognito.profile=performance")
                 .run(context -> {
                     assertThat(context).hasNotFailed().hasSingleBean(Pseudonymizer.class)
                             .doesNotHaveBean("protectedChat").doesNotHaveBean("protectedTools")

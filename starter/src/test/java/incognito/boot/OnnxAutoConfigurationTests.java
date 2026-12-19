@@ -40,42 +40,42 @@ class OnnxAutoConfigurationTests {
     @Test
     void validatesRulesBeforeAttemptingAnAutomaticInstall(@TempDir Path directory) throws Exception {
         var file = Files.createFile(directory.resolve("not-a-directory"));
-        runner.withPropertyValues("spring.incognito.onnx.enabled=true", "spring.incognito.onnx.download-mode=auto",
-                        "spring.incognito.onnx.directory=" + file,
-                        "spring.incognito.rules[0].type=LOT", "spring.incognito.rules[0].pattern=*")
+        runner.withPropertyValues("incognito.onnx.enabled=true", "incognito.onnx.download-mode=auto",
+                        "incognito.onnx.directory=" + file,
+                        "incognito.rules[0].type=LOT", "incognito.rules[0].pattern=*")
                 .run(context -> assertThat(context.getStartupFailure()).rootCause()
-                        .hasMessageContaining("spring.incognito.rules[0].pattern"));
+                        .hasMessageContaining("incognito.rules[0].pattern"));
     }
 
     @Test
     void globalSwitchTakesPrecedence() {
-        runner.withPropertyValues("spring.incognito.enabled=false", "spring.incognito.onnx.enabled=true")
+        runner.withPropertyValues("incognito.enabled=false", "incognito.onnx.enabled=true")
                 .run(context -> assertThat(context).doesNotHaveBean(Detector.class));
     }
 
     @Test
     void refusesSilentFallbackIfTheOptionalModuleIsMissing() {
         runner.withClassLoader(new FilteredClassLoader("incognito.onnx"))
-                .withPropertyValues("spring.incognito.onnx.enabled=true", "spring.incognito.onnx.metrics-enabled=true")
+                .withPropertyValues("incognito.onnx.enabled=true", "incognito.onnx.metrics-enabled=true")
                 .run(context -> assertThat(context.getStartupFailure())
-                        .hasRootCauseMessage("Add incognito-onnx before enabling spring.incognito.onnx"));
+                        .hasRootCauseMessage("Add incognito-onnx before enabling incognito.onnx"));
     }
 
     @Test
     void refusesEnglishModelIfTheOptionalModuleIsMissing() {
         runner.withClassLoader(new FilteredClassLoader("incognito.onnx"))
-                .withPropertyValues("spring.incognito.onnx.enabled=true", "spring.incognito.onnx.model=pii-distilbert-en")
+                .withPropertyValues("incognito.onnx.enabled=true", "incognito.onnx.model=pii-distilbert-en")
                 .run(context -> assertThat(context.getStartupFailure())
-                        .hasRootCauseMessage("Add incognito-onnx before enabling spring.incognito.onnx"));
+                        .hasRootCauseMessage("Add incognito-onnx before enabling incognito.onnx"));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"pii-br", "pii-distilbert-en"})
     void looksInTheSetupCacheOfflineByDefault(String model, @TempDir Path home) {
         runner.withSystemProperties("user.home=" + home)
-                .withPropertyValues("spring.incognito.onnx.enabled=true", "spring.incognito.onnx.model=" + model)
+                .withPropertyValues("incognito.onnx.enabled=true", "incognito.onnx.model=" + model)
                 .run(context -> assertThat(context.getStartupFailure())
-                        .hasStackTraceContaining("spring.incognito.onnx.download-mode")
+                        .hasStackTraceContaining("incognito.onnx.download-mode")
                         .hasRootCauseMessage("Model missing in offline mode: " + model + " at "
                                 + home.resolve(".cache/incognito/models").resolve(model)));
         assertThat(home).isEmptyDirectory();
@@ -83,7 +83,7 @@ class OnnxAutoConfigurationTests {
 
     @Test
     void additionalRulesKeepOnnxAutoConfigurationActive(@TempDir Path home) {
-        runner.withSystemProperties("user.home=" + home).withPropertyValues("spring.incognito.onnx.enabled=true")
+        runner.withSystemProperties("user.home=" + home).withPropertyValues("incognito.onnx.enabled=true")
                 .withBean(DetectionRule.class, () -> new DetectionRule(Detector.baseline()))
                 .run(context -> assertThat(context.getStartupFailure())
                         .rootCause().hasMessageContaining("Model missing in offline mode: pii-br"));
@@ -92,7 +92,7 @@ class OnnxAutoConfigurationTests {
     @Test
     void unavailableMetricsDoNotMaskMissingModelConfiguration(@TempDir Path home) {
         var enabled = runner.withSystemProperties("user.home=" + home)
-                .withPropertyValues("spring.incognito.onnx.enabled=true", "spring.incognito.onnx.metrics-enabled=true");
+                .withPropertyValues("incognito.onnx.enabled=true", "incognito.onnx.metrics-enabled=true");
         var ambiguous = enabled.withBean("first", MeterRegistry.class, SimpleMeterRegistry::new, bean -> bean.setPrimary(true))
                 .withBean("second", MeterRegistry.class, SimpleMeterRegistry::new, bean -> bean.setPrimary(true));
         var noMicrometer = enabled.withClassLoader(new FilteredClassLoader("io.micrometer.core"));
@@ -107,7 +107,7 @@ class OnnxAutoConfigurationTests {
         new ApplicationContextRunner().withBean(MeterRegistry.class, SimpleMeterRegistry::new).run(parent -> {
             var registry = parent.getBean(MeterRegistry.class);
             runner.withParent(parent).withSystemProperties("user.home=" + home)
-                    .withPropertyValues("spring.incognito.onnx.enabled=true", "spring.incognito.onnx.metrics-enabled=true")
+                    .withPropertyValues("incognito.onnx.enabled=true", "incognito.onnx.metrics-enabled=true")
                     .run(context -> assertThat(context.getStartupFailure())
                             .rootCause().hasMessageContaining("Model missing in offline mode: pii-br"));
             assertThat(registry.find("incognito.onnx.detections").counter()).isNotNull();
@@ -122,7 +122,7 @@ class OnnxAutoConfigurationTests {
             var registry = parent.getBean(MeterRegistry.class);
             var monitoring = new ApplicationContextRunner().withParent(parent)
                     .withUserConfiguration(SettingsOnly.class, OnnxAutoConfiguration.Metrics.class)
-                    .withPropertyValues("spring.incognito.onnx.metrics-enabled=true");
+                    .withPropertyValues("incognito.onnx.metrics-enabled=true");
             for (int session = 1; session <= 2; session++) {
                 monitoring.run(context -> {
                     assertThat(context).hasNotFailed();
@@ -141,22 +141,22 @@ class OnnxAutoConfigurationTests {
 
     @Test
     void refusesUnknownDownloadMode() {
-        runner.withPropertyValues("spring.incognito.onnx.enabled=true", "spring.incognito.onnx.download-mode=always")
+        runner.withPropertyValues("incognito.onnx.enabled=true", "incognito.onnx.download-mode=always")
                 .run(context -> assertThat(context.getStartupFailure())
-                        .hasRootCauseMessage("Set spring.incognito.onnx.download-mode to offline or auto"));
+                        .hasRootCauseMessage("Set incognito.onnx.download-mode to offline or auto"));
     }
 
     @Test
     void resolvesDirectoryPlaceholdersBeforeProvisioning(@TempDir Path root) throws Exception {
         // Even a regression must not attempt a real download.
         var literal = Files.createFile(root.resolve("${incognito.test.unset}"));
-        var enabled = runner.withPropertyValues("spring.incognito.onnx.enabled=true");
-        enabled.withPropertyValues("spring.incognito.onnx.download-mode=auto",
-                        "spring.incognito.onnx.directory=" + literal)
+        var enabled = runner.withPropertyValues("incognito.onnx.enabled=true");
+        enabled.withPropertyValues("incognito.onnx.download-mode=auto",
+                        "incognito.onnx.directory=" + literal)
                 .run(context -> assertThat(context.getStartupFailure()).rootCause()
                         .hasMessageContaining("Could not resolve placeholder 'incognito.test.unset'"));
         var cache = root.resolve("models");
-        enabled.withPropertyValues("spring.incognito.onnx.directory=${incognito.test.unset:" + cache + "}")
+        enabled.withPropertyValues("incognito.onnx.directory=${incognito.test.unset:" + cache + "}")
                 .run(context -> assertThat(context.getStartupFailure())
                         .hasRootCauseMessage("Model missing in offline mode: pii-br at " + cache));
     }
@@ -164,30 +164,30 @@ class OnnxAutoConfigurationTests {
     @Test
     void rejectsAutoDownloadConflictsBeforeOpeningFiles(@TempDir Path directory) throws Exception {
         Files.writeString(directory.resolve("unrelated"), "keep");
-        var auto = runner.withPropertyValues("spring.incognito.onnx.enabled=true",
-                "spring.incognito.onnx.download-mode=auto", "spring.incognito.onnx.directory=" + directory);
-        auto.withPropertyValues("spring.incognito.model.provider=custom", "spring.incognito.model.name=v2")
+        var auto = runner.withPropertyValues("incognito.onnx.enabled=true",
+                "incognito.onnx.download-mode=auto", "incognito.onnx.directory=" + directory);
+        auto.withPropertyValues("incognito.model.provider=custom", "incognito.model.name=v2")
                 .run(context -> assertThat(context.getStartupFailure()).rootCause()
-                        .hasMessageContaining("spring.incognito.model.provider conflicts with spring.incognito.onnx.enabled"));
-        auto.withPropertyValues("spring.incognito.profile=performance")
+                        .hasMessageContaining("incognito.model.provider conflicts with incognito.onnx.enabled"));
+        auto.withPropertyValues("incognito.profile=performance")
                 .run(context -> assertThat(context.getStartupFailure()).rootCause()
-                        .hasMessageContaining("spring.incognito.onnx.download-mode=auto requires"));
+                        .hasMessageContaining("incognito.onnx.download-mode=auto requires"));
     }
 
     @Test
     void rejectsUnsupportedModelSelection() {
-        runner.withPropertyValues("spring.incognito.onnx.enabled=true", "spring.incognito.onnx.model=unknown")
+        runner.withPropertyValues("incognito.onnx.enabled=true", "incognito.onnx.model=unknown")
                 .run(context -> assertThat(context.getStartupFailure())
-                        .hasRootCauseMessage("Set spring.incognito.onnx.model to pii-br or pii-distilbert-en"));
+                        .hasRootCauseMessage("Set incognito.onnx.model to pii-br or pii-distilbert-en"));
     }
 
     @Test
     void rejectsNonPositiveConcurrencyBeforeLoadingTheModel() {
         for (int limit : List.of(0, -1)) {
-            runner.withPropertyValues("spring.incognito.onnx.enabled=true",
-                            "spring.incognito.onnx.max-concurrent-inferences=" + limit)
+            runner.withPropertyValues("incognito.onnx.enabled=true",
+                            "incognito.onnx.max-concurrent-inferences=" + limit)
                     .run(context -> assertThat(context.getStartupFailure()).hasRootCauseMessage(
-                            "Set spring.incognito.onnx.max-concurrent-inferences to a positive integer"));
+                            "Set incognito.onnx.max-concurrent-inferences to a positive integer"));
         }
     }
 
@@ -199,7 +199,7 @@ class OnnxAutoConfigurationTests {
         var settings = new ApplicationContextRunner().withUserConfiguration(SettingsOnly.class);
         settings.run(context -> assertThat(context.getBean(OnnxAutoConfiguration.Settings.class).intraOpThreads())
                 .isEqualTo(2));
-        settings.withPropertyValues("spring.incognito.onnx.intra-op-threads=1")
+        settings.withPropertyValues("incognito.onnx.intra-op-threads=1")
                 .run(context -> assertThat(context.getBean(OnnxAutoConfiguration.Settings.class).intraOpThreads())
                         .isOne());
     }
@@ -208,22 +208,22 @@ class OnnxAutoConfigurationTests {
     @ValueSource(strings = {"pii-br", "pii-distilbert-en"})
     void rejectsNonPositiveThreadCountsBeforeLoadingTheModel(String model) {
         for (int count : List.of(0, -1)) {
-            runner.withPropertyValues("spring.incognito.onnx.enabled=true", "spring.incognito.onnx.model=" + model,
-                            "spring.incognito.onnx.intra-op-threads=" + count)
+            runner.withPropertyValues("incognito.onnx.enabled=true", "incognito.onnx.model=" + model,
+                            "incognito.onnx.intra-op-threads=" + count)
                     .run(context -> assertThat(context.getStartupFailure()).hasRootCauseMessage(
-                            "Set spring.incognito.onnx.intra-op-threads to a positive integer"));
+                            "Set incognito.onnx.intra-op-threads to a positive integer"));
         }
     }
 
     @Test
     void rejectsNegativeQueueSettingsBeforeLoadingTheModel() {
-        var enabled = runner.withPropertyValues("spring.incognito.onnx.enabled=true");
-        enabled.withPropertyValues("spring.incognito.onnx.max-pending-inferences=-1")
+        var enabled = runner.withPropertyValues("incognito.onnx.enabled=true");
+        enabled.withPropertyValues("incognito.onnx.max-pending-inferences=-1")
                 .run(context -> assertThat(context.getStartupFailure()).hasRootCauseMessage(
-                        "Set spring.incognito.onnx.max-pending-inferences to a nonnegative integer"));
-        enabled.withPropertyValues("spring.incognito.onnx.queue-timeout=-1ms")
+                        "Set incognito.onnx.max-pending-inferences to a nonnegative integer"));
+        enabled.withPropertyValues("incognito.onnx.queue-timeout=-1ms")
                 .run(context -> assertThat(context.getStartupFailure()).hasRootCauseMessage(
-                        "Set spring.incognito.onnx.queue-timeout to a nonnegative duration"));
+                        "Set incognito.onnx.queue-timeout to a nonnegative duration"));
     }
 
     @Test
@@ -246,8 +246,8 @@ class OnnxAutoConfigurationTests {
     @Test
     void missingFilesFailStartup(@TempDir Path directory) {
         for (String model : List.of("pii-br", "pii-distilbert-en")) {
-            runner.withPropertyValues("spring.incognito.onnx.enabled=true", "spring.incognito.onnx.model=" + model,
-                            "spring.incognito.onnx.directory=" + directory)
+            runner.withPropertyValues("incognito.onnx.enabled=true", "incognito.onnx.model=" + model,
+                            "incognito.onnx.directory=" + directory)
                     .run(context -> assertThat(context).hasFailed());
         }
     }
@@ -259,9 +259,9 @@ class OnnxAutoConfigurationTests {
         Files.writeString(directory.resolve("model_int8.onnx"), "invalid model");
         Files.writeString(directory.resolve("model_quantized.onnx"), "invalid model");
         for (String model : List.of("pii-br", "pii-distilbert-en")) {
-            runner.withPropertyValues("spring.incognito.onnx.enabled=true", "spring.incognito.onnx.model=" + model,
-                            "spring.incognito.onnx.download-mode=" + mode,
-                            "spring.incognito.onnx.directory=" + directory)
+            runner.withPropertyValues("incognito.onnx.enabled=true", "incognito.onnx.model=" + model,
+                            "incognito.onnx.download-mode=" + mode,
+                            "incognito.onnx.directory=" + directory)
                     .run(context -> assertThat(context).hasFailed());
         }
     }
@@ -269,8 +269,8 @@ class OnnxAutoConfigurationTests {
     @Test
     void honorsUserProvidedDetector() {
         Detector custom = text -> List.of();
-        runner.withPropertyValues("spring.incognito.onnx.enabled=true", "spring.incognito.onnx.metrics-enabled=true",
-                        "spring.incognito.onnx.intra-op-threads=0")
+        runner.withPropertyValues("incognito.onnx.enabled=true", "incognito.onnx.metrics-enabled=true",
+                        "incognito.onnx.intra-op-threads=0")
                 .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
                 .withBean(Detector.class, () -> custom)
                 .run(context -> {
@@ -282,13 +282,13 @@ class OnnxAutoConfigurationTests {
     @Test
     void customDetectorReplacesEnglishModel() {
         Detector custom = text -> List.of();
-        runner.withPropertyValues("spring.incognito.onnx.enabled=true", "spring.incognito.onnx.model=pii-distilbert-en")
+        runner.withPropertyValues("incognito.onnx.enabled=true", "incognito.onnx.model=pii-distilbert-en")
                 .withBean(Detector.class, () -> custom)
                 .run(context -> assertThat(context.getBean(Detector.class)).isSameAs(custom));
     }
 
     private ApplicationContextRunner withDefaultOrSingleThread(int threads) {
-        return threads == 2 ? runner : runner.withPropertyValues("spring.incognito.onnx.intra-op-threads=" + threads);
+        return threads == 2 ? runner : runner.withPropertyValues("incognito.onnx.intra-op-threads=" + threads);
     }
 
     @ParameterizedTest
@@ -300,13 +300,13 @@ class OnnxAutoConfigurationTests {
         assertThat(directory.resolve("model_int8.onnx")).isRegularFile();
         assertThat(directory.resolve("vocab.txt")).isRegularFile();
         withDefaultOrSingleThread(threads).withBean(MeterRegistry.class, SimpleMeterRegistry::new)
-                .withPropertyValues("spring.incognito.onnx.enabled=true",
-                        "spring.incognito.onnx.download-mode=auto",
-                        "spring.incognito.onnx.max-concurrent-inferences=2",
-                        "spring.incognito.onnx.max-pending-inferences=0",
-                        "spring.incognito.onnx.queue-timeout=0ms",
-                        "spring.incognito.onnx.metrics-enabled=true",
-                        "spring.incognito.onnx.directory=" + directory)
+                .withPropertyValues("incognito.onnx.enabled=true",
+                        "incognito.onnx.download-mode=auto",
+                        "incognito.onnx.max-concurrent-inferences=2",
+                        "incognito.onnx.max-pending-inferences=0",
+                        "incognito.onnx.queue-timeout=0ms",
+                        "incognito.onnx.metrics-enabled=true",
+                        "incognito.onnx.directory=" + directory)
                 .run(context -> {
                     assertThat(context).hasSingleBean(Detector.class);
                     assertThat(context).hasSingleBean(PtBrDetector.class);
@@ -337,9 +337,9 @@ class OnnxAutoConfigurationTests {
     void runsEnglishInferenceAndClosesTheManagedDetector(int threads) {
         var managed = new AtomicReference<EnglishDetector>();
         withDefaultOrSingleThread(threads).withBean(MeterRegistry.class, SimpleMeterRegistry::new)
-                .withPropertyValues("spring.incognito.onnx.enabled=true",
-                        "spring.incognito.onnx.model=pii-distilbert-en",
-                        "spring.incognito.onnx.directory=" + System.getProperty("incognito.en.directory"))
+                .withPropertyValues("incognito.onnx.enabled=true",
+                        "incognito.onnx.model=pii-distilbert-en",
+                        "incognito.onnx.directory=" + System.getProperty("incognito.en.directory"))
                 .run(context -> {
                     assertThat(context).hasSingleBean(Detector.class);
                     assertThat(context).hasSingleBean(EnglishDetector.class);
@@ -366,7 +366,7 @@ class OnnxAutoConfigurationTests {
         var portuguese = new AtomicReference<PtBrDetector>();
         var english = new AtomicReference<EnglishDetector>();
         runner.withUserConfiguration(BothModels.class)
-                .withPropertyValues("spring.incognito.onnx.enabled=true")
+                .withPropertyValues("incognito.onnx.enabled=true")
                 .run(context -> {
                     portuguese.set(context.getBean(PtBrDetector.class));
                     english.set(context.getBean(EnglishDetector.class));

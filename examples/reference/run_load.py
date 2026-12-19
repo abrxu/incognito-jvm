@@ -148,8 +148,8 @@ def run(args):
     try:
         start("app", [*http, args.http_java, "-Xms256m", "-Xmx256m", "-XX:+AlwaysPreTouch", *common,
                       "-jar", JAR, f"--server.address={HOST}", f"--server.port={args.port}",
-                      f"--management.server.port={args.port}", "--spring.incognito.onnx.model=pii-br",
-                      f"--spring.incognito.onnx.directory={args.models / 'pii-br'}"], "app.log")
+                      f"--management.server.port={args.port}", "--incognito.onnx.model=pii-br",
+                      f"--incognito.onnx.directory={args.models / 'pii-br'}"], "app.log")
         deadline = time.monotonic() + 90
         while True:
             check_service()

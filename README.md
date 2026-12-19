@@ -95,11 +95,13 @@ The baseline recognizes a small set of patterns. It preserves unmatched text. Us
 
 ## Use Spring Boot without a chat model
 
+Upgrading a local snapshot? [Migrate the configuration prefix](STARTER.md#configuration-prefix) first.
+
 Install the [starter](STARTER.md) and add two lines to `application.properties` for local rules. No service or model download is needed. The [minimal Boot example](examples/local/README.md) also shows how to exclude Spring AI from the classpath.
 
 ```properties
-spring.incognito.pseudonymization.enabled=true
-spring.incognito.profile=performance
+incognito.pseudonymization.enabled=true
+incognito.profile=performance
 ```
 
 Inject `incognito.boot.Pseudonymizer` and open a scope per request.
@@ -121,7 +123,7 @@ Use these settings in `application.properties` to load the PT-BR model. For Engl
 
 | Framework | Local pseudonymizer settings |
 | --- | --- |
-| [Spring Boot](STARTER.md#optional-local-inference) | `spring.incognito.pseudonymization.enabled=true`<br>`spring.incognito.profile=balanced`<br>`spring.incognito.onnx.enabled=true` |
+| [Spring Boot](STARTER.md#optional-local-inference) | `incognito.pseudonymization.enabled=true`<br>`incognito.profile=balanced`<br>`incognito.onnx.enabled=true` |
 | [Quarkus](QUARKUS.md#enable-a-local-model) | `quarkus.incognito.profile=balanced`<br>`quarkus.incognito.onnx.enabled=true` |
 
 Startup reads local files by default. You can also [install one model at startup](ONNX.md#install-at-startup) with `onnx.download-mode=auto` under your framework's prefix. For another model format, register a [ModelProvider](core/src/main/java/incognito/ModelProvider.java) and select it by name in [Spring Boot](STARTER.md#select-a-named-model) or [Quarkus](QUARKUS.md#select-a-named-model).
@@ -133,11 +135,10 @@ Already have an application? Follow the [migration example](examples/boot/README
 Install the [starter from source](STARTER.md), provide a dedicated `ChatModel` and enable the guarded builder. This example uses the rules-only profile for a fixed input format.
 
 ```yaml
-spring:
-  incognito:
-    advisor:
-      enabled: true
-    profile: performance
+incognito:
+  advisor:
+    enabled: true
+  profile: performance
 ```
 
 Declare a local `incognito.springai.DispatchReview` bean in your configuration. This policy accepts exactly one email token and rejects any extra text.
@@ -179,7 +180,7 @@ The [80-message intake evaluation](onnx/evaluation/intake/README.md) distinguish
 
 For one command that provisions both pinned models and checks for skipped suites, see [model qualification](CONTRIBUTING.md#add-or-review-detection-evidence).
 
-[Select the model during the build](ONNX.md#provision-during-a-build) with `-Pincognito.model=pii-br` in Gradle or `-Dincognito.model=pii-distilbert-en` in Maven. Both examples support both languages. To run the full evaluation with the default setup cache, use the following commands.
+[Select the model during the build](ONNX.md#provision-during-a-build) with `-Pincognito.setup.model=pii-br` in Gradle or `-Dincognito.setup.model=pii-distilbert-en` in Maven. Both examples support both languages. To run the full evaluation with the default setup cache, use the following commands.
 
 ```sh
 ./setup-models

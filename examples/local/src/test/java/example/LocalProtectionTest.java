@@ -46,9 +46,9 @@ class LocalProtectionTest {
     @Test
     void selectsACompanyModelAlongsideTheExistingRules() {
         try (var app = SpringApplication.run(LocalProtectionTest.class,
-                "--spring.incognito.profile=balanced",
-                "--spring.incognito.model.provider=company",
-                "--spring.incognito.model.name=pii-v2"); var scope = new Scope()) {
+                "--incognito.profile=balanced",
+                "--incognito.model.provider=company",
+                "--incognito.model.name=pii-v2"); var scope = new Scope()) {
             var service = app.getBean(Pseudonymizer.class);
             var candidate = service.protect(scope, "CTR-4821, EMP-1234, demo@example.org, LOT-ABC.");
             assertTrue(candidate.text().matches(

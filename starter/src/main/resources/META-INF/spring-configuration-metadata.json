@@ -1,134 +1,134 @@
 {
   "properties": [
     {
-      "name": "spring.incognito.enabled",
+      "name": "incognito.enabled",
       "type": "java.lang.Boolean",
       "description": "Enable Incognito auto-configuration for Spring Boot.",
       "defaultValue": true
     },
     {
-      "name": "spring.incognito.pseudonymization.enabled",
+      "name": "incognito.pseudonymization.enabled",
       "type": "java.lang.Boolean",
       "description": "Create a local Pseudonymizer if the application has not supplied one. Balanced and strict require a local detector.",
       "defaultValue": false
     },
     {
-      "name": "spring.incognito.metrics.enabled",
+      "name": "incognito.metrics.enabled",
       "type": "java.lang.Boolean",
       "description": "Record detection time and final span counts for the auto-configured Pseudonymizer and guarded builder in the application's unique or primary Micrometer registry.",
       "defaultValue": false
     },
     {
-      "name": "spring.incognito.rules",
+      "name": "incognito.rules",
       "type": "java.util.List<incognito.boot.DetectionConfiguration$Rule>",
       "description": "Additional rules for the auto-configured Pseudonymizer and guarded builder. Each entry requires a type and a Java regular expression named pattern."
     },
     {
-      "name": "spring.incognito.model.provider",
+      "name": "incognito.model.provider",
       "type": "java.lang.String",
       "description": "Name returned by an application ModelProvider bean. Set with model.name for balanced or strict instead of using an ONNX or Detector bean."
     },
     {
-      "name": "spring.incognito.model.name",
+      "name": "incognito.model.name",
       "type": "java.lang.String",
-      "description": "Model identifier passed to the provider selected by spring.incognito.model.provider."
+      "description": "Model identifier passed to the provider selected by incognito.model.provider."
     },
     {
-      "name": "spring.incognito.onnx.enabled",
+      "name": "incognito.onnx.enabled",
       "type": "java.lang.Boolean",
       "description": "Create a local ONNX detector if no Detector bean exists.",
       "defaultValue": false
     },
     {
-      "name": "spring.incognito.onnx.model",
+      "name": "incognito.onnx.model",
       "type": "java.lang.String",
       "description": "Local model: pii-br (Brazilian Portuguese) or pii-distilbert-en (English).",
       "defaultValue": "pii-br"
     },
     {
-      "name": "spring.incognito.onnx.directory",
+      "name": "incognito.onnx.directory",
       "type": "java.nio.file.Path",
       "description": "Model and vocabulary directory. Defaults to ~/.cache/incognito/models/<model>."
     },
     {
-      "name": "spring.incognito.onnx.download-mode",
+      "name": "incognito.onnx.download-mode",
       "type": "java.lang.String",
       "description": "Use offline for preinstalled files or auto to download the selected model on a cache miss at startup.",
       "defaultValue": "offline"
     },
     {
-      "name": "spring.incognito.onnx.intra-op-threads",
+      "name": "incognito.onnx.intra-op-threads",
       "type": "java.lang.Integer",
       "description": "CPU threads per ONNX operation, including the calling thread. Must be positive. Independent of the concurrent request limit.",
       "defaultValue": 2
     },
     {
-      "name": "spring.incognito.onnx.max-concurrent-inferences",
+      "name": "incognito.onnx.max-concurrent-inferences",
       "type": "java.lang.Integer",
       "description": "Maximum simultaneous inferences on the shared local ONNX session. Must be positive.",
       "defaultValue": 1
     },
     {
-      "name": "spring.incognito.onnx.max-pending-inferences",
+      "name": "incognito.onnx.max-pending-inferences",
       "type": "java.lang.Integer",
       "description": "Maximum number of inferences waiting for a slot. Zero disables queueing.",
       "defaultValue": 16
     },
     {
-      "name": "spring.incognito.onnx.queue-timeout",
+      "name": "incognito.onnx.queue-timeout",
       "type": "java.time.Duration",
       "description": "Maximum time to wait for an inference slot. Zero disables queueing.",
       "defaultValue": "1s"
     },
     {
-      "name": "spring.incognito.onnx.metrics-enabled",
+      "name": "incognito.onnx.metrics-enabled",
       "type": "java.lang.Boolean",
       "description": "Record aggregate inference metrics in the application's unique or primary Micrometer registry when available.",
       "defaultValue": false
     },
     {
-      "name": "spring.incognito.advisor.enabled",
+      "name": "incognito.advisor.enabled",
       "type": "java.lang.Boolean",
       "description": "Provide an exclusive guarded ChatClient.Builder in place of the standard Spring AI builder. Requires a ChatModel and DispatchReview.",
       "defaultValue": false
     },
     {
-      "name": "spring.incognito.profile",
+      "name": "incognito.profile",
       "type": "incognito.DetectionProfile",
       "description": "Detection policy for the auto-configured Pseudonymizer and guarded builder. Balanced and strict require a Detector bean or model provider. Performance uses only rules.",
       "defaultValue": "balanced"
     },
     {
-      "name": "spring.incognito.advisor.trusted-system-prompt",
+      "name": "incognito.advisor.trusted-system-prompt",
       "type": "java.lang.String",
       "description": "Require one leading system message matching this trusted literal exactly. System messages are rejected by default."
     },
     {
-      "name": "spring.incognito.conversation.enabled",
+      "name": "incognito.conversation.enabled",
       "type": "java.lang.Boolean",
       "description": "Create a bounded in-memory ConversationStore.",
       "defaultValue": false
     },
     {
-      "name": "spring.incognito.conversation.ttl",
+      "name": "incognito.conversation.ttl",
       "type": "java.time.Duration",
       "description": "Fixed lifetime of a conversation, measured from creation.",
       "defaultValue": "30m"
     },
     {
-      "name": "spring.incognito.conversation.max-conversations",
+      "name": "incognito.conversation.max-conversations",
       "type": "java.lang.Integer",
       "description": "Maximum active conversations in this process.",
       "defaultValue": 256
     },
     {
-      "name": "spring.incognito.conversation.max-turns",
+      "name": "incognito.conversation.max-turns",
       "type": "java.lang.Integer",
       "description": "Maximum turns per conversation.",
       "defaultValue": 32
     },
     {
-      "name": "spring.incognito.conversation.max-references",
+      "name": "incognito.conversation.max-references",
       "type": "java.lang.Integer",
       "description": "Maximum references per conversation.",
       "defaultValue": 1024
@@ -136,14 +136,14 @@
   ],
   "hints": [
     {
-      "name": "spring.incognito.onnx.download-mode",
+      "name": "incognito.onnx.download-mode",
       "values": [
         { "value": "offline", "description": "Use local files only." },
         { "value": "auto", "description": "Install the pinned model from Hugging Face if missing." }
       ]
     },
     {
-      "name": "spring.incognito.onnx.model",
+      "name": "incognito.onnx.model",
       "values": [
         { "value": "pii-br", "description": "Brazilian Portuguese PII model." },
         { "value": "pii-distilbert-en", "description": "English PII model." }

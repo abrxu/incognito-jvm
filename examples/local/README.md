@@ -7,8 +7,8 @@ Keep the full [starter](../../STARTER.md) if you need `@ProtectedPrompt`, `@Sens
 Enable the local bean in `application.properties`. To use YAML, include SnakeYAML on the runtime classpath. A conventional Spring Boot starter usually supplies it. This minimal example omits it.
 
 ```properties
-spring.incognito.pseudonymization.enabled=true
-spring.incognito.profile=performance
+incognito.pseudonymization.enabled=true
+incognito.profile=performance
 ```
 
 Inject `incognito.boot.Pseudonymizer` and use a fresh `incognito.Scope` per request. The [example properties](src/test/resources/application.properties) add a badge pattern and the [application](src/test/java/example/LocalProtectionTest.java) supplies a `DetectionRule` bean for stock lots. Both are optional.
@@ -27,9 +27,9 @@ The service preserves unmatched text. Review the entire candidate before sharing
 The [Boot example](src/test/java/example/LocalProtectionTest.java) registers a `ModelProvider` bean named by its `name()` method. Its `pii-v2` detector uses a pattern for synthetic contractor IDs in place of a real inference engine. To select it, keep pseudonymization enabled and set these properties.
 
 ```properties
-spring.incognito.profile=balanced
-spring.incognito.model.provider=company
-spring.incognito.model.name=pii-v2
+incognito.profile=balanced
+incognito.model.provider=company
+incognito.model.name=pii-v2
 ```
 
 The provider owns any engine resources. The test verifies that contractor IDs, configured badges, email addresses and stock lots are all protected in the same request.

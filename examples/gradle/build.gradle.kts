@@ -28,14 +28,14 @@ tasks.test {
     useJUnitPlatform()
 }
 
-val selectedModel = providers.gradleProperty("incognito.model")
+val selectedModel = providers.gradleProperty("incognito.setup.model")
 if (selectedModel.isPresent) {
     val modelSetup by configurations.creating
     dependencies {
         modelSetup("dev.incognito:incognito-model-setup:0.1.0-SNAPSHOT")
         runtimeOnly("dev.incognito:incognito-onnx:0.1.0-SNAPSHOT")
     }
-    val modelDirectory = providers.gradleProperty("incognito.modelDirectory")
+    val modelDirectory = providers.gradleProperty("incognito.setup.directory")
         .orElse(selectedModel.map { "models/$it" })
     val directory = file(modelDirectory.get()).absolutePath
     val offline = gradle.startParameter.isOffline
@@ -48,9 +48,9 @@ if (selectedModel.isPresent) {
         dependsOn(provisionModel)
     }
     tasks.test {
-        systemProperty("spring.incognito.profile", "balanced")
-        systemProperty("spring.incognito.onnx.enabled", "true")
-        systemProperty("spring.incognito.onnx.model", selectedModel.get())
-        systemProperty("spring.incognito.onnx.directory", directory)
+        systemProperty("incognito.profile", "balanced")
+        systemProperty("incognito.onnx.enabled", "true")
+        systemProperty("incognito.onnx.model", selectedModel.get())
+        systemProperty("incognito.onnx.directory", directory)
     }
 }

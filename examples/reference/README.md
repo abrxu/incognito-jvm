@@ -21,7 +21,7 @@ After reviewing the [model terms](../../THIRD-PARTY.md), run the packaged servic
 
 ```sh
 java -jar examples/reference/target/incognito-reference-0.1.0-SNAPSHOT.jar \
-  --spring.incognito.onnx.download-mode=auto
+  --incognito.onnx.download-mode=auto
 ```
 
 ### Brazilian Portuguese
@@ -31,8 +31,8 @@ If you have no model files, review [the terms](../../THIRD-PARTY.md) and follow 
 ```sh
 java -Xms256m -Xmx256m -XX:+AlwaysPreTouch \
   -jar examples/reference/target/incognito-reference-0.1.0-SNAPSHOT.jar \
-  --spring.incognito.metrics.enabled=true \
-  --spring.incognito.onnx.directory="$PWD/../models/pii-br"
+  --incognito.metrics.enabled=true \
+  --incognito.onnx.directory="$PWD/../models/pii-br"
 ```
 
 ### English
@@ -42,9 +42,9 @@ Stop the previous process with Ctrl+C. If needed, provision the English model on
 ```sh
 java -Xms256m -Xmx256m -XX:+AlwaysPreTouch \
   -jar examples/reference/target/incognito-reference-0.1.0-SNAPSHOT.jar \
-  --spring.incognito.metrics.enabled=true \
-  --spring.incognito.onnx.model=pii-distilbert-en \
-  --spring.incognito.onnx.directory="$PWD/../models/pii-en"
+  --incognito.metrics.enabled=true \
+  --incognito.onnx.model=pii-distilbert-en \
+  --incognito.onnx.directory="$PWD/../models/pii-en"
 ```
 
 The heap size above reproduces the [local measurements](../../PERFORMANCE.md). Plan for native memory, thread stacks and the rest of the JVM when setting a container limit.
@@ -83,8 +83,8 @@ After the reference build above, package the optional OTLP registry. The example
   "-Dmaven.repo.local=$PWD/examples/target/repository" \
   "-Dmaven.repo.local.tail=$HOME/.m2/repository" clean package
 java -jar examples/reference/target/incognito-reference-0.1.0-SNAPSHOT.jar \
-  --spring.incognito.onnx.directory="$PWD/../models/pii-br" \
-  --spring.incognito.metrics.enabled=true \
+  --incognito.onnx.directory="$PWD/../models/pii-br" \
+  --incognito.metrics.enabled=true \
   --management.otlp.metrics.export.enabled=true \
   --management.otlp.metrics.export.url=http://127.0.0.1:4318/v1/metrics \
   --management.otlp.metrics.export.step=10s

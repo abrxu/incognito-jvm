@@ -25,14 +25,14 @@ import org.springframework.context.annotation.Scope;
 
 @AutoConfiguration(beforeName = "org.springframework.ai.model.chat.client.autoconfigure.ChatClientAutoConfiguration",
         after = OnnxAutoConfiguration.class)
-@ConditionalOnProperty(prefix = "spring.incognito", name = "enabled", havingValue = "true", matchIfMissing = true)
-@ConditionalOnProperty(prefix = "spring.incognito.advisor", name = "enabled", havingValue = "true")
+@ConditionalOnProperty(prefix = "incognito", name = "enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "incognito.advisor", name = "enabled", havingValue = "true")
 public class IncognitoAdvisorAutoConfiguration {
 
     private static final String BUILDER_NAME = "incognitoChatClientBuilder";
     private static final String OWNERSHIP_ERROR = "The Incognito starter requires exclusive ownership of ChatClient.Builder";
 
-    @ConfigurationProperties("spring.incognito")
+    @ConfigurationProperties("incognito")
     public record Settings(@DefaultValue("BALANCED") DetectionProfile profile, @DefaultValue Advisor advisor) {}
 
     public record Advisor(String trustedSystemPrompt) {}
@@ -55,7 +55,7 @@ public class IncognitoAdvisorAutoConfiguration {
         return factory -> {
             // An explicit opt-in must never fall back to the ordinary Spring AI builder.
             if (!factory.containsBeanDefinition(BUILDER_NAME)) {
-                throw new IllegalStateException("spring.incognito.advisor.enabled requires incognito-spring-ai "
+                throw new IllegalStateException("incognito.advisor.enabled requires incognito-spring-ai "
                         + "and the Spring AI chat client");
             }
             if (!(factory.getBeanDefinition(BUILDER_NAME) instanceof AnnotatedBeanDefinition definition)

@@ -55,12 +55,12 @@ class IncognitoAdvisorAutoConfigurationTests {
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withUserConfiguration(Consumer.class)
             .withBean(ChatModel.class, () -> model);
-    private final ApplicationContextRunner enabled = runner.withPropertyValues("spring.incognito.advisor.enabled=true");
+    private final ApplicationContextRunner enabled = runner.withPropertyValues("incognito.advisor.enabled=true");
 
     @Test
     void advisorRequiresOptIn() {
         runner.run(context -> assertThat(context).doesNotHaveBean("incognitoChatClientBuilder"));
-        enabled.withPropertyValues("spring.incognito.enabled=false")
+        enabled.withPropertyValues("incognito.enabled=false")
                 .run(context -> assertThat(context).doesNotHaveBean("incognitoChatClientBuilder"));
     }
 
@@ -68,15 +68,15 @@ class IncognitoAdvisorAutoConfigurationTests {
     @ValueSource(strings = {"incognito.springai", "org.springframework.ai"})
     void refusesAnExplicitGuardWhenItsDependenciesAreMissing(String excluded) {
         enabled.withClassLoader(new FilteredClassLoader(excluded))
-                .withPropertyValues("spring.incognito.profile=performance")
+                .withPropertyValues("incognito.profile=performance")
                 .run(context -> assertThat(context.getStartupFailure())
-                        .hasMessageContaining("spring.incognito.advisor.enabled requires incognito-spring-ai"));
+                        .hasMessageContaining("incognito.advisor.enabled requires incognito-spring-ai"));
     }
 
     @Test
     void globalDisableAlsoSuppressesTheGuardDependencyCheck() {
         enabled.withClassLoader(new FilteredClassLoader("incognito.springai"))
-                .withPropertyValues("spring.incognito.enabled=false")
+                .withPropertyValues("incognito.enabled=false")
                 .run(context -> assertThat(context).hasNotFailed().doesNotHaveBean("incognitoChatClientBuilder"));
     }
 
@@ -87,7 +87,7 @@ class IncognitoAdvisorAutoConfigurationTests {
                 .run(context -> {
                     assertThat(context).hasNotFailed().hasSingleBean(IncognitoAdvisorAutoConfiguration.Settings.class);
                     var settings = context.getBean(IncognitoAdvisorAutoConfiguration.Settings.class);
-                    assertThat(context.getBean("spring.incognito-incognito.boot.IncognitoAdvisorAutoConfiguration$Settings"))
+                    assertThat(context.getBean("incognito-incognito.boot.IncognitoAdvisorAutoConfiguration$Settings"))
                             .isSameAs(settings);
                     assertThat(settings.profile()).isEqualTo(DetectionProfile.BALANCED);
                     assertThat(settings.advisor().trustedSystemPrompt()).isNull();
@@ -100,9 +100,9 @@ class IncognitoAdvisorAutoConfigurationTests {
     @Test
     void hostCanEnableAndInjectAdvisorSettingsAlongsideConfiguredDetectionRules() {
         enabled.withUserConfiguration(SettingsConsumer.class)
-                .withPropertyValues("spring.incognito.profile=performance",
-                        "spring.incognito.advisor.trusted-system-prompt=Write a receipt.",
-                        "spring.incognito.rules[0].type=LOT", "spring.incognito.rules[0].pattern=LOT-[A-Z]{3}")
+                .withPropertyValues("incognito.profile=performance",
+                        "incognito.advisor.trusted-system-prompt=Write a receipt.",
+                        "incognito.rules[0].type=LOT", "incognito.rules[0].pattern=LOT-[A-Z]{3}")
                 .withBean(DispatchReview.class, () -> text -> text.matches("<LOT:[0-9a-f]{32}>"))
                 .run(context -> {
                     assertThat(context).hasNotFailed().hasSingleBean(IncognitoAdvisorAutoConfiguration.Settings.class);
@@ -124,7 +124,7 @@ class IncognitoAdvisorAutoConfigurationTests {
     @Test
     void refusesToStartWithoutDetectorForBalancedAndStrict() {
         for (var profile : List.of("balanced", "strict")) {
-            enabled.withPropertyValues("spring.incognito.profile=" + profile)
+            enabled.withPropertyValues("incognito.profile=" + profile)
                     .withBean(DispatchReview.class, () -> text -> false)
                     .run(context -> assertThat(context.getStartupFailure()).hasStackTraceContaining("incognito.Detector"));
         }
@@ -138,7 +138,7 @@ class IncognitoAdvisorAutoConfigurationTests {
     @ParameterizedTest
     @ValueSource(strings = {"balanced", "strict"})
     void additionalRulesCannotReplaceTheRequiredLocalDetector(String profile) {
-        enabled.withPropertyValues("spring.incognito.profile=" + profile)
+        enabled.withPropertyValues("incognito.profile=" + profile)
                 .withBean(DetectionRule.class, () -> new DetectionRule(Detector.baseline()))
                 .withBean(DispatchReview.class, () -> text -> false)
                 .run(context -> assertThat(context.getStartupFailure()).hasStackTraceContaining("incognito.Detector"));
@@ -150,7 +150,7 @@ class IncognitoAdvisorAutoConfigurationTests {
         var local = Detector.pattern("CUSTOM", Pattern.compile("ABC123"));
         var expected = "<EMAIL:[0-9a-f]{32}> <CUSTOM:[0-9a-f]{32}> <BADGE:[0-9a-f]{32}> <LOT:[0-9a-f]{32}> "
                 + (profile.equals("strict") ? "<DATE:[0-9a-f]{32}>" : "2024-06-17");
-        enabled.withPropertyValues("spring.incognito.profile=" + profile)
+        enabled.withPropertyValues("incognito.profile=" + profile)
                 .withBean(Detector.class, () -> local)
                 .withBean("badges", DetectionRule.class, () ->
                         new DetectionRule(Detector.pattern("BADGE", Pattern.compile("EMP-[0-9]{4}"))))
@@ -169,9 +169,9 @@ class IncognitoAdvisorAutoConfigurationTests {
     void guardedAndLocalProtectionShareAdditiveConfiguredRules() {
         String expected = "<SENSITIVE:[0-9a-f]{32}> <LOT:[0-9a-f]{32}>";
         String input = "team/demo@example.org LOT-XYZ";
-        enabled.withPropertyValues("spring.incognito.pseudonymization.enabled=true",
-                        "spring.incognito.profile=performance",
-                        "spring.incognito.rules[0].type=ALIAS", "spring.incognito.rules[0].pattern=team/demo")
+        enabled.withPropertyValues("incognito.pseudonymization.enabled=true",
+                        "incognito.profile=performance",
+                        "incognito.rules[0].type=ALIAS", "incognito.rules[0].pattern=team/demo")
                 .withBean(DetectionRule.class, () ->
                         new DetectionRule(Detector.pattern("LOT", Pattern.compile("LOT-[A-Z]{3}"))))
                 .withBean(DispatchReview.class, () -> text -> text.matches(expected))
@@ -192,9 +192,9 @@ class IncognitoAdvisorAutoConfigurationTests {
             throw new AssertionError("Guard invoked the custom local bean");
         };
         enabled.withBean(Pseudonymizer.class, () -> custom)
-                .withPropertyValues("spring.incognito.pseudonymization.enabled=true",
-                        "spring.incognito.profile=performance",
-                        "spring.incognito.rules[0].type=BADGE", "spring.incognito.rules[0].pattern=EMP-[0-9]{4}")
+                .withPropertyValues("incognito.pseudonymization.enabled=true",
+                        "incognito.profile=performance",
+                        "incognito.rules[0].type=BADGE", "incognito.rules[0].pattern=EMP-[0-9]{4}")
                 .withBean(DispatchReview.class, () -> text -> text.matches("<BADGE:[0-9a-f]{32}>"))
                 .run(context -> {
                     assertThat(context.getBean(Pseudonymizer.class)).isSameAs(custom);
@@ -205,8 +205,8 @@ class IncognitoAdvisorAutoConfigurationTests {
 
     @Test
     void configuredRulesWorkWithoutLocalBeanAndBlockRuntimeEmptySpansBeforeReview() {
-        enabled.withPropertyValues("spring.incognito.profile=performance",
-                        "spring.incognito.rules[0].type=BADGE", "spring.incognito.rules[0].pattern=(?=EMP)")
+        enabled.withPropertyValues("incognito.profile=performance",
+                        "incognito.rules[0].type=BADGE", "incognito.rules[0].pattern=(?=EMP)")
                 .withBean(DispatchReview.class, () -> text -> {
                     throw new AssertionError("Unexpected review");
                 })
@@ -222,7 +222,7 @@ class IncognitoAdvisorAutoConfigurationTests {
 
     @Test
     void performanceMergesOverlapsWithProfileRulesWithoutUsingLocalInference() {
-        enabled.withPropertyValues("spring.incognito.profile=performance")
+        enabled.withPropertyValues("incognito.profile=performance")
                 .withBean(Detector.class, () -> text -> {
                     throw new AssertionError("Unexpected local inference");
                 })
@@ -256,7 +256,7 @@ class IncognitoAdvisorAutoConfigurationTests {
 
     @Test
     void runsRulesInSpringOrderAndStopsBeforeReviewAndDispatchOnFailure() {
-        enabled.withPropertyValues("spring.incognito.profile=performance")
+        enabled.withPropertyValues("incognito.profile=performance")
                 .withUserConfiguration(FailingRules.class)
                 .withBean(DispatchReview.class, () -> text -> {
                     throw new AssertionError("Unexpected review");
@@ -285,7 +285,7 @@ class IncognitoAdvisorAutoConfigurationTests {
 
     @Test
     void performanceUsesRulesWithoutLocalInference() {
-        enabled.withPropertyValues("spring.incognito.profile=performance")
+        enabled.withPropertyValues("incognito.profile=performance")
                 .withBean(DispatchReview.class, () -> text -> text.matches("<EMAIL:[0-9a-f]{32}>"))
                 .run(context -> {
                     var client = context.getBean(ChatClient.Builder.class).build();
@@ -296,8 +296,8 @@ class IncognitoAdvisorAutoConfigurationTests {
 
     @Test
     void enforcesTheConfiguredSystemLiteralBeforeDispatch() {
-        enabled.withPropertyValues("spring.incognito.profile=performance",
-                        "spring.incognito.advisor.trusted-system-prompt=Write a receipt.")
+        enabled.withPropertyValues("incognito.profile=performance",
+                        "incognito.advisor.trusted-system-prompt=Write a receipt.")
                 .withBean(DispatchReview.class, () -> text -> text.matches("<EMAIL:[0-9a-f]{32}>"))
                 .run(context -> {
                     var client = context.getBean(ChatClient.Builder.class).build();
@@ -326,7 +326,7 @@ class IncognitoAdvisorAutoConfigurationTests {
     @Test
     void requiresAModelBeforeAnyConsumerIsCreated() {
         new ApplicationContextRunner().withUserConfiguration(Consumer.class)
-                .withPropertyValues("spring.incognito.advisor.enabled=true", "spring.incognito.profile=performance")
+                .withPropertyValues("incognito.advisor.enabled=true", "incognito.profile=performance")
                 .withBean(DispatchReview.class, () -> text -> false)
                 .run(context -> assertThat(context.getStartupFailure()).hasStackTraceContaining("ChatModel"));
     }
@@ -346,7 +346,7 @@ class IncognitoAdvisorAutoConfigurationTests {
                 observations.incrementAndGet();
             }
         });
-        enabled.withPropertyValues("spring.incognito.profile=performance")
+        enabled.withPropertyValues("incognito.profile=performance")
                 .withBean(ObservationRegistry.class, () -> registry)
                 .withBean(ChatClientBuilderCustomizer.class, () -> builder -> {
                     throw new AssertionError("Unsafe customizer invoked");
@@ -394,8 +394,8 @@ class IncognitoAdvisorAutoConfigurationTests {
             }
         };
         new ApplicationContextRunner().withUserConfiguration(Consumer.class)
-                .withPropertyValues("spring.incognito.advisor.enabled=true", "spring.incognito.profile=performance",
-                        "spring.incognito.metrics.enabled=true")
+                .withPropertyValues("incognito.advisor.enabled=true", "incognito.profile=performance",
+                        "incognito.metrics.enabled=true")
                 .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
                 .withBean(ChatModel.class, () -> instrumentedModel)
                 .withBean(ObservationRegistry.class, () -> registry)

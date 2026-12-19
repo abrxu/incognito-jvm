@@ -7,14 +7,13 @@ The `incognito-spring-ai` adapter provides an opt-in advisor for a dedicated, te
 Follow [starter setup](STARTER.md), then configure the advisor. This example uses local PT-BR inference. Supply the separate `incognito-onnx` dependency and model files or replace that section with your own Detector bean.
 
 ```yaml
-spring:
-  incognito:
-    profile: balanced
-    onnx:
-      enabled: true
-      directory: /opt/models/pii-br
-    advisor:
-      enabled: true
+incognito:
+  profile: balanced
+  onnx:
+    enabled: true
+    directory: /opt/models/pii-br
+  advisor:
+    enabled: true
 ```
 
 Use `org.springframework.ai.chat.client.ChatClient`, `incognito.springai.DispatchReview`, `incognito.springai.IncognitoAdvisor` and Spring’s `org.springframework.context.annotation.Bean`. Declare a DispatchReview bean. A strict allowlist can restrict dispatch to one known text shape. This example permits exactly a fixed sentence and a single opaque email placeholder. Extra words, names and unclassified fragments fail the review.
@@ -34,9 +33,9 @@ var answer = client.prompt().user("Prepare a reply for demo@example.org.").call(
 var chunks = client.prompt().user("Prepare a reply for demo@example.org.").stream().content();
 ```
 
-The opt-in switch defaults to false. When enabled, startup requires a resolvable ChatModel, a DispatchReview, and the detector listed below. Any competing builder bean, even a primary one, prevents startup. Disable the feature with `spring.incognito.advisor.enabled=false` to return to ordinary Spring AI builder configuration. The global `spring.incognito.enabled=false` also disables this protection and skips validation of subordinate switches.
+The opt-in switch defaults to false. When enabled, startup requires a resolvable ChatModel, a DispatchReview, and the detector listed below. Any competing builder bean, even a primary one, prevents startup. Disable the feature with `incognito.advisor.enabled=false` to return to ordinary Spring AI builder configuration. The global `incognito.enabled=false` also disables this protection and skips validation of subordinate switches.
 
-Use `true` or `false` for both switches. A malformed value such as `spring.incognito.advisor.enabled=treu` fails startup. A missing or misspelled property name can still leave the ordinary builder active. Verify the outgoing messages as in the [packaged client tests](examples/boot/README.md).
+Use `true` or `false` for both switches. A malformed value such as `incognito.advisor.enabled=treu` fails startup. A missing or misspelled property name can still leave the ordinary builder active. Verify the outgoing messages as in the [packaged client tests](examples/boot/README.md).
 
 The guarded builder and the [auto-configured local pseudonymizer](STARTER.md#local-pseudonymization) share a detection profile and additional rules. Only the guarded builder requires `DispatchReview`.
 
@@ -54,7 +53,7 @@ Attach `IncognitoAdvisor.conversation(chat, ...bindings)` to a request for stabl
 
 ## Optional trusted system instruction
 
-By default every system message is rejected. If a dedicated client requires a fixed instruction, set `spring.incognito.advisor.trusted-system-prompt` to a nonblank, public, static literal such as `Write a receipt.`. With this property set, exactly one matching system message must precede the user message. Missing, repeated or modified instructions are blocked. Match the configuration in the builder.
+By default every system message is rejected. If a dedicated client requires a fixed instruction, set `incognito.advisor.trusted-system-prompt` to a nonblank, public, static literal such as `Write a receipt.`. With this property set, exactly one matching system message must precede the user message. Missing, repeated or modified instructions are blocked. Match the configuration in the builder.
 
 ```java
 var client = builder.defaultSystem("Write a receipt.").build();

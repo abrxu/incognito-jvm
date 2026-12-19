@@ -18,21 +18,21 @@ class ConversationStoreAutoConfigurationTests {
     static class Consumer {}
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner().withUserConfiguration(Consumer.class);
-    private final ApplicationContextRunner enabled = runner.withPropertyValues("spring.incognito.conversation.enabled=true");
+    private final ApplicationContextRunner enabled = runner.withPropertyValues("incognito.conversation.enabled=true");
 
     @Test
     void requiresExplicitOptInAndHonorsGlobalSwitch() {
         runner.run(context -> assertThat(context).doesNotHaveBean(ConversationStore.class));
-        enabled.withPropertyValues("spring.incognito.enabled=false")
+        enabled.withPropertyValues("incognito.enabled=false")
                 .run(context -> assertThat(context).doesNotHaveBean(ConversationStore.class));
     }
 
     @Test
     void supportsBoundedLocalStorageWithoutAModelAndClosesHandlesOnShutdown() {
         var handle = new AtomicReference<Conversation>();
-        enabled.withPropertyValues("spring.incognito.conversation.max-conversations=1",
-                        "spring.incognito.conversation.ttl=15m", "spring.incognito.conversation.max-turns=3",
-                        "spring.incognito.conversation.max-references=9")
+        enabled.withPropertyValues("incognito.conversation.max-conversations=1",
+                        "incognito.conversation.ttl=15m", "incognito.conversation.max-turns=3",
+                        "incognito.conversation.max-references=9")
                 .run(context -> {
                     assertThat(context).hasSingleBean(ConversationStore.class);
                     var store = context.getBean(ConversationStore.class);
@@ -48,7 +48,7 @@ class ConversationStoreAutoConfigurationTests {
 
     @Test
     void rejectsNonPositiveLifetimeOnStartup() {
-        enabled.withPropertyValues("spring.incognito.conversation.ttl=0s")
+        enabled.withPropertyValues("incognito.conversation.ttl=0s")
                 .run(context -> assertThat(context.getStartupFailure())
                         .hasRootCauseMessage("Conversation TTL and limits must be positive"));
     }
@@ -57,7 +57,7 @@ class ConversationStoreAutoConfigurationTests {
     void honorsUserStoreWithoutBindingUnusedSettings() {
         try (var custom = new ConversationStore(Duration.ofSeconds(10), 2, 2, 20)) {
             enabled.withBean(ConversationStore.class, () -> custom)
-                    .withPropertyValues("spring.incognito.conversation.ttl=invalid")
+                    .withPropertyValues("incognito.conversation.ttl=invalid")
                     .run(context -> assertThat(context.getBean(ConversationStore.class)).isSameAs(custom));
         }
     }

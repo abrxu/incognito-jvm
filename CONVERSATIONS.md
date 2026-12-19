@@ -2,7 +2,7 @@
 
 Use a `Conversation` when one authenticated chat needs stable local references. A regular guarded call starts fresh. Only explicit request bindings enable conversation state. See [the local replay](demo/README.md) for a four-turn example with two people named João, a spelled-out mention and a tool call.
 
-The [100-turn examples](examples/README.md) use `new Conversation(100, 1024)` or `spring.incognito.conversation.max-turns=100`. A history window controls what is sent. It does not shorten stored history or reset the default 32-turn limit. See [local measurements and limitations](LONG-TURNS.md).
+The [100-turn examples](examples/README.md) use `new Conversation(100, 1024)` or `incognito.conversation.max-turns=100`. A history window controls what is sent. It does not shorten stored history or reset the default 32-turn limit. See [local measurements and limitations](LONG-TURNS.md).
 
 ## Start with a local conversation
 
@@ -45,7 +45,7 @@ The example assumes a verified local selection of the second customer before con
 
 ## Attach a conversation to the guarded client
 
-Configure the [starter](STARTER.md) with `spring.incognito.conversation.enabled=true`, a [guarded builder and DispatchReview](ADVISOR.md). Resolve the principal through authentication, include the tenant in its namespace and authorize the chat before every lookup. The example uses `incognito.ConversationStore` and `incognito.springai.IncognitoAdvisor`. The application supplies the verified customer ID, the authorized chat key and a review policy for every accepted message shape.
+Configure the [starter](STARTER.md) with `incognito.conversation.enabled=true`, a [guarded builder and DispatchReview](ADVISOR.md). Resolve the principal through authentication, include the tenant in its namespace and authorize the chat before every lookup. The example uses `incognito.ConversationStore` and `incognito.springai.IncognitoAdvisor`. The application supplies the verified customer ID, the authorized chat key and a review policy for every accepted message shape.
 
 ```java
 var chat = store.get(principalKey, authorizedChatKey);

@@ -4,7 +4,7 @@ This standalone [Maven consumer](pom.xml) compiles Kotlin 2.4.21 to JVM 21 bytec
 
 ## Local pseudonymization
 
-For local processing, enable `spring.incognito.pseudonymization.enabled=true` and set `spring.incognito.profile=performance`. Leave the advisor disabled. Inject `incognito.boot.Pseudonymizer` and open a fresh scope per request.
+For local processing, enable `incognito.pseudonymization.enabled=true` and set `incognito.profile=performance`. Leave the advisor disabled. Inject `incognito.boot.Pseudonymizer` and open a fresh scope per request.
 
 ```kotlin
 val candidate = Scope().use { scope ->

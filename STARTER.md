@@ -10,11 +10,19 @@ The starter targets Java 21, Spring Boot 4.2.1 and Spring AI 2.1.1. Try the [iso
 </dependency>
 ```
 
+## Configuration prefix
+
+The starter reads `incognito.*`. In YAML, put `incognito:` at the root, alongside `spring:`. For environment variables use names such as `INCOGNITO_ADVISOR_ENABLED` and `INCOGNITO_PROFILE`.
+
+When upgrading an older snapshot, replace `spring.incognito.*` with `incognito.*` and `SPRING_INCOGNITO_*` with `INCOGNITO_*` in every active configuration source. Keep Spring AI's own `spring.ai.*` settings and Quarkus's `quarkus.incognito.*` keys unchanged.
+
+At startup the starter rejects old keys in configuration files, system properties and environment variables. For custom property sources that cannot list their keys, it checks the old advisor switch directly. This prevents a stale opt-in from leaving the ordinary Spring AI builder in use.
+
 ## Feature switches
 
-Use `true` or `false` (case-insensitive) for `spring.incognito.enabled` and the `enabled` switches for `advisor`, `pseudonymization`, `conversation`, `metrics` and `onnx`. The global switch defaults to `true`. Each feature defaults to `false`. When ONNX is enabled, the same rule applies to `spring.incognito.onnx.metrics-enabled`, which defaults to `false`.
+Use `true` or `false` (case-insensitive) for `incognito.enabled` and the `enabled` switches for `advisor`, `pseudonymization`, `conversation`, `metrics` and `onnx`. The global switch defaults to `true`. Each feature defaults to `false`. When ONNX is enabled, the same rule applies to `incognito.onnx.metrics-enabled`, which defaults to `false`.
 
-An invalid value on a recognized switch stops startup, even with lazy initialization. In a properties file, aliases such as `1`, `on` or `yes` are invalid. Setting `spring.incognito.enabled=false` leaves application beans untouched and skips validation of subordinate switches. Check the property names too. A misspelled key can leave a feature at its default.
+An invalid value on a recognized switch stops startup, even with lazy initialization. In a properties file, aliases such as `1`, `on` or `yes` are invalid. Setting `incognito.enabled=false` leaves application beans untouched and skips validation of subordinate switches. Check the property names too. A misspelled key can leave a feature at its default.
 
 ## Local pseudonymization
 
@@ -25,27 +33,26 @@ For a local-only application, the [minimal consumer POM](examples/local/pom.xml)
 **application.properties**
 
 ```properties
-spring.incognito.pseudonymization.enabled=true
-spring.incognito.profile=performance
-spring.incognito.rules[0].type=BADGE
-spring.incognito.rules[0].pattern=\\bEMP-[0-9]{4}\\b
-spring.incognito.rules[1].type=LOT
-spring.incognito.rules[1].pattern=\\bLOT-[A-Z]{3}\\b
+incognito.pseudonymization.enabled=true
+incognito.profile=performance
+incognito.rules[0].type=BADGE
+incognito.rules[0].pattern=\\bEMP-[0-9]{4}\\b
+incognito.rules[1].type=LOT
+incognito.rules[1].pattern=\\bLOT-[A-Z]{3}\\b
 ```
 
 **application.yml**
 
 ```yaml
-spring:
-  incognito:
-    pseudonymization:
-      enabled: true
-    profile: performance
-    rules:
-      - type: BADGE
-        pattern: '\bEMP-[0-9]{4}\b'
-      - type: LOT
-        pattern: '\bLOT-[A-Z]{3}\b'
+incognito:
+  pseudonymization:
+    enabled: true
+  profile: performance
+  rules:
+    - type: BADGE
+      pattern: '\bEMP-[0-9]{4}\b'
+    - type: LOT
+      pattern: '\bLOT-[A-Z]{3}\b'
 ```
 
 Inject `incognito.boot.Pseudonymizer` and create a fresh `incognito.Scope` for each request. The service retains the detection policy. Only the scope keeps the mappings. A successful local call adds them immediately, before any application review. Close the scope to discard them.
@@ -66,11 +73,11 @@ try (var scope = new Scope()) {
 | `balanced` (default) | Also runs a named model provider or a local `Detector` bean supplied by ONNX or the application. |
 | `strict` | Adds broader heuristics to `balanced`. Measure false positives on representative inputs. |
 
-The local bean is opt-in. An application-provided `Pseudonymizer` takes over local calls and owns its own policy. The guarded builder always uses the configured profile and rules independently of any custom `Pseudonymizer`. Setting `spring.incognito.enabled=false` disables all starter auto-configuration.
+The local bean is opt-in. An application-provided `Pseudonymizer` takes over local calls and owns its own policy. The guarded builder always uses the configured profile and rules independently of any custom `Pseudonymizer`. Setting `incognito.enabled=false` disables all starter auto-configuration.
 
 ### Configure rules
 
-Each `spring.incognito.rules` item requires a `type` matching `[A-Z][A-Z0-9_]{0,47}` and a Java regular expression in `pattern`. The entire match is protected. Double backslashes in properties files and use single-quoted YAML strings, as in the [tested properties](starter/src/test/resources/local/application.properties) and [YAML](starter/src/test/resources/local/application.yml) examples. Keep the list complete in each Spring profile that overrides it. Spring Boot replaces lists across configuration sources.
+Each `incognito.rules` item requires a `type` matching `[A-Z][A-Z0-9_]{0,47}` and a Java regular expression in `pattern`. The entire match is protected. Double backslashes in properties files and use single-quoted YAML strings, as in the [tested properties](starter/src/test/resources/local/application.properties) and [YAML](starter/src/test/resources/local/application.yml) examples. Keep the list complete in each Spring profile that overrides it. Spring Boot replaces lists across configuration sources.
 
 Rules are additive and apply when the starter creates the local bean or the guarded builder. Bad labels, missing values, invalid syntax and expressions matching empty input fail startup. A zero-length match at runtime fails detection. Use trusted, bounded expressions, limit input sizes and test worst-case inputs. Java regular expressions can backtrack extensively. Never take patterns from request data or embed real personal data in configuration.
 
@@ -82,7 +89,7 @@ Provide a dedicated ChatModel without default tools, history or context injectio
 
 The [existing application example](examples/boot/README.md) checks the actual messages delivered before and after enabling the guard, including what happens to a pre-existing system instruction. Check every client creation path before adopting the starter.
 
-Set `spring.incognito.advisor.enabled=true` and provide a local `DispatchReview` bean to opt in. The default `balanced` profile and `strict` need a local detector or a named provider. The `performance` profile uses only rules. The guarded builder replaces the standard Spring AI builder for this context, requires exclusive ownership and skips ChatClient customizers and client observation hooks. Use the [Advisor guide](ADVISOR.md) for examples, restrictions and streaming tool calls. The explicit adapters remain available separately.
+Set `incognito.advisor.enabled=true` and provide a local `DispatchReview` bean to opt in. The default `balanced` profile and `strict` need a local detector or a named provider. The `performance` profile uses only rules. The guarded builder replaces the standard Spring AI builder for this context, requires exclusive ownership and skips ChatClient customizers and client observation hooks. Use the [Advisor guide](ADVISOR.md) for examples, restrictions and streaming tool calls. The explicit adapters remain available separately.
 
 ### Add language or domain rules
 
@@ -106,43 +113,42 @@ The `performance` profile uses built-in and contributed rules without invoking a
 
 ## Measure detection
 
-Set `spring.incognito.metrics.enabled=true` with a Micrometer registry to time the configured detection profile and count its final spans. This works with rules alone. The separate `spring.incognito.onnx.metrics-enabled` switch measures local model admission and execution. Both default to off. See [comparing configurations with Prometheus or OTLP](OPERATIONS.md#compare-detection-profiles).
+Set `incognito.metrics.enabled=true` with a Micrometer registry to time the configured detection profile and count its final spans. This works with rules alone. The separate `incognito.onnx.metrics-enabled` switch measures local model admission and execution. Both default to off. See [comparing configurations with Prometheus or OTLP](OPERATIONS.md#compare-detection-profiles).
 
 ## Optional local inference
 
 Add `dev.incognito:incognito-onnx:0.1.0-SNAPSHOT` and review the [model terms](THIRD-PARTY.md). For a local pseudonymizer with automatic installation of the recommended PT-BR model, use these properties.
 
 ```properties
-spring.incognito.pseudonymization.enabled=true
-spring.incognito.profile=balanced
-spring.incognito.onnx.enabled=true
-spring.incognito.onnx.download-mode=auto
+incognito.pseudonymization.enabled=true
+incognito.profile=balanced
+incognito.onnx.enabled=true
+incognito.onnx.download-mode=auto
 ```
 
-Set `spring.incognito.onnx.model=pii-distilbert-en` to download English instead. The starter reuses the [setup cache](ONNX.md#provision-once). To deploy offline, run `./setup-models pii-br` in the library checkout and omit `download-mode`. Use the same OS user or specify the exact directory where you mounted the files. The following YAML shows an offline deployment.
+Set `incognito.onnx.model=pii-distilbert-en` to download English instead. The starter reuses the [setup cache](ONNX.md#provision-once). To deploy offline, run `./setup-models pii-br` in the library checkout and omit `download-mode`. Use the same OS user or specify the exact directory where you mounted the files. The following YAML shows an offline deployment.
 
 ```yaml
-spring:
-  incognito:
-    pseudonymization:
-      enabled: true
-    profile: balanced
-    onnx:
-      enabled: true
-      model: pii-br
-      directory: /opt/models/pii-br
-      intra-op-threads: 2
-      max-concurrent-inferences: 1
-      max-pending-inferences: 16
-      queue-timeout: 1s
-      metrics-enabled: false
+incognito:
+  pseudonymization:
+    enabled: true
+  profile: balanced
+  onnx:
+    enabled: true
+    model: pii-br
+    directory: /opt/models/pii-br
+    intra-op-threads: 2
+    max-concurrent-inferences: 1
+    max-pending-inferences: 16
+    queue-timeout: 1s
+    metrics-enabled: false
 ```
 
 Use `model: pii-br` for Brazilian Portuguese (the default, also used when `model` is omitted). Use `model: pii-distilbert-en` and `directory: /opt/models/pii-en` for English. The model directory must contain the pinned files for the selected model as described in [ONNX.md](ONNX.md). The context closes its managed model on shutdown.
 
 With eager initialization, an unknown model, missing module, invalid directory or unsupported weights stop startup when the starter manages the detector. With `spring.main.lazy-initialization=true`, checks for an otherwise unused detector can wait until bean creation. Resolve it during startup if your service needs to verify local inference before accepting traffic.
 
-The example shows the defaults for CPU threads, admission and metrics. To try one CPU thread per ONNX operation, set `spring.incognito.onnx.intra-op-threads=1` in application.properties. Both built-in models accept a positive integer. The count includes the calling thread. The session shares its workers across requests.
+The example shows the defaults for CPU threads, admission and metrics. To try one CPU thread per ONNX operation, set `incognito.onnx.intra-op-threads=1` in application.properties. Both built-in models accept a positive integer. The count includes the calling thread. The session shares its workers across requests.
 
 `max-concurrent-inferences` independently sets the positive limit on active detector calls. The pending limit and queue timeout must be nonnegative. Zero for either requests immediate admission or rejection. A full queue or expired wait blocks dispatch. To enable Micrometer, set `metrics-enabled: true` and provide a single or primary `MeterRegistry`. The starter creates no registry or exporter. Custom `Detector` beans manage their own limits and metrics.
 
@@ -184,10 +190,10 @@ Import `incognito.Detector`, `incognito.onnx.PtBrDetector`, `incognito.onnx.Engl
 For a custom model, register a Spring bean implementing [`ModelProvider`](core/src/main/java/incognito/ModelProvider.java). Give it a unique `name()`. Its `detector(String model)` method receives the configured identifier and returns a thread-safe local detector. The provider owns loading, validation and shutdown. Reject unsupported names. See the [working Boot example](examples/local/src/test/java/example/LocalProtectionTest.java).
 
 ```properties
-spring.incognito.pseudonymization.enabled=true
-spring.incognito.profile=balanced
-spring.incognito.model.provider=company
-spring.incognito.model.name=pii-v2
+incognito.pseudonymization.enabled=true
+incognito.profile=balanced
+incognito.model.provider=company
+incognito.model.name=pii-v2
 ```
 
 This selects a registered provider for the local pseudonymizer and guarded builder. Use it instead of a standalone `Detector` bean or managed ONNX. The identifier is passed to your code. It never triggers an arbitrary model download by the library. A custom engine sees the original text, so keep it inside your approved environment.
@@ -210,14 +216,13 @@ The engine receives the original sensitive text. Host and configure it within th
 Enable a local `ConversationStore` with the following defaults. The starter creates no store unless explicitly enabled. A user-defined store takes precedence. No ChatModel is required.
 
 ```yaml
-spring:
-  incognito:
-    conversation:
-      enabled: true
-      ttl: 30m
-      max-conversations: 256
-      max-turns: 32
-      max-references: 1024
+incognito:
+  conversation:
+    enabled: true
+    ttl: 30m
+    max-conversations: 256
+    max-turns: 32
+    max-references: 1024
 ```
 
 Inject the store and call `store.get(principal, conversationId)` explicitly. Enabling the bean never attaches history to requests automatically. With the guarded builder, pass the handle per request using `IncognitoAdvisor.conversation(conversation)` for reference continuity, `IncognitoAdvisor.withHistory(conversation, previousTurns)` for protected history as recorded or `IncognitoAdvisor.withConfirmedHistory(conversation, previousTurns)` for history using confirmed references. Supply any trusted `IdentityBinding` instances through these methods. Use the [conversation guide](CONVERSATIONS.md) for the request API and identity rules.
@@ -235,6 +240,6 @@ The examples stage each checkout in its own Maven repository. Keep the Spring Bo
 For clients built against `f76582b`, check these changes when recompiling.
 
 - Existing constructors of `InferenceLimits` and `OnnxAutoConfiguration.Settings` still use two intra-op threads. Record patterns must account for `int intraOpThreads` and, in the starter settings, a final `String downloadMode`. Older constructors default to offline.
-- The starter still binds `IncognitoAdvisorAutoConfiguration.Settings` under `spring.incognito`. Existing applications may keep explicitly registering that type. New applications can rely on auto-configuration.
+- The starter binds `IncognitoAdvisorAutoConfiguration.Settings` under [the new prefix](#configuration-prefix). The example builds use `incognito.setup.model` and `incognito.setup.directory` for [model provisioning](ONNX.md#provision-during-a-build).
 - `@Sensitive` now also targets fields for [Kotlin JVM records](examples/kotlin/README.md). The structured adapter reads record components. A field annotation alone does not authorize a call.
 - A review callback can no longer look up the current candidate's tentative mappings in its scope. Approval publishes the batch. Previously committed mappings remain available. See [reviewed calls](USAGE.md) for the dispatch boundary.

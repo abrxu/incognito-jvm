@@ -2,7 +2,7 @@
 
 With one thread, the whole workload used **2.60 cores on average**, down from **3.39** with two threads (23% less). The median of the 20 window p50s rose from **14.1 to 18.7 ms**. The corresponding median p95s were 25.2 and 26.1 ms. Both settings kept up with most of the offered traffic. The short runs do not establish a reliable difference in rare overloads.
 
-Keep the two-thread default when typical response time matters. On CPU-constrained hosts, test `spring.incognito.onnx.intra-op-threads=1` with representative message lengths. This setting controls workers within an operation. The [queue and concurrency settings](../../../../../STARTER.md#optional-local-inference) are independent.
+Keep the two-thread default when typical response time matters. On CPU-constrained hosts, test `incognito.onnx.intra-op-threads=1` with representative message lengths. This setting controls workers within an operation. The [queue and concurrency settings](../../../../../STARTER.md#optional-local-inference) are independent.
 
 ## Measured runs
 
@@ -32,7 +32,7 @@ The CPU numerator is the change in user plus system time for completed child pro
 
 ## Reproduce
 
-Follow the [build instructions](../../../LOAD.md) with the revision and model files in the [Boot 4 run record](../README.md). Set `JAVA_25` and `JAVA_21` to the corresponding Java executables. From the repository root, use Bash on a Linux host with the listed logical CPUs available. Use a new output directory and an environment without other JVM overrides.
+Follow the [build instructions](../../../LOAD.md) with the revision and model files in the [Boot 4 run record](../README.md). That archived JAR predates the configuration migration. The command below uses its original prefix. With a current build use `-Dincognito.onnx.intra-op-threads` instead. Set `JAVA_25` and `JAVA_21` to the corresponding Java executables. From the repository root, use Bash on a Linux host with the listed logical CPUs available. Use a new output directory and an environment without other JVM overrides.
 
 ```bash
 set -e

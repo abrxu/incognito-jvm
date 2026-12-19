@@ -28,7 +28,7 @@ class PseudonymizationAutoConfigurationTests {
     static class Consumer {}
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner().withUserConfiguration(Consumer.class);
-    private final ApplicationContextRunner enabled = runner.withPropertyValues("spring.incognito.pseudonymization.enabled=true");
+    private final ApplicationContextRunner enabled = runner.withPropertyValues("incognito.pseudonymization.enabled=true");
 
     @ParameterizedTest
     @ValueSource(strings = {"properties", "yml"})
@@ -60,8 +60,8 @@ class PseudonymizationAutoConfigurationTests {
     @Test
     void metersOnlyFinalSpansWithFixedTagsWhenLocalModelsAreAbsent() {
         enabled.withClassLoader(new FilteredClassLoader("incognito.onnx"))
-                .withPropertyValues("spring.incognito.metrics.enabled=true", "spring.incognito.profile=performance",
-                        "spring.incognito.rules[0].type=BADGE", "spring.incognito.rules[0].pattern=EMP-[0-9]{4}")
+                .withPropertyValues("incognito.metrics.enabled=true", "incognito.profile=performance",
+                        "incognito.rules[0].type=BADGE", "incognito.rules[0].pattern=EMP-[0-9]{4}")
                 .withBean(DetectionRule.class, () -> new DetectionRule(Detector.baseline()))
                 .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
                 .run(context -> {
@@ -89,7 +89,7 @@ class PseudonymizationAutoConfigurationTests {
     @ValueSource(strings = {"balanced", "strict"})
     void observesFailuresWithoutReplacingTheDetectorException(String profile) {
         var failure = new IllegalStateException("demo@example.org");
-        enabled.withPropertyValues("spring.incognito.metrics.enabled=true", "spring.incognito.profile=" + profile)
+        enabled.withPropertyValues("incognito.metrics.enabled=true", "incognito.profile=" + profile)
                 .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
                 .withBean(Detector.class, () -> text -> {
                     throw failure;
@@ -108,11 +108,11 @@ class PseudonymizationAutoConfigurationTests {
 
     @Test
     void detectionMetricsAreIndependentOfOnnxAndRequireAnAvailableRegistry() {
-        var rules = enabled.withPropertyValues("spring.incognito.profile=performance");
+        var rules = enabled.withPropertyValues("incognito.profile=performance");
         rules.withBean(MeterRegistry.class, SimpleMeterRegistry::new)
-                .withPropertyValues("spring.incognito.onnx.metrics-enabled=true")
+                .withPropertyValues("incognito.onnx.metrics-enabled=true")
                 .run(context -> assertThat(context.getBean(MeterRegistry.class).getMeters()).isEmpty());
-        var measured = rules.withPropertyValues("spring.incognito.metrics.enabled=true");
+        var measured = rules.withPropertyValues("incognito.metrics.enabled=true");
         for (var config : List.of(measured, measured.withClassLoader(new FilteredClassLoader("io.micrometer.core")))) {
             config.run(context -> {
                 try (var scope = new Scope()) {
@@ -125,7 +125,7 @@ class PseudonymizationAutoConfigurationTests {
     @ParameterizedTest
     @ValueSource(ints = {0, 1, 2})
     void usesOnlyAnUnambiguousPrimaryWhenThereAreTwoRegistries(int primaries) {
-        enabled.withPropertyValues("spring.incognito.profile=performance", "spring.incognito.metrics.enabled=true")
+        enabled.withPropertyValues("incognito.profile=performance", "incognito.metrics.enabled=true")
                 .withBean("first", MeterRegistry.class, SimpleMeterRegistry::new, bean -> bean.setPrimary(primaries >= 1))
                 .withBean("second", MeterRegistry.class, SimpleMeterRegistry::new, bean -> bean.setPrimary(primaries == 2))
                 .run(context -> {
@@ -148,12 +148,12 @@ class PseudonymizationAutoConfigurationTests {
     void childCanDisableDetectionMetricsWhileTheParentMeasuresItsOwnProfile() {
         new ApplicationContextRunner().withUserConfiguration(DetectionConfiguration.class)
                 .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
-                .withPropertyValues("spring.incognito.profile=performance", "spring.incognito.metrics.enabled=true")
+                .withPropertyValues("incognito.profile=performance", "incognito.metrics.enabled=true")
                 .run(parent -> {
                     var measured = parent.getBean(DetectionConfiguration.ProfileDetector.class);
                     measured.detector().detect("demo@example.org");
                     enabled.withParent(parent)
-                            .withPropertyValues("spring.incognito.profile=balanced", "spring.incognito.metrics.enabled=false")
+                            .withPropertyValues("incognito.profile=balanced", "incognito.metrics.enabled=false")
                             .withBean(Detector.class, () -> Detector.pattern("BADGE", Pattern.compile("EMP-1234")))
                             .run(child -> {
                                 assertThat(child.getBean(DetectionConfiguration.ProfileDetector.class)).isNotSameAs(measured);
@@ -171,9 +171,9 @@ class PseudonymizationAutoConfigurationTests {
 
     @Test
     void requiresOptInAndHonorsGlobalSwitch() {
-        runner.withPropertyValues("spring.incognito.rules[0].type=INVALID-KEY")
+        runner.withPropertyValues("incognito.rules[0].type=INVALID-KEY")
                 .run(context -> assertThat(context).hasNotFailed().doesNotHaveBean(Pseudonymizer.class));
-        enabled.withPropertyValues("spring.incognito.enabled=false")
+        enabled.withPropertyValues("incognito.enabled=false")
                 .run(context -> assertThat(context).hasNotFailed().doesNotHaveBean(Pseudonymizer.class));
     }
 
@@ -186,7 +186,7 @@ class PseudonymizationAutoConfigurationTests {
 
     @Test
     void onlyRulesRunInPerformanceModeAndUnmatchedTextIsPreserved() {
-        enabled.withPropertyValues("spring.incognito.profile=performance")
+        enabled.withPropertyValues("incognito.profile=performance")
                 .withBean(Detector.class, () -> text -> {
                     throw new AssertionError("Unexpected local inference");
                 })
@@ -214,9 +214,9 @@ class PseudonymizationAutoConfigurationTests {
         var selected = new AtomicInteger();
         var other = new AtomicInteger();
         enabled.withClassLoader(new FilteredClassLoader("incognito.onnx", "incognito.setup"))
-                .withPropertyValues("spring.incognito.profile=" + profile,
-                        "spring.incognito.model.provider=local", "spring.incognito.model.name=employee-v2",
-                        "spring.incognito.rules[0].type=LOT", "spring.incognito.rules[0].pattern=LOT-XYZ")
+                .withPropertyValues("incognito.profile=" + profile,
+                        "incognito.model.provider=local", "incognito.model.name=employee-v2",
+                        "incognito.rules[0].type=LOT", "incognito.rules[0].pattern=LOT-XYZ")
                 .withBean("first", ModelProvider.class, () -> new TestProvider("other", other))
                 .withBean("second", ModelProvider.class, () -> new TestProvider("local", selected))
                 .run(context -> {
@@ -237,8 +237,8 @@ class PseudonymizationAutoConfigurationTests {
     void resolvesModelPlaceholdersBeforeCallingAProvider() {
         var opens = new AtomicInteger();
         var named = enabled.withBean(ModelProvider.class, () -> new TestProvider("local", opens))
-                .withPropertyValues("spring.incognito.model.provider=${incognito.test.provider}",
-                        "spring.incognito.model.name=${incognito.test.model}");
+                .withPropertyValues("incognito.model.provider=${incognito.test.provider}",
+                        "incognito.model.name=${incognito.test.model}");
         named.run(context -> assertThat(context.getStartupFailure()).rootCause()
                 .hasMessageContaining("Could not resolve placeholder 'incognito.test.provider'"));
         var local = named.withPropertyValues("incognito.test.provider=local");
@@ -252,9 +252,9 @@ class PseudonymizationAutoConfigurationTests {
 
     @Test
     void rejectsIncompleteUnknownOrConflictingModelSettings() {
-        var provider = enabled.withPropertyValues("spring.incognito.model.provider=local");
-        var named = provider.withPropertyValues("spring.incognito.model.name=employee-v2");
-        for (var incomplete : List.of(provider, enabled.withPropertyValues("spring.incognito.model.name=employee-v2"))) {
+        var provider = enabled.withPropertyValues("incognito.model.provider=local");
+        var named = provider.withPropertyValues("incognito.model.name=employee-v2");
+        for (var incomplete : List.of(provider, enabled.withPropertyValues("incognito.model.name=employee-v2"))) {
             incomplete.run(context -> assertThat(context.getStartupFailure()).rootCause()
                     .hasMessageContaining("model.provider").hasMessageContaining("model.name"));
         }
@@ -262,25 +262,25 @@ class PseudonymizationAutoConfigurationTests {
                 .hasMessageContaining("No ModelProvider"));
         var opens = new AtomicInteger();
         var configured = named.withBean(ModelProvider.class, () -> new TestProvider("local", opens));
-        configured.withPropertyValues("spring.incognito.rules[0].type=LOT", "spring.incognito.rules[0].pattern=*")
+        configured.withPropertyValues("incognito.rules[0].type=LOT", "incognito.rules[0].pattern=*")
                 .run(context -> assertThat(context.getStartupFailure()).rootCause()
-                        .hasMessageContaining("spring.incognito.rules[0].pattern"));
+                        .hasMessageContaining("incognito.rules[0].pattern"));
         configured.withBean(Detector.class, () -> {
                     throw new AssertionError("A conflicting lazy detector should never be initialized");
                 }, definition -> definition.setLazyInit(true))
                 .run(context -> assertThat(context.getStartupFailure()).rootCause()
                         .hasMessageContaining("conflicts with an incognito.Detector"));
-        configured.withPropertyValues("spring.incognito.profile=performance")
+        configured.withPropertyValues("incognito.profile=performance")
                 .run(context -> assertThat(context.getStartupFailure()).rootCause()
-                        .hasMessageContaining("spring.incognito.profile=balanced or strict"));
+                        .hasMessageContaining("incognito.profile=balanced or strict"));
         assertThat(opens).hasValue(0);
     }
 
     @Test
     void usesThePrimaryLocalDetectorAlongsideConfiguredPatternsAndSpringRules() {
         var local = Detector.pattern("CUSTOM", Pattern.compile("ABC123"));
-        enabled.withPropertyValues("spring.incognito.rules[0].type=BADGE",
-                        "spring.incognito.rules[0].pattern=EMP-[0-9]{4}")
+        enabled.withPropertyValues("incognito.rules[0].type=BADGE",
+                        "incognito.rules[0].pattern=EMP-[0-9]{4}")
                 .withBean("primary", Detector.class, () -> local, definition -> definition.setPrimary(true))
                 .withBean("secondary", Detector.class, () -> text -> {
                     throw new AssertionError("Unexpected secondary detector");
@@ -298,27 +298,27 @@ class PseudonymizationAutoConfigurationTests {
     @ParameterizedTest
     @ValueSource(strings = {"balanced", "strict"})
     void additionalPatternsDoNotSatisfyTheLocalDetectorRequirement(String profile) {
-        enabled.withPropertyValues("spring.incognito.profile=" + profile, "spring.incognito.rules[0].type=BADGE",
-                        "spring.incognito.rules[0].pattern=EMP-[0-9]{4}")
+        enabled.withPropertyValues("incognito.profile=" + profile, "incognito.rules[0].type=BADGE",
+                        "incognito.rules[0].pattern=EMP-[0-9]{4}")
                 .run(context -> assertThat(context.getStartupFailure()).rootCause()
-                        .hasMessageContaining("spring.incognito.profile=" + profile)
+                        .hasMessageContaining("incognito.profile=" + profile)
                         .hasMessageContaining("incognito.Detector"));
     }
 
     @Test
     void failsStartupOnIncompleteRulesInvalidTypesBadSyntaxOrEmptyMatches() {
-        var rules = enabled.withPropertyValues("spring.incognito.profile=performance",
-                "spring.incognito.rules[0].type=BADGE", "spring.incognito.rules[0].pattern=EMP-[0-9]{4}");
+        var rules = enabled.withPropertyValues("incognito.profile=performance",
+                "incognito.rules[0].type=BADGE", "incognito.rules[0].pattern=EMP-[0-9]{4}");
         for (var pair : List.of(List.of("bad-label", "LOT"), List.of("", "LOT"), List.of("LOT", ""),
                 List.of("LOT", "PRIVATE-EXPRESSION["), List.of("LOT", "a*"))) {
-            rules.withPropertyValues("spring.incognito.rules[1].type=" + pair.getFirst(),
-                            "spring.incognito.rules[1].pattern=" + pair.getLast())
+            rules.withPropertyValues("incognito.rules[1].type=" + pair.getFirst(),
+                            "incognito.rules[1].pattern=" + pair.getLast())
                     .run(context -> assertThat(context.getStartupFailure())
-                            .rootCause().hasMessageContaining("spring.incognito.rules[1].")
+                            .rootCause().hasMessageContaining("incognito.rules[1].")
                             .hasMessageNotContaining("PRIVATE-EXPRESSION"));
         }
-        rules.withPropertyValues("spring.incognito.rules[1].type=LOT")
+        rules.withPropertyValues("incognito.rules[1].type=LOT")
                 .run(context -> assertThat(context.getStartupFailure())
-                        .hasRootCauseMessage("spring.incognito.rules[1].pattern must be nonblank"));
+                        .hasRootCauseMessage("incognito.rules[1].pattern must be nonblank"));
     }
 }

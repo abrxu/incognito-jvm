@@ -64,7 +64,7 @@ class ExistingClinicTest {
 
     @Test
     void enablingTheAdvisorProtectsTheInjectedBuilderAndSkipsTheCustomizer() {
-        try (var app = start(ExistingClient.class, "--spring.incognito.advisor.enabled=false")) {
+        try (var app = start(ExistingClient.class, "--incognito.advisor.enabled=false")) {
             app.getBean(ChatClient.class).prompt().user(REQUEST).call().content();
             assertEquals(List.of(List.of(SYSTEM, REQUEST)), app.getBean(LocalModel.class).received);
         }
@@ -79,7 +79,7 @@ class ExistingClinicTest {
 
     @Test
     void malformedSwitchesStopStartupEvenWithLazyClients() {
-        for (var key : List.of("spring.incognito.enabled", "spring.incognito.advisor.enabled")) {
+        for (var key : List.of("incognito.enabled", "incognito.advisor.enabled")) {
             var failure = assertThrows(IllegalStateException.class,
                     () -> start(ExistingClient.class, "--" + key + "=treu",
                             "--spring.main.lazy-initialization=true", "--logging.level.root=OFF").close());
@@ -89,8 +89,8 @@ class ExistingClinicTest {
 
     @Test
     void explicitGlobalDisableIgnoresTheAdvisorSettingAndKeepsTheOrdinaryBuilder() {
-        try (var app = start(ExistingClient.class, "--spring.incognito.enabled=false",
-                "--spring.incognito.advisor.enabled=treu")) {
+        try (var app = start(ExistingClient.class, "--incognito.enabled=false",
+                "--incognito.advisor.enabled=treu")) {
             app.getBean(ChatClient.class).prompt().user(REQUEST).call().content();
             assertEquals(List.of(List.of(SYSTEM, REQUEST)), app.getBean(LocalModel.class).received);
         }
@@ -98,7 +98,7 @@ class ExistingClinicTest {
 
     @Test
     void theTrustedInstructionMustBeSuppliedExplicitly() {
-        try (var app = start(ExistingClient.class, "--spring.incognito.advisor.trusted-system-prompt=" + SYSTEM)) {
+        try (var app = start(ExistingClient.class, "--incognito.advisor.trusted-system-prompt=" + SYSTEM)) {
             var client = app.getBean(ChatClient.class);
             var model = app.getBean(LocalModel.class);
             assertThrows(IllegalStateException.class, () -> client.prompt().user(REQUEST).call().content());
@@ -110,7 +110,7 @@ class ExistingClinicTest {
 
     @Test
     void theMigratedClientRejectsUnexpectedTextAndStreamsWithItsDefaultInstruction() {
-        try (var app = start(MigratedClient.class, "--spring.incognito.advisor.trusted-system-prompt=" + SYSTEM)) {
+        try (var app = start(MigratedClient.class, "--incognito.advisor.trusted-system-prompt=" + SYSTEM)) {
             var client = app.getBean(ChatClient.class);
             var model = app.getBean(LocalModel.class);
             var timeout = Duration.ofSeconds(10);

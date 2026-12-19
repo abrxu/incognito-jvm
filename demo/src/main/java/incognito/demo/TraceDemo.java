@@ -79,12 +79,12 @@ public final class TraceDemo {
     private static Trace run(Path directory, Path englishDirectory) throws IOException {
         try (var provider = new LoopbackProvider(); var context = new AnnotationConfigApplicationContext()) {
             context.getEnvironment().getPropertySources().addFirst(new MapPropertySource("demo", Map.of(
-                    "spring.incognito.enabled", true,
-                    "spring.incognito.advisor.enabled", true,
-                    "spring.incognito.conversation.enabled", true,
-                    "spring.incognito.profile", "balanced",
-                    "spring.incognito.onnx.enabled", true,
-                    "spring.incognito.onnx.directory", directory.toAbsolutePath().toString())));
+                    "incognito.enabled", true,
+                    "incognito.advisor.enabled", true,
+                    "incognito.conversation.enabled", true,
+                    "incognito.profile", "balanced",
+                    "incognito.onnx.enabled", true,
+                    "incognito.onnx.directory", directory.toAbsolutePath().toString())));
             context.register(Consumer.class);
             context.registerBean(ChatModel.class, provider::model);
             var rejected = new AtomicReference<String>();

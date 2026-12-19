@@ -39,7 +39,7 @@ The test starts with `Send to demo@example.org.` and checks the messages receive
 | Advisor enabled | None | `Send to <EMAIL:…>.` |
 | Advisor enabled with the fixed instruction restored | `Confirm the appointment.` | `Send to <EMAIL:…>.` |
 
-The guarded builder skips `ChatClientBuilderCustomizer` beans. To preserve the public instruction, set `spring.incognito.advisor.trusted-system-prompt` to `Confirm the appointment.` and supply that exact text with `.system("Confirm the appointment.")` on each request or `.defaultSystem("Confirm the appointment.")` on the injected builder. If the property is set and the instruction is missing, dispatch fails locally. Review [the advisor limitations](../../ADVISOR.md) before migrating a client that also configures tools, advisors or request options.
+The guarded builder skips `ChatClientBuilderCustomizer` beans. To preserve the public instruction, set `incognito.advisor.trusted-system-prompt` to `Confirm the appointment.` and supply that exact text with `.system("Confirm the appointment.")` on each request or `.defaultSystem("Confirm the appointment.")` on the injected builder. If the property is set and the instruction is missing, dispatch fails locally. Review [the advisor limitations](../../ADVISOR.md) before migrating a client that also configures tools, advisors or request options.
 
 ## Check streaming after migration
 

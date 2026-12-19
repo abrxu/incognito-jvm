@@ -1,5 +1,4 @@
-spring:
-  incognito:
-    advisor:
-      enabled: true
-    profile: performance
+incognito:
+  advisor:
+    enabled: true
+  profile: performance
