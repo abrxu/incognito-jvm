@@ -70,11 +70,26 @@ The [one-hour workload](MIXED.md) alternates synchronous requests and streams, r
 Run against one idle instance with Python 3.9+ from the repository root. No third-party Python packages are required. For RSS samples on macOS or Linux, identify the JVM with `jps -l` and pass `--pid` followed by its numeric process ID. With no PID the RSS column stays empty.
 
 ```sh
-python3 examples/reference/soak.py --seconds 300 --window 30 --rate 30 --burst 32
+python3 examples/reference/soak.py --seconds 300 --window 30 --rate 30 --burst 32 > examples/reference/target/soak.csv
 ```
 
-For the English run use `--seconds 120 --window 20 --rate 75 --burst 32`. To run for an hour, use `--seconds 3600`. Redirect standard output to a local CSV file to keep the measurements. Stop the application when finished.
+For the English run use `--seconds 120 --window 20 --rate 75 --burst 32`. To run for an hour, use `--seconds 3600`. Keep each run in a separate CSV file. Check the driver's exit status and stop the application when finished.
 
 The [driver](soak.py) alternates HTTP and SSE, adds a burst of synchronous calls near the halfway mark, then probes both endpoints again. It checks the response bodies, health, queue drain and aggregate ONNX and model counters after each phase. Concurrent clients can invalidate these checks. A 503 counts as expected overload only when the aggregate queue rejection and timeout counters explain it. A steady window with no successes fails the run. Check the **overload** column separately if your target requires zero rejections.
 
 Compare your output with the [recorded windows](soak-results.csv) and [methodology](../../PERFORMANCE.md). This narrow workload demonstrates admission and recovery. Test your own prompt lengths, detector policy, provider latency and client cancellation behavior before choosing a service capacity.
+
+### Inspect a running test
+
+In another terminal, run the first command to read the latest complete rows. Run the second after the driver exits successfully. Pass the steady duration you selected, in seconds.
+
+```sh
+python3 examples/reference/soak_status.py examples/reference/target/soak.csv
+python3 examples/reference/soak_status.py examples/reference/target/soak.csv --complete 300
+```
+
+The [summary](soak_status.py) separates steady windows from the burst and endpoint probes. It shows offered requests, HTTP and SSE successes, overloads by cause and completions per elapsed second. The worst p95 and p99 are maxima of individual steady window percentiles for successful requests. Heap and RSS are the first, largest and last samples at steady window boundaries. RSS shows `n/a` without `--pid`.
+
+The live check ignores a trailing incomplete line. Both modes reject inconsistent counters, errors, driver drops and undrained queues. `--complete` also requires at least the requested steady duration, complete rows, a recovery probe after any burst and a final probe for multi-window runs. A single-window run has no final probe. The driver checks health after writing each row, so confirm its exit status separately.
+
+Run the summary tests without a service or model using `python3 -m unittest discover -s examples/reference -p test_soak_status.py`.
