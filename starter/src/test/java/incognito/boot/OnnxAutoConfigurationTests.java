@@ -91,8 +91,32 @@ class OnnxAutoConfigurationTests {
                     .withPropertyValues("spring.incognito.onnx.enabled=true", "spring.incognito.onnx.metrics-enabled=true")
                     .run(context -> assertThat(context.getStartupFailure())
                             .hasRootCauseMessage("Set spring.incognito.onnx.directory to a local PT-BR model directory"));
+            assertThat(registry.find("incognito.onnx.detections").counter()).isNotNull();
             assertThat(registry.find("incognito.onnx.active").gauge()).isNull();
             assertThat(registry.find("incognito.onnx.pending").gauge()).isNull();
+        });
+    }
+
+    @Test
+    void closingAndReopeningMonitoringRetainsOnlyCumulativeMetersInTheParent() {
+        new ApplicationContextRunner().withBean(MeterRegistry.class, SimpleMeterRegistry::new).run(parent -> {
+            var registry = parent.getBean(MeterRegistry.class);
+            var monitoring = new ApplicationContextRunner().withParent(parent)
+                    .withUserConfiguration(SettingsOnly.class, OnnxAutoConfiguration.Metrics.class)
+                    .withPropertyValues("spring.incognito.onnx.metrics-enabled=true");
+            for (int session = 1; session <= 2; session++) {
+                monitoring.run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(registry.get("incognito.onnx.active").gauge().value()).isZero();
+                    assertThat(registry.get("incognito.onnx.pending").gauge().value()).isZero();
+                    registry.get("incognito.onnx.detections").counter().increment();
+                    registry.get("incognito.onnx.wait").tag("outcome", "success").timer().record(Duration.ZERO);
+                });
+                assertThat(registry.find("incognito.onnx.active").gauge()).isNull();
+                assertThat(registry.find("incognito.onnx.pending").gauge()).isNull();
+                assertThat(registry.get("incognito.onnx.detections").counter().count()).isEqualTo(session);
+                assertThat(registry.get("incognito.onnx.wait").tag("outcome", "success").timer().count()).isEqualTo(session);
+            }
         });
     }
 

@@ -41,35 +41,56 @@ public final class MicrometerInferenceObserver implements InferenceObserver {
             meters.put(outcome, new Meters(attempts, waiting, execution));
         }
 
-        var existing = registry.getMeters();
         var gauges = List.of(
                 Gauge.builder("incognito.onnx.active", this, observer -> observer.active.getAsInt()),
                 Gauge.builder("incognito.onnx.pending", this, observer -> observer.pending.getAsInt()));
         try {
             for (var builder : gauges) {
+                // Registry listeners can install the other gauge while registering the first one.
+                var existing = registry.getMeters();
                 var gauge = builder.tags(modelTag).register(registry);
-                if (!existing.contains(gauge)) {
+                if (existing.stream().noneMatch(current -> current == gauge)) {
                     sessionGauges.add(gauge);
                 }
             }
         }
         catch (RuntimeException | Error failure) {
-            removeSessionGauges(registry);
+            removeSessionGauges(registry, failure);
             throw failure;
         }
     }
 
     void removeSessionGauges(MeterRegistry registry) {
+        removeSessionGauges(registry, null);
+    }
+
+    private void removeSessionGauges(MeterRegistry registry, Throwable registrationFailure) {
         // Composite removal propagates by ID to children, including gauges they already owned.
         if (registry instanceof CompositeMeterRegistry) {
             return;
         }
-        // A parent registry can outlive the detector. Keep cumulative meters and any host replacements.
-        var registered = registry.getMeters();
+        Throwable failure = registrationFailure;
         for (var gauge : sessionGauges) {
-            if (registered.stream().anyMatch(current -> current == gauge)) {
-                registry.remove(gauge);
+            try {
+                // remove() uses the ID. Check identity again after each host callback.
+                if (registry.getMeters().stream().anyMatch(current -> current == gauge)) {
+                    registry.remove(gauge);
+                }
             }
+            catch (RuntimeException | Error removalFailure) {
+                if (failure == null) {
+                    failure = removalFailure;
+                }
+                else if (failure != removalFailure) {
+                    failure.addSuppressed(removalFailure);
+                }
+            }
+        }
+        if (registrationFailure == null && failure instanceof RuntimeException exception) {
+            throw exception;
+        }
+        if (registrationFailure == null && failure instanceof Error error) {
+            throw error;
         }
     }
 

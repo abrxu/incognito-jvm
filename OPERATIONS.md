@@ -72,7 +72,9 @@ The library adds only `model` (`pii-br` or `pii-distilbert-en`) and, for the fir
 
 Use changes in `queue_full` plus `timeout` divided by changes in all attempts over the same window for a per-model rejection fraction. Look at the wait timer alongside execution time and container throttling. Configure histogram buckets in the host registry if needed. Measure end-to-end percentiles separately. Short bursts can be missed by gauge samples, and adding two p95 values does not give an end-to-end p95.
 
-When the starter closes a detector context, it removes the active and pending gauges it installed in a direct registry. This matters when the registry outlives the application context. Counters and timers remain cumulative. A composite registry propagates removal to its children by meter ID, so the starter leaves its gauges in place. If a composite registry spans multiple detector lifetimes, manage the gauge bindings in the host.
+When a detector context closes or fails to start, the starter removes the active and pending gauges it installed in a direct registry. Counters and timers remain cumulative. If two contexts share a registry and model, close the first context before starting the second. Micrometer reuses gauges by ID and cannot atomically check ownership and remove a meter. Avoid concurrent changes to those IDs during startup and shutdown.
+
+A composite registry propagates removal to its children by meter ID, so the starter leaves its gauges in place. If a composite registry spans multiple detector lifetimes, manage the gauge bindings in the host.
 
 For manual instrumentation the detector accepts an `InferenceObserver` as a third argument. It receives the outcome, wait and execution nanoseconds and hit count on the caller thread after the gate releases its lock. Keep callbacks fast. A callback throwing a runtime exception cannot change the detection result. With the starter's `MicrometerInferenceObserver` use one observer per registry and model, then call `observer.bindGauges(model::activeInferences, model::pendingInferences)`. Rebind it when replacing a session to avoid duplicate gauge IDs.
 

@@ -77,6 +77,60 @@ class MicrometerInferenceObserverTests {
     }
 
     @Test
+    void cleanupPreservesAGaugeAddedByTheHostDuringRegistration() {
+        registry.config().onMeterAdded(meter -> {
+            if (meter.getId().getName().equals("incognito.onnx.active")) {
+                Gauge.builder("incognito.onnx.pending", () -> 3).tag("model", "pii-br").register(registry);
+            }
+        });
+        var observer = new MicrometerInferenceObserver(registry, "pii-br");
+
+        observer.removeSessionGauges(registry);
+
+        assertThat(registry.get("incognito.onnx.pending").gauge().value()).isEqualTo(3);
+    }
+
+    @Test
+    void cleanupPreservesAGaugeReplacedByTheHostDuringRemoval() {
+        var observer = new MicrometerInferenceObserver(registry, "pii-br");
+        registry.config().onMeterRemoved(meter -> {
+            if (meter.getId().getName().equals("incognito.onnx.active")) {
+                registry.remove(registry.get("incognito.onnx.pending").gauge());
+                Gauge.builder("incognito.onnx.pending", () -> 3).tag("model", "pii-br").register(registry);
+            }
+        });
+
+        observer.removeSessionGauges(registry);
+
+        assertThat(registry.get("incognito.onnx.pending").gauge().value()).isEqualTo(3);
+    }
+
+    @Test
+    void cleanupAttemptsBothGaugesWhenARemovalListenerFails() {
+        var observer = new MicrometerInferenceObserver(registry, "pii-br");
+        registry.config().onMeterRemoved(meter -> {
+            if (meter.getId().getName().equals("incognito.onnx.active")) {
+                throw new IllegalStateException("removal failed");
+            }
+        });
+
+        assertThatThrownBy(() -> observer.removeSessionGauges(registry))
+                .isInstanceOf(IllegalStateException.class).hasMessage("removal failed");
+        assertThat(registry.find("incognito.onnx.active").gauge()).isNull();
+        assertThat(registry.find("incognito.onnx.pending").gauge()).isNull();
+    }
+
+    @Test
+    void failedRollbackDoesNotMaskTheRegistrationFailure() {
+        registry.counter("incognito.onnx.pending", "model", "pii-br");
+        var listenerFailure = new IllegalStateException("removal failed");
+        registry.config().onMeterRemoved(meter -> { throw listenerFailure; });
+
+        assertThatThrownBy(() -> new MicrometerInferenceObserver(registry, "pii-br"))
+                .isInstanceOf(IllegalArgumentException.class).hasSuppressedException(listenerFailure);
+    }
+
+    @Test
     void cleanupCannotRemoveAGaugeOwnedByAChildRegistry() {
         var active = Gauge.builder("incognito.onnx.active", () -> 2).tag("model", "pii-br").register(registry);
         var composite = new CompositeMeterRegistry();
