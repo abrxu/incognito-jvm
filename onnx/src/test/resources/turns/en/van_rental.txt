@@ -1,0 +1,10 @@
+Put ⟦PERSON#a:Miles Porter⟧ down as the primary driver of the moving van. His email is ⟦EMAIL#a:miles.moves@example.com⟧.
+His son has the same name, ⟦PERSON#b:Miles Porter⟧. Add him as a backup driver with California driver's license ⟦DRIVER_LICENSE#b:D0000142⟧.
+Does the van support Bluetooth audio?
+Use the family landline ⟦PHONE#a+b:(619) 555-0168⟧ for both drivers.
+The rental desk asked for ⟦PERSON#?:Miles Porter⟧ to come back and initial the form. Which driver do they need?
+I misread the last digit on the son's card. His driver's license number should be ⟦DRIVER_LICENSE#b!:D0000147⟧.
+There's a loose note here with just the license number ⟦DRIVER_LICENSE#?:D0000142⟧. Can you tell whose it is?
+Can we return the van after the office closes?
+Whose rental receipt goes to ⟦EMAIL#a:miles.moves@example.com⟧?
+Please double-check that the backup driver has license number ⟦DRIVER_LICENSE#b:D0000147⟧ on the agreement.

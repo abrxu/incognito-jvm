@@ -1,0 +1,28 @@
+Hey, that cursive bit on the release says ⟦PERSON:Zoë-Mae O’Verran⟧. Please keep the hyphen.
+Call me back on ⟦PHONE:one two one two, five five five, zero one four nine⟧ after the shift, thanks!
+The record player runs at 33⅓ or 45 rpm. The date stamped under it is 02/14/1978.
+Send the invite to ⟦EMAIL:rowan+board (at) example (dot) net⟧ — the group filter eats links.
+The return label peeled off. It's ⟦ADDRESS:14½ Moonspindle Mews, Flat 2A⟧, above the repair shop.
+Escalation note → patient ⟦PERSON:Renée Tallowmere⟧ · born ⟦DATE_OF_BIRTH:6th Sept ’83⟧ · chart still locked.
+Could you check the tax form? My SSN got broken across boxes like this [⟦SSN:000  /  26  /  0714⟧].
+Run the report for fiscal weeks 01–09. Filter out cost center 123‑45 and purchase order 6789.
+Ticket text: “I paid twice with ⟦CREDIT_CARD:5555‑5555‑5555‑4444⟧ and neither order shows up.”
+I'll spell it out since the scanner mangled it. Passport no. ⟦PASSPORT:X 0 0 0 0 0 0 1 7⟧. Holder ⟦PERSON:Dara Quillfern⟧.
+Import failed on {"emergencyContact":"⟦PERSON:Rue de Luneval⟧","tel":"⟦PHONE:+1 (415) 555 0123⟧"}. Can we retry?
+How do I type an at sign on a UK keyboard? Shift + 2 just gives me a double quote.
+The abuse report still has my home IP in it, even with the dots hidden. Please remove ⟦IP_ADDRESS:192[.]0[.]2[.]148⟧.
+Re the wire, I copied the beneficiary's IBAN as ⟦IBAN:DE89 3704 0044 0532 0130 00⟧. Is the last pair clear enough?
+Found the original guest list in my notes. The two witnesses were ⟦PERSON:Andréa  Thistlewick⟧ & ⟦PERSON:Oisín Fenlark⟧.
+Deployment window 10:00–11:30 UTC. The build is v1.2.3.4 and the tag is release/2025-09-06.
+Can you read my California DL # ⟦DRIVER_LICENSE:Z‑000 0019⟧ from that scan or do you need another copy?
+Here's my work address with the invisible space removed from the first half: ⟦EMAIL:nightshift@exam​ple.org⟧
+Roommate moved out last week. Forward anything for ⟦PERSON:Ty Solstice‐Vale⟧ to ⟦ADDRESS:802 W. Cloudquarry Rd., Unit #5⟧, please.
+Add a column called “Date of birth” after “Full name” and leave both blank for walk-ins.
+On the Brazilian invoice look under pessoa jurídica. Our CNPJ is ⟦CNPJ:１１２２２３３３０００１８１⟧.
+The clinic has my birthday down backwards. It should read ⟦DATE_OF_BIRTH:１９９５／１２／０８⟧, year first.
+FYI the handwritten national ID on the translation is ⟦DOCUMENT:ZX 000‑018‑Q⟧, issued to ⟦PERSON:Inés Marzavel⟧.
+The recipe calls for 1 1/2 cups of flour, 2 tbsp of brown sugar and a pinch of salt. Is that for 12 muffins?
+Text ⟦PERSON:Kai Wrenlow⟧ at ⟦PHONE:202.555.01​76⟧. If there's no reply, try ⟦EMAIL:kw-desk@example.com⟧.
+oops I pasted my whole social into the public thread 😬 it’s ⟦SSN:666‑09‑0027⟧, can a mod take it down?
+The lease scan cuts off just after ‘tenant’. The signature underneath reads ⟦PERSON:Łucja d’Avremont⟧.
+My brother left his Brazilian tax number in the shared note as CPF ⟦CPF:529 . 982 . 247 - 25⟧ — please redact it.

@@ -1,0 +1,6 @@
+Olá, meu nome é ⟦PERSON#p1:Inês D’Ávila⟧. Reserva para duas pessoas.
+The second guest is ⟦PERSON#p2:Noah Green⟧. Contact: ⟦EMAIL#p2:noah+booking@example.net⟧.
+Dados de ⟦PERSON#p1:Inês D’Ávila⟧ no sistema: <hospede diaNascimento="⟦DATE_OF_BIRTH#p1:1986-12-23⟧"/>.
+El huésped ⟦PERSON#p2:Noah Green⟧ llegará después de las 22:00.
+🛄 Preciso corrigir o RG de ⟦PERSON#p1:Inês D’Ávila⟧ para ⟦RG#p1:00000000-0⟧.
+Pode mandar a confirmação ao endereço ⟦EMAIL#p2:noah+booking@example.net⟧ de ⟦PERSON#p2:Noah Green⟧?

@@ -1,0 +1,108 @@
+package incognito.onnx;
+
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import incognito.Detector.Hit;
+import incognito.Scope;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.api.io.TempDir;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class EnglishDetectorTests {
+
+    @Test
+    void requiresPinnedArtifacts(@TempDir Path dir) throws Exception {
+        assertThatThrownBy(() -> new EnglishDetector(dir)).isInstanceOf(UncheckedIOException.class);
+        Files.writeString(dir.resolve("vocab.txt"), "unexpected");
+        assertThatThrownBy(() -> new EnglishDetector(dir)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void decodesEnglishLabelsAndRejectsMalformedPredictions() {
+        var pieces = new CasedWordPiece(List.of("Casey", "Lane", "ID")).encode("Casey Lane ID");
+        var logits = new float[5][31];
+        logits[1][1] = 1;
+        logits[2][2] = 1;
+        logits[3][23] = 1;
+        assertThat(EnglishDetector.decode(pieces, logits)).containsExactly(
+                new Hit("PERSON", 0, 10), new Hit("DOCUMENT", 11, 13));
+        logits[1][1] = Float.NaN;
+        assertThatThrownBy(() -> EnglishDetector.decode(pieces, logits)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> EnglishDetector.decode(pieces, new float[5][19])).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> EnglishDetector.decode(pieces, new float[4][31])).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void ignoresOnlyIsolatedStatusTokensAndQueueCounts() {
+        var status = List.of(new Hit("ADDRESS", 0, 4), new Hit("ADDRESS", 5, 8));
+        assertThat(EnglishDetector.isCountOrStatus("HTTP 503. Retry?", status)).isTrue();
+        for (var text : List.of("HTTP 503-517", "HTTP 503.42", "HTTP 503. Unit 2", "HTTP 503 Main St.")) {
+            assertThat(EnglishDetector.isCountOrStatus(text, status)).as(text).isFalse();
+        }
+        assertThat(EnglishDetector.isCountOrStatus("HTTP 503.", List.of(status.getFirst(), new Hit("PHONE", 5, 8)))).isFalse();
+        var count = List.of(new Hit("ADDRESS", 12, 14));
+        assertThat(EnglishDetector.isCountOrStatus("Queue shows 18 jobs.", count)).isTrue();
+        assertThat(EnglishDetector.isCountOrStatus("Queue shows 18 Jobs Lane.", count)).isFalse();
+    }
+
+    @Test
+    void keepsAdjacentAddressFragmentsAndOtherLabels() {
+        for (var text : List.of("Units 6 and 7 pending.", "They have 7 pending street.", "The recipe is for 7 Oaks.", "The recipe is for 7 oaks.",
+                "Their address and 7 remaining.", "Apartments 6 and 7 pending.")) {
+            int start = text.indexOf('7');
+            assertThat(EnglishDetector.isCountOrStatus(text, new Hit("ADDRESS", start, start + 1))).as(text).isFalse();
+        }
+        assertThat(EnglishDetector.isCountOrStatus("HTTP 502-517.", new Hit("ADDRESS", 5, 8))).isFalse();
+        String status = "HTTP 502.";
+        assertThat(EnglishDetector.isCountOrStatus(status, new Hit("ADDRESS", 5, 8))).isTrue();
+        assertThat(EnglishDetector.isCountOrStatus(status, new Hit("ADDRESS", 5, 7))).isFalse();
+        assertThat(EnglishDetector.isCountOrStatus(status, new Hit("PHONE", 5, 8))).isFalse();
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
+    void distinguishesShortAddressNumbersFromStatusCodesAndCounts() {
+        try (var detector = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
+            for (var text : List.of("The HTTP status is 502.", "The application returned status 408 after a timeout.",
+                    "The inventory currently has one in stock and 9 pending.", "The cake recipe serves 12 guests.")) {
+                assertThat(detector.detect(text)).as(text).isEmpty();
+            }
+            Map.of("The house number is 502.", "502", "My flat is 7; the floor is 5.", "7",
+                    "The parcel is for 12 oaks.", "12", "My address is 7 Pending.", "7 Pending")
+                    .forEach((text, value) -> {
+                        int start = text.indexOf(value);
+                        assertThat(detector.detect(text)).as(text).contains(new Hit("ADDRESS", start, start + value.length()));
+                    });
+        }
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
+    void masksEnglishUsingLocalInference() {
+        var text = "My name is Casey Miller and my email is casey@example.org.";
+        var start = System.nanoTime();
+        var detector = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")));
+        try (detector; var scope = new Scope()) {
+            var loaded = System.nanoTime();
+            var message = scope.detectAndProtect(text, detector);
+            assertThat(message.text()).doesNotContain("Casey", "Miller", "casey", "example.org");
+            assertThat(message.text()).contains("<PERSON:", "<EMAIL:");
+            assertThat(scope.restore(message.text(), Set.copyOf(message.tokens()))).isEqualTo(text);
+            var warm = System.nanoTime();
+            for (int i = 0; i < 10; i++) {
+                detector.detect(text);
+            }
+            System.out.printf("EN load %.2f ms, mean of 10 warm detections %.2f ms%n",
+                    (loaded - start) / 1e6, (System.nanoTime() - warm) / 1e7);
+        }
+        assertThatThrownBy(() -> detector.detect(text)).isInstanceOf(IllegalStateException.class);
+    }
+}

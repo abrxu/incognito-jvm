@@ -1,0 +1,10 @@
+The sender is ⟦PERSON#a:Casey Nolan⟧. Pickup alerts go to ⟦EMAIL#a:casey.pack@example.org⟧.
+The recipient happens to be called ⟦PERSON#b:Casey Nolan⟧ too. Their number is ⟦PHONE#b:206-555-0119⟧.
+I attached the same shipping label, ⟦DOCUMENT#a+b:SHP-68429⟧, to both customer profiles.
+Can the driver bring a roll of packing tape?
+The warehouse left a message saying “Call ⟦PERSON#?:Casey Nolan⟧ before loading.” Which customer do they mean?
+I pulled the wrong label for the sender. Please switch the sender's shipping label to ⟦DOCUMENT#a!:SHP-68492⟧.
+How late does the loading dock stay open on Fridays?
+The printer spit out a slip with just the reference ⟦DOCUMENT#?:SHP-68429⟧ on it. Who's it for?
+Which customer should I reach at ⟦PHONE#b:206-555-0119⟧?
+Send a copy of the corrected shipping label ⟦DOCUMENT#a:SHP-68492⟧ to ⟦EMAIL#a:casey.pack@example.org⟧.

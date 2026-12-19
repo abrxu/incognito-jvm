@@ -1,0 +1,8 @@
+We have a table for ⟦PERSON:Caleb Rook⟧ under reservation ⟦DOCUMENT:RSV-44082⟧.
+Is the patio open when it rains lightly?
+Send the confirmation to ⟦EMAIL:caleb.rook@example.org⟧ and include ⟦PHONE:312.555.0142⟧.
+Could you add ⟦PERSON:Caleb Rook⟧ to booking ⟦DOCUMENT:RSV-44082⟧?
+Guest ⟦PERSON:Fern Ives⟧ asked for delivery at ⟦ADDRESS:27 Willow Arcade, Grayford, ZZ 60618⟧.
+The seating note for ⟦PERSON:Fern Ives⟧ is reservation ⟦DOCUMENT:RSV-9312⟧.
+For the deposit, use ⟦CREDIT_CARD:4000 1234 5678 9010⟧, expiration ⟦DATE_OF_BIRTH:08/31/1993⟧.
+The weekday lunch hours on your page look current.

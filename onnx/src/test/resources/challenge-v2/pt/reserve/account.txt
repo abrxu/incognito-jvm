@@ -1,0 +1,8 @@
+Vim de um cadastro antigo, que estava associado a ⟦EMAIL:danilo.perfil@example.com⟧, e quero completar o novo perfil de acesso.
+Ao conferir a ficha de papel vi que o nome anotado foi ⟦PERSON:D-a-n-i-l-o H-e-l-i-o d-a C-o-s-t-a B-r-a-v-a⟧; mandaram soletrar com traços.
+Aquele aviso de conferir a ficha antes do dia 5 está aparecendo até para quem acabou de preencher.
+Copiei daqui minha identificação: CPF ⟦CPF:00051296300⟧ | RG ⟦RG:004826910⟧.
+No calendário de aniversário marquei ⟦DATE_OF_BIRTH:dois de dezembro de mil novecentos e noventa e um⟧.
+A tela aceitou meu endereço eletrônico ⟦EMAIL:dbrava[at]example[dot]net⟧ assim que retirei os espaços.
+A mensagem que vejo contém literalmente os termos NOME COMPLETO e DOCUMENTO, em letras maiúsculas.
+Também gostaria de salvar o contato de voz ⟦PHONE:00 00000 1573⟧ no perfil.

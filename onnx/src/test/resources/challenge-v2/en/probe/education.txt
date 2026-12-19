@@ -1,0 +1,8 @@
+Student ⟦PERSON:Noah P. Finch⟧ should have access to course file ⟦DOCUMENT:EDU-29841⟧.
+The lecture recording freezes whenever I switch to captions.
+His contact is ⟦EMAIL:noah.finch@example.org⟧ and his phone is ⟦PHONE:617-555-0133⟧.
+Could you add ⟦PERSON:Noah Finch⟧ to section ⟦DOCUMENT:CLS-419⟧?
+The emergency contact is ⟦PERSON:Leah Finch⟧ at ⟦PHONE:+1 617 555 0108⟧.
+The certificate request for ⟦PERSON:Noah Finch⟧ is ⟦DOCUMENT:CERT-8830⟧.
+Use ⟦ADDRESS:9 Orchard Crescent, Mossley, ZZ 33107⟧ for the certificate; birth date ⟦DATE_OF_BIRTH:10/21/2004⟧.
+The practice quiz could use one more example about fractions.

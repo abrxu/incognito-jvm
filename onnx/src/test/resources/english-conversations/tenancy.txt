@@ -1,0 +1,7 @@
+Our building has two residents on the accessibility list and the emergency drill forms need updating.
+[[PERSON|Jamie Trestle|person:resident-a]] has the lease for [[ADDRESS|46 Nettlefen Road, Flat 2|attribute:resident-a:ADDRESS]]. Their driving licence is [[DRIVER_LICENSE|D70039182]].
+The neighbour downstairs is [[PERSON|Jamie Wrenwick|person:resident-b]], lease at [[ADDRESS|46 Nettlefen Road, Flat 1|attribute:resident-b:ADDRESS]].
+Someone typed [[PERSON|Jamie|pending:resident-a,resident-b]] on the note saying the lift bell is broken. I can't tell who wrote it.
+[[PERSON|Jae Wrenwick|person:resident-b]] is the name [[PERSON|Jamie Wrenwick]] prefers to use with the caretaker. Their contact number is [[PHONE|+1 202-555-0176]].
+I'm visiting [[ADDRESS|46 Nettlefen Road, Flat 2]] after lunch. Is [[DRIVER_LICENSE|D70039182]] already on your checklist?
+The lift should be back by [[CONTROL|Tuesday]]. Set the drill duration to [[CONTROL|25 minutes]] instead of an hour.

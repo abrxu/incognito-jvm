@@ -1,0 +1,98 @@
+package incognito.springai;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
+
+import incognito.Detector;
+import incognito.Scope;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.metadata.ChatGenerationMetadata;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.chat.prompt.ChatOptions;
+import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.model.tool.ToolCallingChatOptions;
+import org.springframework.ai.openai.OpenAiChatOptions;
+import reactor.core.publisher.Flux;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class DedicatedChatModelTests {
+
+    @ProtectedPrompt("Check {name}.")
+    record Request(@Sensitive("PERSON") String name) {}
+
+    private static Stream<ChatOptions> unsupportedDefaults() {
+        return Stream.of(OpenAiChatOptions.builder().user("private").build(),
+                OpenAiChatOptions.builder().httpHeaders(Map.of("trace", "private")).build(),
+                OpenAiChatOptions.builder().metadata(Map.of("tenant", "private")).build(),
+                OpenAiChatOptions.builder().extraBody(Map.of("messages", "private")).build(),
+                OpenAiChatOptions.builder().promptCacheKey("private").build(),
+                OpenAiChatOptions.builder().safetyIdentifier("private").build(),
+                OpenAiChatOptions.builder().store(true).build(),
+                ToolCallingChatOptions.builder().toolNames("private").build());
+    }
+
+    private static final class RecordingModel implements ChatModel {
+
+        private final AtomicInteger calls = new AtomicInteger();
+        private ChatOptions defaults = ChatOptions.builder().build();
+
+        @Override
+        public ChatOptions getDefaultOptions() {
+            return defaults;
+        }
+
+        @Override
+        public ChatResponse call(Prompt prompt) {
+            calls.incrementAndGet();
+            var call = new AssistantMessage.ToolCall("call_1", "function", "status", "{}");
+            var message = AssistantMessage.builder().content("").toolCalls(List.of(call)).build();
+            var end = ChatGenerationMetadata.builder().finishReason("tool_calls").build();
+            return new ChatResponse(List.of(new Generation(message, end)));
+        }
+
+        @Override
+        public Flux<ChatResponse> stream(Prompt prompt) {
+            return Flux.just(call(prompt));
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource("unsupportedDefaults")
+    void preventsUnreviewedProviderFieldsInAllThreePaths(ChatOptions defaults) {
+        var model = new RecordingModel();
+        model.defaults = defaults;
+        var request = new Request("Alice");
+        try (var scope = new Scope()) {
+            assertThatThrownBy(() -> new ProtectedChat(model).call(scope, request))
+                    .hasMessage("Unsupported model defaults");
+            assertThatThrownBy(() -> new ProtectedTools(model).stream(scope, request, "status", () -> request)
+                    .blockLast(Duration.ofSeconds(5))).hasMessage("Unsupported model defaults");
+            assertThatThrownBy(() -> IncognitoAdvisor.builder(model, Detector.baseline(), text -> true).build()
+                    .prompt().user("private@example.org").call().content()).hasMessage("Unsupported model defaults");
+            assertThat(model.calls).hasValue(0);
+        }
+    }
+
+    @Test
+    void checksAgainBeforeToolResultDispatch() {
+        var model = new RecordingModel();
+        var request = new Request("Alice");
+        try (var scope = new Scope()) {
+            assertThatThrownBy(() -> new ProtectedTools(model).call(scope, request, "status", () -> {
+                model.defaults = OpenAiChatOptions.builder().user("private").build();
+                return request;
+            })).hasMessage("Unsupported model defaults");
+            assertThat(model.calls).hasValue(1);
+        }
+    }
+}

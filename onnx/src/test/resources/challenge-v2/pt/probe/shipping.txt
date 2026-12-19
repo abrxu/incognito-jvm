@@ -1,0 +1,8 @@
+O pedido chegou na cidade, mas a transportadora diz que falta uma referência da entrega.
+O destinatário aparece como ⟦PERSON:Cíntia Rosa de Marins Lacerda⟧ no adesivo.
+Escrevi a rua e o número na linha seguinte do formulário, assim: ⟦ADDRESS:Alameda dos Relógios de Vidro, 402, bloco B, apto. 18⟧.
+O código postal que digitei foi ⟦CEP:00071-306⟧.
+Quando o motorista chegar, pode me chamar em ⟦PHONE:+55 (41) 00000-8312⟧.
+E-mail para aviso de retirada: ⟦EMAIL:cintia.encomenda@example.org⟧.
+A referência é atrás do portão amarelo, junto ao depósito de caixas.
+Quem vai apresentar o documento na retirada é ⟦PERSON:Otávio Soren do Nascimento Prado⟧, portador do RG ⟦RG:00.781.823-0⟧.

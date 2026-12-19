@@ -1,0 +1,10 @@
+Our pottery instructor is ⟦PERSON#a:Robin Quinn⟧. Email the room code to ⟦EMAIL#a:quinn.clay@example.org⟧.
+A student in the class is also named ⟦PERSON#b:Robin Quinn⟧. Their email is ⟦EMAIL#b:rq.wheel@example.com⟧.
+Both gave the studio phone number, ⟦PHONE#a+b:415-555-0128⟧, for clay deliveries.
+How long should the pots dry before firing?
+The student left a letter out of the email address on the form. Please change it to ⟦EMAIL#b!:rq.wheels@example.com⟧.
+Someone signed the kiln log as ⟦PERSON#?:Robin Quinn⟧. Can we tell who it was?
+Can I reuse the leftover glaze next week?
+I found ⟦EMAIL#?:rq.wheel@example.com⟧ on an old mailing list. Who does it belong to?
+Which name goes with ⟦EMAIL#a:quinn.clay@example.org⟧ on the class roster?
+Who should get delivery updates at ⟦PHONE#a+b:415-555-0128⟧?

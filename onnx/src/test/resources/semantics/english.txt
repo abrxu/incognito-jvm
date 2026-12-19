@@ -1,0 +1,24 @@
+Could you call back at ⟦PHONE:12125550117⟧ after lunch?
+Enter ⟦SSN:900000001⟧ in the Social Security number field.
+The best number to reach me is ⟦PHONE:(415) 555-0138⟧.
+The passport number on the booking is ⟦PASSPORT:900000001⟧.
+Mobile: ⟦PHONE:2025550146⟧ | SSN: ⟦SSN:666-12-3456⟧
+The form lists ⟦SSN:900-00-0001⟧ as the SSN and ⟦PHONE:212-555-0117⟧ as the home phone.
+Please check the passport number ⟦PASSPORT:A00000000⟧ and the SSN ⟦SSN:999000000⟧ before submitting.
+For pickup instructions, dial ⟦PHONE:555-0164⟧.
+My driver's license number is ⟦DRIVER_LICENSE:D0000000⟧.
+Text ⟦PERSON:Alex Sample⟧ at ⟦PHONE:+1 617 555 0192⟧ when the order is ready.
+Why was the SSN ⟦SSN:999-00-0000⟧ rejected?
+License number: ⟦DRIVER_LICENSE:X0000000⟧ | Daytime phone: ⟦PHONE:310.555.0180⟧
+The application is under ⟦PERSON:Taylor Example⟧, SSN ⟦SSN:666123456⟧.
+If you're calling from overseas, use ⟦PHONE:+12025550146⟧.
+Please correct the Social Security number to ⟦SSN:000-12-3456⟧.
+Passport: ⟦PASSPORT:B00000000⟧, callback number: ⟦PHONE:(206) 555-0105⟧.
+The last shuttle leaves at 8:45 p.m.
+Each carton holds 24 cans.
+Version 3.10.2 is ready to install.
+The server returned HTTP 404 twice.
+The library is closed on Sundays.
+The phone field now accepts spaces.
+The upload is 85 percent complete.
+The new monitor supports 120 Hz over HDMI.

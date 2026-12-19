@@ -1,0 +1,8 @@
+Quero incluir no portal a carteira do convênio da paciente ⟦PERSON:Iara Celina do Vale Avelar⟧.
+No cartão consta o nascimento dela em ⟦DATE_OF_BIRTH:18/03/2014⟧ e o CPF ⟦CPF:000.763.205-00⟧.
+A consulta de retorno ficou para 22/10/2027 às nove da manhã.
+Para a confirmação liguem no telefone fixo ⟦PHONE:(31) 0000-2842⟧.
+O portal mostra duas abas para dependentes; qual delas aceita as informações do convênio?
+Se o resultado puder ser entregue por escrito, o e-mail é ⟦EMAIL:retorno.iara@example.org⟧.
+Na requisição antiga, o campo RG está preenchido com ⟦RG:00 304 191 0⟧, do jeito que saiu na impressão.
+Caso seja necessária uma via postal, o endereço dela é ⟦ADDRESS:Travessa do Casulo Violeta, 24, casa F, Vila Fictícia⟧, com CEP ⟦CEP:00034-721⟧.

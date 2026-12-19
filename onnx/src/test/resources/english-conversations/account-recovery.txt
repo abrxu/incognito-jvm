@@ -1,0 +1,7 @@
+I'm helping a relative recover access to an old game account. The support form keeps asking for fields we can't change.
+The profile is in the name [[PERSON|Rory Tintle]]. Email on the original receipt was [[EMAIL|r.tintle@example.org]].
+The account shows [[DATE_OF_BIRTH|1992-07-24]] for the date of birth. The username is [[USERNAME|tintleWolves_7]].
+They spelled the email out for me as [[EMAIL|r dot tintle at example dot org]], so I can read it back over the phone.
+Here's their backup number with spaces between the digits: [[PHONE|2 0 2 5 5 5 0 1 9 1]].
+I found the old password in a notebook: [[PASSWORD|Torch!Grove#407]]. I also have [[EMAIL|r.tintle@example.org]] on a newer receipt.
+Sort the list by [[CONTROL|release date]]. The game is called [[CONTROL|Moss and Iron]] and the expansion is [[CONTROL|Level 12]].

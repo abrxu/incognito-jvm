@@ -1,0 +1,8 @@
+Applicant ⟦PERSON:Zara W. Cole⟧ submitted form ⟦DOCUMENT:APP-193-772⟧.
+The instructions are clearer now that the examples have screenshots.
+Mail the notice to ⟦ADDRESS:85 Cedar Loop, Pinehaven, ZZ 75042⟧.
+Please link ⟦DOCUMENT:CASE-77120⟧ to ⟦PERSON:Zara Cole⟧’s application.
+Her passport reads ⟦PASSPORT:KJ7104832⟧ and birth date ⟦DATE_OF_BIRTH:1984/05/12⟧.
+The status question is from ⟦PERSON:Zara Cole⟧, reference ⟦DOCUMENT:APP-193-772⟧.
+Reach ⟦PERSON:Emil Dorr⟧ at ⟦PHONE:503 555 0116⟧ about license ⟦DRIVER_LICENSE:OR-5-991-204⟧.
+The estimated wait time changed after I selected an appointment.

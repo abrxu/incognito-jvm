@@ -1,0 +1,96 @@
+package incognito;
+
+import java.util.List;
+import java.util.regex.Pattern;
+
+final class StructuredDataDetector implements Detector {
+
+    private static final String SPACE = "\\h{0,4}+";
+    private static final String BREAK = "\\h{1,4}+";
+    private static final String CONNECTOR = "(?:\\h{1,4}+(?:de|da|do|dela|dele|el|foi|consta|como|teste|test|is|was|as|"
+            + "number|code|says|should be|número|é|em|para|deveria ser|deve ser|on|to)){0,4}[\\h:=,#\"'>]{1,8}+";
+    private static final String IBAN = "[a-z]{2}\\d{2}(?:[a-z0-9]{11,30}|"
+            + BREAK + "[a-z0-9]{4}" + BREAK + "[a-z0-9]{4}" + BREAK
+            + "(?:(?:[a-z0-9]{4}" + BREAK + "){1,5}\\d{1,4}|\\d{3,4}))";
+    private static final String CNPJ = "\\d{2}\\.?" + SPACE + "\\d{3}\\.?" + SPACE + "\\d{3}"
+            + SPACE + "/?" + SPACE + "\\d{4}" + SPACE + "-?" + SPACE + "\\d{2}";
+    private static final String CPF = "\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}";
+    private static final String CARD = "\\d{4}(?:[.\\h-]?\\d{4}){3}";
+    private static final Pattern ACCOUNT = Pattern.compile("(?i)(?<![a-z0-9])(?<iban>" + IBAN
+            + ")(?![a-z0-9])|(?<!\\d)(?<card>" + CARD + ")(?!\\d)|(?<!\\d)" + CNPJ + "(?!\\d)");
+    private static final String ID = "(?:[a-z]{1,10}+(?:-[a-z]{1,10}+)?-?[a-z]?)?\\d{4,20}+[a-z]?";
+    private static final String SPLIT_ID = "[a-z](?:" + BREAK + "[a-z]){0,7}(?:" + SPACE + "-" + SPACE
+            + "[a-z](?:" + BREAK + "[a-z]){0,7}){0,2}" + SPACE + "-" + SPACE + "\\d(?:" + SPACE + "\\d){3,17}+";
+    private static final String REFERENCE = "(?-i:[A-Z]{1,10})(?:-|\\h{1,3})\\d{2,10}(?:-\\d{2,8}){0,3}";
+    private static final String FILE = "(?:claim|reference|receipt|request|note|section|file|order|booking|invoice|"
+            + "ticket|case|incident|insurance card|policy|record|form|reservation|shipment|pledge|contract|lease|voucher|"
+            + "shipping label|chart|ordem(?: de servi[çc]o)?|guia(?: de autoriza[çc][ãa]o)?|código|documento|"
+            + "protocolo|matrícula|inscrição|pedido|registro|reserva|contrato|vale[- ]presente)";
+    private static final String FILE_QUALIFIER = "(?:\\h{1,4}for(?:\\h{1,4}(?-i:\\p{Lu})[\\p{L}'’-]{1,30}){1,4}"
+            + "|(?:\\h{1,4}\\p{L}{1,30}+){0,5}(?:\\h{1,4}(?:pra|para|pela|passa a ser|issued)"
+            + "|\\.?\\h{1,4}é(?:\\h{1,4}[ao])?)|\\h{1,4}cancelad[oa]|,\\h{1,4}(?:[ao]|número))?";
+    private static final String PHONE_CUE = "\\b(?:phone|telephone|telefone|celular|fone|call(?: back)?|callback|"
+            + "mobile|tel|whatsapp|dial|ligue|liga|n[uú]mero de contato|contact number)"
+            + "(?:\\h{1,4}(?:fixo|no formato|at|me at)|,\\h{1,4}digite)?" + CONNECTOR;
+    private static final String PHONE_SEP = SPACE + "[-.]?" + SPACE;
+
+    private static final Detector RULES = Detector.combine(
+            new PostalAddressDetector(),
+            new IpAddressDetector(),
+            new BirthDateDetector(),
+            match("CEP", "\\b(?:cep|zipcode|código postal|codigo postal)(?: de (?:casa|entrega|residência))?"
+                    + "[\\h:?=,\"'>]{1,8}+(" + digits(8) + ")(?!\\d)"),
+            match("DOCUMENT", "\\b(?:cns|cart[aã]o (?:do sus|sus|nacional de sa[uú]de))"
+                    + CONNECTOR + "(" + digits(15) + ")(?!\\d)"),
+            match("SSN", "(?<!\\d)(\\d{3}" + SPACE + "[/-]" + SPACE + "\\d{2}" + SPACE + "[/-]" + SPACE + "\\d{4})(?!\\d)"),
+            match("SSN", "\\b(?:ssn|social security number)" + CONNECTOR + "(\\d{9})(?!\\d)"),
+            match("CPF", "(?<!\\d)(" + CPF + ")(?!\\d)"),
+            match("CPF", "\\bcpf(?: d[ao] (?:cliente|titular))?" + CONNECTOR + "(\\d(?:[.\\h-]{0,4}\\d){10})(?!\\d)"),
+            match("DRIVER_LICENSE", "\\bcnh(?:,?\\h{1,4}(?:que é|escrevi)|\\.\\h{1,4}é)?" + CONNECTOR + "(" + digits(11) + ")(?!\\d)"),
+            match("RG", "(?<!\\d)(\\d{8}-[0-9X]|\\d{2}[.\\h]\\d{3}[.\\h]\\d{3}[\\h-][0-9X])(?!\\d)"),
+            text -> ACCOUNT.matcher(text).results().map(hit -> {
+                var type = hit.start("iban") >= 0 ? "IBAN" : hit.start("card") >= 0 ? "CREDIT_CARD" : "CNPJ";
+                return new Hit(type, hit.start(), hit.end());
+            }).toList(),
+            match("CREDIT_CARD_EXPIRY", "(?<!\\d)" + CARD + "[,;\\h]{1,6}(?:expir(?:es|ation)|validade|expiry)"
+                    + "(?: date)?" + CONNECTOR + "(\\d{1,2}[/.-](?:\\d{1,2}[/.-])?\\d{2,4})(?!\\d)"),
+            match("PASSPORT", "\\b(?:passaporte(?: novo)?|passport|travel document|documento de viagem)"
+                    + "(?:[,\\h]{1,4}(?:\\p{L}{1,18}\\h{1,4}){0,5}(?:como|as)[\\h:=]{1,4}|" + CONNECTOR + ")"
+                    + "(?:n(?:[º°]|o\\.?)" + SPACE + ")?(" + ID + "|" + SPLIT_ID + "|[a-z]{1,3}"
+                    + BREAK + "\\d(?:" + SPACE + "\\d){4,9})\\b"),
+            match("DRIVER_LICENSE", "\\b(?:(?:driving|driver(?:['’]s)?) )?licen[sc]e" + CONNECTOR
+                    + "([a-z]{1,4}-\\d(?:-\\d{2,6}){1,3}|" + REFERENCE + "|" + ID + ")\\b"),
+            match("DOCUMENT", "\\b" + FILE + FILE_QUALIFIER + CONNECTOR
+                    + "(?!(?:HTTP\\h{1,3}[1-5]\\d{2}|ISO\\h{1,3}\\d{4,5})\\b(?!-\\d))(" + REFERENCE + ")\\b"),
+            match("DOCUMENT", "\\b(?:documento?|state id|account|conta|código|identificaç[ãa]o|identity number)"
+                    + CONNECTOR + "(" + ID + "|" + SPLIT_ID + ")\\b"),
+            match("PHONE", "(?<![\\p{L}\\d])((?:55[.\\h-])?\\d{2}[.\\h-]\\d{4,5}[.\\h-]\\d{4})(?!\\d)"),
+            match("PHONE", "(?<!\\d)((?:1" + BREAK + ")?" + area(3) + BREAK + digits(3)
+                    + BREAK + digits(4) + ")(?!\\d)"),
+            match("PHONE", PHONE_CUE + "(\\d{10,11}|" + digits(10) + "(?:" + SPACE + "\\d)?|\\d{3,5}-\\d{4}|" + CPF + ")(?!\\d)"),
+            match("PHONE", "(?<!\\d)(\\+" + SPACE + "(?:1" + PHONE_SEP + area(3) + PHONE_SEP + digits(3)
+                    + "|" + "5" + SPACE + "5" + PHONE_SEP + area(2) + PHONE_SEP + "(?:\\d" + SPACE
+                    + ")?" + digits(4) + ")" + PHONE_SEP + digits(4) + ")(?!\\d)"),
+            match("PHONE", "(?<!\\d)((?:1[.\\h-])?" + area(3) + PHONE_SEP + digits(3) + SPACE + "[-.]" + SPACE + digits(4) + ")(?!\\d)"),
+            match("PHONE", "(?<!\\d)(\\(" + SPACE + digits(2) + SPACE + "\\)" + PHONE_SEP + "(?:\\d" + SPACE
+                    + ")?" + digits(4) + PHONE_SEP + digits(4) + ")(?!\\d)"));
+
+    private static String digits(int count) {
+        return "\\d(?:" + SPACE + "\\d){" + (count - 1) + "}";
+    }
+
+    private static String area(int count) {
+        return "(?:\\(" + SPACE + digits(count) + SPACE + "\\)|" + digits(count) + ")";
+    }
+
+    private static Detector match(String type, String expression) {
+        var pattern = Pattern.compile(expression, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+        return text -> pattern.matcher(text).results()
+                .map(match -> new Hit(type, match.start(1), match.end(1))).toList();
+    }
+
+    @Override
+    public List<Hit> detect(String text) {
+        return DetectionText.detect(text, RULES);
+    }
+}

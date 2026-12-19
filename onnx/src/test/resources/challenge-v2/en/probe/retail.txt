@@ -1,0 +1,8 @@
+Ship order ⟦DOCUMENT:ORD-73-8104⟧ to ⟦PERSON:Amara Quill⟧, please.
+The product photos look much sharper after the latest update.
+My card is ⟦CREDIT_CARD:5555-4444-3333-2211⟧ and the receipt email is ⟦EMAIL:amara.quill@example.org⟧.
+Please add ⟦PERSON:Amara Quill⟧ to order ⟦DOCUMENT:ORD-73-8104⟧ for pickup.
+Use ⟦ADDRESS:44 Pebble Lane, East Wren, ZZ 62013⟧ and call ⟦PHONE:2125550186⟧ if delivery needs a signature.
+The exchange note for ⟦PERSON:Amara Quill⟧ is ⟦DOCUMENT:EX-2109⟧.
+Customer ⟦PERSON:Ivo Marsh⟧ asked us to match invoice ⟦DOCUMENT:INV 620-184⟧.
+Can I filter the catalog to show items that are washable?

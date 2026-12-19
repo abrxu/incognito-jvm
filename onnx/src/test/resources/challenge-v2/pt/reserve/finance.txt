@@ -1,0 +1,8 @@
+Recebi do contador o arquivo da conciliação com campos faltando; o primeiro que ele pediu para completar foi o meu RG, ⟦RG:00.614.092-0⟧.
+A linha da inscrição empresarial veio assim: CNPJ[⟦CNPJ:00361742000000⟧] e situação[em revisão].
+Preciso registrar a responsável pela despesa, que é ⟦PERSON:Ágata Lismar de Canto Ferral⟧, antes de confirmar.
+Datas previstas para baixa: 05/04/2028, 08/04/2028 e 10/04/2028.
+Só faltou recadastrar o cartão com os algarismos juntos: ⟦CREDIT_CARD:5100000023401234⟧.
+O campo de destino internacional indica ⟦IBAN:GB00 TEST 0000 0000 0123 40⟧ como IBAN da conta.
+Na documentação do beneficiário nos Estados Unidos, a identificação SSN chegou sem hífens, ⟦SSN:000735200⟧.
+Consigo exportar o demonstrativo em CSV com a vírgula como separador decimal?

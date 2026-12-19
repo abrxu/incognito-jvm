@@ -1,0 +1,32 @@
+Fiz o cadastro no nome de ⟦PERSON:Elisa Valedouro⟧, CPF ⟦CPF:673.184.092-51⟧, e o aplicativo diz que já existe uma conta.
+O pedido 8164237 está como entregue desde terça, mas aqui na portaria não chegou nada.
+Se o chat cair, me chama no ⟦EMAIL:tito.73 arroba example ponto com⟧ ou no zap ⟦PHONE:(20) 98471-2603⟧.
+Pode deixar a cesta na minha casa? Moro na ⟦ADDRESS:Rua do Ipê de Vidro, 81, casa 3⟧.
+Na certidão consta ⟦PERSON:Lívia Noralva⟧, nascida em ⟦DATE_OF_BIRTH:17 de setembro de 1994⟧. No cartão saiu sem acento.
+Tem como mudar a data da visita de 14/05/2027 pra sexta de manhã?
+Pra marcar a consulta, tenho aqui meu RG ⟦RG:48.721.630-2⟧ e o número do cartão do SUS ⟦DOCUMENT:705 3142 9086 2170⟧.
+Vou ditar o CPF em blocos, anota aí, ⟦CPF:582 901 346 72⟧.
+Endereço residencial | ⟦ADDRESS:Alameda dos Sete Remendos, 402, bloco B, apê 16⟧ | CEP ⟦CEP:00184 - 620⟧
+Na parte de endereço residencial o botão de buscar CEP ficou cinza. Como faço pra digitar a rua?
+Os boletos ainda vão pra minha caixa antiga. Mandem pra ⟦EMAIL:brisa.sul+contas@example.org⟧ a partir deste mês.
+Passei o cartão ⟦CREDIT_CARD:4376 8124 0935 6271⟧ duas vezes e só saiu um comprovante.
+Pra renovar o seguro, pediram o registro da minha CNH. É ⟦DRIVER_LICENSE:03681749256⟧.
+Meu seguro vence em 30/11/2028 e eu já paguei a renovação. Dá pra conferir pela proposta 295481?
+Quem vai embarcar é ⟦PERSON:Benício Torvaz⟧, passaporte ⟦PASSPORT:ZZ381640⟧. A passagem ficou no nome de quem pagou.
+O aviso de acesso mostra meu IP de casa, ⟦IP_ADDRESS:192.0.2.63⟧, só que eu tava no ônibus.
+Copiei da nota do meu MEI, o CNPJ saiu assim no PDF ⟦CNPJ:53.047.912/​0001-38⟧.
+O PDF da nota veio cortado bem na linha do CNPJ. Consegue gerar outro do pedido 604-815?
+Sou a ⟦PERSON:Taís Mirafolha⟧. Se abrir vaga na turma da noite, me liga no ⟦PHONE:+55 30 97602-4831⟧.
+Pra cair direto na minha caixa, junta tudo e tira os espaços de ⟦EMAIL:caio.som @ example . net⟧.
+Autorizo ⟦PERSON:Dênis Arvelim⟧, RG ⟦RG:29.604.183-7⟧, a retirar a chave na portaria.
+O interfone do bloco três parou de tocar de novo. É o mesmo problema do chamado 77302.
+Corrige só o ano na ficha, por favor. Minha data de nascimento é ⟦DATE_OF_BIRTH:09/02/1987⟧.
+Meu celular é ⟦PHONE:40 9 83 17 50 64⟧, pode mandar o áudio por lá.
+O convite da reunião é pra ⟦PERSON:Joana Serralume⟧. O e-mail dela é ⟦EMAIL:js.oficina@example.com⟧.
+Mudei pra ⟦ADDRESS:Travessa do Barco Lilás, 9, fundos⟧ e agora meu CEP é ⟦CEP:00371-450⟧.
+Quando colo o código de rastreio BR829746105XX ele apaga as duas últimas letras.
+Titular ⟦PERSON:Saulo Brisamar⟧ / CPF ⟦CPF:416.​823.750-94⟧ / segunda via sem alteração de vencimento
+Na imigração leram meu passaporte como ⟦PASSPORT:ZZ805192⟧. Onde vejo qual número ficou salvo na reserva?
+Pra localizar minha ficha tenta pelo telefone ⟦PHONE:(50) 3471-9286⟧ e pela data em que nasci, ⟦DATE_OF_BIRTH:26/08/1979⟧.
+Na fatura de março aparecem duas parcelas de R$ 148,90 com o mesmo número de autorização 830461.
+Colei do cartão virtual e ficou ⟦CREDIT_CARD:5238 7190 6425 8317⟧, mas o site não aceita.

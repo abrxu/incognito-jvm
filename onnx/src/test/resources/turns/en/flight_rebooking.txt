@@ -1,0 +1,10 @@
+Save the aisle seat for ⟦PERSON#a:Robin Mercer⟧, passport number ⟦PASSPORT#a:A00000001⟧.
+The window seat is for ⟦PERSON#b:Robin Tolland⟧, passport number ⟦PASSPORT#b:B00000002⟧.
+Send any itinerary changes for both passengers to ⟦EMAIL#a+b:flight.desk@example.org⟧.
+Is a folding stroller allowed in the overhead bin?
+The gate agent just paged ⟦PERSON#?:Robin⟧. Which passenger should go up there?
+I used an expired passport for ⟦PERSON#b:Robin Tolland⟧ by mistake. The current passport number is ⟦PASSPORT#b!:C00000003⟧.
+Will the meal requests carry over if we switch flights?
+I have a loose page with passport number ⟦PASSPORT#?:B00000002⟧ and no name. Can you match it to anyone?
+Which traveler is flying on passport ⟦PASSPORT#a:A00000001⟧?
+Text ⟦PERSON#b:Robin Tolland⟧ at ⟦PHONE#b:+1 202 555 0163⟧ when the new seats are confirmed.

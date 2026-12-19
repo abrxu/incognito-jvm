@@ -1,0 +1,7 @@
+We digitised two cardboard boxes of museum accession forms and I'm trying to locate the original courier receipts.
+The donor [[PERSON|Evelyn Lanch]] shipped her sketches from [[ADDRESS|905 Thistlebrook Drive, Apt 9]]. Her receipt lists passport number [[PASSPORT|XZ5910246]].
+Another donor was [[PERSON|Perry Nettleford]] with a return address of [[ADDRESS|19 Birchglass Avenue]]. The SSN field contains [[SSN|987-65-4320]].
+The entry for [[PERSON|Evelyn Lanch]] was ticked in blue. Her passport still reads [[PASSPORT|XZ5910246]].
+I just got another page from the registrar: surname entered as [[PERSON|L a n c h]], with the first name [[PERSON|Evelyn]] on a separate line.
+Please respond to [[EMAIL|register-desk@example.com]]; the previous receipt was forwarded from that same address.
+Both crates have catalog codes [[CONTROL|GL-4429]] and [[CONTROL|SK-8901]]. The shipment date was [[CONTROL|11/18/2025]].

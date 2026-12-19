@@ -1,0 +1,15 @@
+Oi! Qual é o prazo de entrega para pedidos feitos hoje?
+Pedido 00000000000 devolvido ao remetente.
+<produto><ean>0000000000000</ean><saldo>42</saldo></produto>
+{"id":"11111111111","status":"pendente","nome":"Cadeira de escritório"}
+O horário de atendimento é das 08:00 às 18:00.
+CNPJ e CPF são obrigatórios nesta tela?
+A fatura vence em 21/11/2026. Total: R$ 123,45.
+A previsão é de chuva em São Paulo.
+{"release":"2026-05-10","build":12345678901}
+<email>indisponível</email><telefone>não informado</telefone>
+Envio de e-mail falhou com erro HTTP 503.
+Use o nome de usuário no formato nome [arroba] domínio.
+O contrato nº 20260100001 foi encerrado.
+Acesse https://example.org/ajuda para verificar as opções.
+📦 Rastreamento de carga: BR0000000000XX.

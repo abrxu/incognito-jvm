@@ -1,0 +1,10 @@
+Quero inscrever a ⟦PERSON#a:Marina Duarte⟧ na turma de remo de sábado. O RG dela é ⟦RG#a:00.000.027-4⟧.
+A ⟦PERSON#b:Marina Lopes⟧ vai remar na mesma dupla. O e-mail dela é ⟦EMAIL#b:marina.lopes@example.org⟧.
+As duas deixaram o telefone da república como contato de emergência, ⟦PHONE#a+b:(21) 3000-0148⟧.
+Tem colete infantil no catálogo de equipamentos?
+O treinador escreveu que a ⟦PERSON#?:Marina⟧ vai ficar na proa. Qual delas?
+Inverti dois algarismos na ficha da ⟦PERSON#a:Marina Duarte⟧. Corrige o RG dela pra ⟦RG#a!:00.000.072-4⟧, por favor.
+Onde dá pra guardar a mochila durante o treino?
+Sobrou uma cópia sem foto nem nome, só com o RG ⟦RG#?:00.000.027-4⟧. Dá pra saber de quem é?
+Quem recebe os avisos pelo e-mail ⟦EMAIL#b:marina.lopes@example.org⟧?
+Confere se na lista de embarque a ⟦PERSON#a:Marina Duarte⟧ já aparece com o RG ⟦RG#a:00.000.072-4⟧.

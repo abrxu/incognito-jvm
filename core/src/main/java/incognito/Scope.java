@@ -1,0 +1,261 @@
+package incognito;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.regex.Pattern;
+
+public final class Scope implements AutoCloseable {
+    public record Span(int start, int end, String token) {}
+    public record Edge(String source, String relation, String target) {}
+    public record Mention(Set<String> candidates, Optional<String> resolved) {
+        public Mention {
+            candidates = Set.copyOf(candidates);
+        }
+    }
+    public record Graph(Set<Edge> edges, Map<String, Mention> mentions) {
+        public Graph {
+            edges = Set.copyOf(edges);
+            mentions = Map.copyOf(mentions);
+        }
+    }
+    private record Entry(String type, String original) {
+        @Override
+        public String toString() {
+            return "Entry[type=" + type + "]";
+        }
+    }
+
+    private static final Pattern LABEL = Pattern.compile("[A-Z][A-Z0-9_]{0,47}");
+    static final Pattern TOKEN = Pattern.compile("<[A-Z][A-Z0-9_]{0,47}:[0-9a-f]{32}>");
+    private final Map<String, Entry> entries = new HashMap<>();
+    private final Map<String, String> candidatesById = new HashMap<>();
+    private final Map<String, String> idsByCandidate = new HashMap<>();
+    private final Set<Edge> edges = new HashSet<>();
+    private final Map<String, Mention> mentions = new HashMap<>();
+    private boolean closed;
+
+    public synchronized String issue(String type, String original) {
+        checkOpen();
+        if (!LABEL.matcher(type).matches() || original.isBlank() || TOKEN.matcher(original).find()) {
+            throw new IllegalArgumentException("Invalid type or original");
+        }
+        String token = "<" + type + ":" + UUID.randomUUID().toString().replace("-", "") + ">";
+        entries.put(token, new Entry(type, original));
+        return token;
+    }
+
+    public synchronized String pending(String type, String original, Set<String> candidates) {
+        checkOpen();
+        var mention = new Mention(candidates, Optional.empty());
+        if (mention.candidates().size() < 2) {
+            throw new IllegalArgumentException("Expected multiple candidates");
+        }
+        for (var candidate : mention.candidates()) {
+            if (!entry(candidate).type().equals(type) || mentions.containsKey(candidate)) {
+                throw new IllegalArgumentException("Expected concrete candidates of matching type");
+            }
+        }
+        var token = issue(type, original);
+        mentions.put(token, mention);
+        return token;
+    }
+
+    public synchronized void registerApplicationId(String candidate, String applicationId) {
+        entry(candidate);
+        if (mentions.containsKey(candidate) || applicationId == null || applicationId.isBlank()
+                || TOKEN.matcher(applicationId).find()) {
+            throw new IllegalArgumentException("Expected a concrete candidate and an application ID");
+        }
+        if (!candidate.equals(candidatesById.getOrDefault(applicationId, candidate))
+                || !applicationId.equals(idsByCandidate.getOrDefault(candidate, applicationId))) {
+            throw new IllegalArgumentException("Conflicting application ID binding");
+        }
+        candidatesById.put(applicationId, candidate);
+        idsByCandidate.put(candidate, applicationId);
+    }
+
+    public synchronized void confirmByApplicationId(String mention, String applicationId) {
+        checkOpen();
+        var candidate = candidatesById.get(applicationId);
+        if (candidate == null) {
+            throw new IllegalArgumentException("Unknown application ID");
+        }
+        confirm(mention, candidate);
+    }
+
+    public synchronized void confirm(String token, String candidate) {
+        checkOpen();
+        var mention = mentions.get(token);
+        if (mention == null || mention.resolved().isPresent() || !mention.candidates().contains(candidate)) {
+            throw new IllegalArgumentException("Invalid confirmation");
+        }
+        mentions.put(token, new Mention(mention.candidates(), Optional.of(candidate)));
+    }
+
+    public synchronized void link(String source, String relation, String target) {
+        entry(source);
+        entry(target);
+        if (!LABEL.matcher(relation).matches()) {
+            throw new IllegalArgumentException("Invalid relation");
+        }
+        edges.add(new Edge(source, relation, target));
+    }
+
+    public synchronized void unlink(String source, String relation, String target) {
+        entry(source);
+        entry(target);
+        if (!edges.remove(new Edge(source, relation, target))) {
+            throw new IllegalArgumentException("Unknown relationship");
+        }
+    }
+
+    synchronized Scope copy() {
+        checkOpen();
+        var result = new Scope();
+        result.entries.putAll(entries);
+        result.candidatesById.putAll(candidatesById);
+        result.idsByCandidate.putAll(idsByCandidate);
+        result.edges.addAll(edges);
+        result.mentions.putAll(mentions);
+        return result;
+    }
+
+    synchronized int referenceCount() {
+        checkOpen();
+        return entries.size();
+    }
+
+    public synchronized Graph snapshot() {
+        checkOpen();
+        return new Graph(edges, mentions);
+    }
+
+    public record ProtectedText(String text, List<String> tokens) {
+        public ProtectedText {
+            tokens = List.copyOf(tokens);
+        }
+
+        @Override
+        public String toString() {
+            return "ProtectedText[tokens=" + tokens.size() + "]";
+        }
+    }
+
+    public ProtectedText detectAndProtect(String text, Detector detector) {
+        checkOpen();
+        return protectHits(text, detect(text, detector));
+    }
+
+    static List<Detector.Hit> detect(String text, Detector detector) {
+        try {
+            return List.copyOf(detector.detect(text));
+        }
+        catch (RejectedExecutionException failure) {
+            throw new RejectedExecutionException("Local detection overloaded");
+        }
+        catch (RuntimeException failure) {
+            throw new IllegalStateException("Local detection failed");
+        }
+    }
+
+    private synchronized ProtectedText protectHits(String text, List<Detector.Hit> hits) {
+        checkOpen();
+        var spans = new ArrayList<Span>();
+        try {
+            for (var hit : hits) {
+                String token = issue(hit.type(), text.substring(hit.start(), hit.end()));
+                spans.add(new Span(hit.start(), hit.end(), token));
+            }
+            return new ProtectedText(protect(text, spans), spans.stream().map(Span::token).toList());
+        } catch (RuntimeException failure) {
+            spans.forEach(span -> entries.remove(span.token()));
+            throw new IllegalStateException("Detection or substitution failed");
+        }
+    }
+
+    public synchronized String protect(String text, List<Span> spans) {
+        checkOpen();
+        if (TOKEN.matcher(text).find()) {
+            throw new IllegalArgumentException("Reserved token in raw input");
+        }
+        var output = new StringBuilder();
+        int cursor = 0;
+        for (var span : spans.stream().sorted(Comparator.comparingInt(Span::start)).toList()) {
+            var original = entry(span.token()).original();
+            if (span.start() < cursor || span.end() > text.length() || span.end() <= span.start()
+                    || span.end() - span.start() != original.length() || !text.startsWith(original, span.start())) {
+                throw new IllegalArgumentException("Overlapping or mismatched span");
+            }
+            output.append(text, cursor, span.start()).append(span.token());
+            cursor = span.end();
+        }
+        return output.append(text, cursor, text.length()).toString();
+    }
+
+    public synchronized Set<String> referencesFor(String type, String original) {
+        checkOpen();
+        var match = new Entry(type, original);
+        var references = new HashSet<String>();
+        entries.forEach((token, entry) -> {
+            if (match.equals(entry)) {
+                references.add(token);
+            }
+        });
+        return Set.copyOf(references);
+    }
+
+    synchronized String confirmedReferences(String text) {
+        checkOpen();
+        return TOKEN.matcher(text).replaceAll(match -> {
+            var mention = mentions.get(match.group());
+            return mention == null ? match.group() : mention.resolved().orElse(match.group());
+        });
+    }
+
+    public synchronized String restore(String text, Set<String> allowed) {
+        checkOpen();
+        var matcher = TOKEN.matcher(text);
+        var result = new StringBuilder();
+        while (matcher.find()) {
+            var token = matcher.group();
+            if (!allowed.contains(token)) {
+                throw new IllegalArgumentException("Disclosure denied");
+            }
+            matcher.appendReplacement(result, java.util.regex.Matcher.quoteReplacement(entry(token).original()));
+        }
+        return matcher.appendTail(result).toString();
+    }
+
+    private Entry entry(String token) {
+        checkOpen();
+        var entry = entries.get(token);
+        if (entry == null) {
+            throw new IllegalArgumentException("Unknown token");
+        }
+        return entry;
+    }
+
+    public synchronized void checkOpen() {
+        if (closed) {
+            throw new IllegalStateException("Scope closed");
+        }
+    }
+
+    @Override
+    public synchronized void close() {
+        closed = true;
+        entries.clear();
+        candidatesById.clear();
+        idsByCandidate.clear();
+        edges.clear();
+        mentions.clear();
+    }
+}

@@ -1,0 +1,8 @@
+The booking is under ⟦PERSON:Elise M. Rowe⟧, passport ⟦PASSPORT:XA 8042196⟧, departing Friday.
+Is the airport shuttle still included with the late check-in option?
+Please send the itinerary to ⟦EMAIL:elise.rowe@example.org⟧ and note ⟦ADDRESS:18 Lantern Quay, Bellhaven, ZZ 20481⟧.
+Could you add ⟦PERSON:Bea Lorne⟧ to the shuttle request, booking ⟦DOCUMENT:BK-88201⟧?
+My date of birth is ⟦DATE_OF_BIRTH:07/14/1991⟧; the driver license is ⟦DRIVER_LICENSE:D-77-204-991⟧.
+The fare receipt for ⟦PERSON:Bea Lorne⟧ is ⟦DOCUMENT:RCPT-3907⟧.
+Contact ⟦PERSON:Jonah Vale⟧ at ⟦PHONE:(415) 555 0129⟧ if the gate changes; his booking code is ⟦DOCUMENT:TRIP-50931⟧.
+The map preview seems to show the old terminal entrance.

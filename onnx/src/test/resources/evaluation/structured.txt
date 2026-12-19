@@ -1,0 +1,15 @@
+{"nome":"⟦PERSON:João Silva⟧","cpf":"⟦CPF:000.000.000-00⟧","status":"ativo"}
+<cliente><nome>⟦PERSON:Ana Souza⟧</nome><email>⟦EMAIL:ana@example.org⟧</email></cliente>
+{"telefone":"⟦PHONE:+5500900000000⟧","tipo":"celular"}
+<cadastro cnpj="⟦CNPJ:00.000.000/0000-00⟧" inscricao="ISENTO"/>
+{"cep":"⟦CEP:00000-004⟧","endereco":"⟦ADDRESS:Rua Simulada, 00⟧"}
+<titular rg="⟦RG:00.000.000-0⟧" nascimento="⟦DATE_OF_BIRTH:1991-07-24⟧">⟦PERSON:Maria Torres⟧</titular>
+cliente=⟦PERSON:José da Luz⟧;cpf=⟦CPF:44444444444⟧;canal=web
+{"clientes":[{"nome":"⟦PERSON:Ana⟧"},{"nome":"⟦PERSON:Pedro⟧"}]}
+{"email":"⟦EMAIL:márcia+teste@example.org⟧","id":42}
+POST /pedidos?cpf=⟦CPF:55555555555⟧&status=aberto
+<contato>⟦EMAIL:vendas@example.net⟧</contato><contato>⟦EMAIL:contato@example.com⟧</contato>
+| ⟦PERSON:Diego Mota⟧ | ⟦DATE_OF_BIRTH:19/08/1988⟧ | ⟦PHONE:00 90000-0005⟧ |
+{"cnpj":"⟦CNPJ:22222222222222⟧","email":"⟦EMAIL:financeiro@example.org⟧"}
+<chat role="user">😃 Meu nome é ⟦PERSON:Luís Eduardo⟧.</chat>
+{"cpf":"⟦CPF:666.666.666-66⟧","cpfAnterior":"⟦CPF:777.777.777-77⟧"}

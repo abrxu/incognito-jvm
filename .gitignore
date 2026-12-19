@@ -1,0 +1,15 @@
+build/
+target/
+
+*.onnx
+models/
+*.safetensors
+
+.DS_Store
+.idea/
+*.iml
+*.log
+.env
+.env.*
+__pycache__/
+*.pyc

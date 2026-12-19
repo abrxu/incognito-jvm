@@ -1,0 +1,10 @@
+A ⟦PERSON#a:Júlia Vilar⟧ quer fazer torno no sábado. Anota o celular dela, ⟦PHONE#a:(20) 98814-0632⟧.
+A ⟦PERSON#b:Júlia Nobre⟧ vem pra aula de esmaltação. O e-mail dela é ⟦EMAIL#b:j.nobre@example.org⟧.
+As duas vão usar o mesmo vale-presente, ⟦DOCUMENT#a+b:VALE-72561⟧.
+O avental tá incluído ou tem que levar de casa?
+No bilhete só diz que a ⟦PERSON#?:Júlia⟧ vai chegar atrasada. Qual delas?
+Copiei errado o celular da ⟦PERSON#a:Júlia Vilar⟧. O certo é ⟦PHONE#a!:(20) 98814-0362⟧.
+Ah, dá pra queimar uma peça feita em outro ateliê?
+Achei ⟦PHONE#?:(20) 98814-0632⟧ num papel solto. De quem é esse contato?
+Reenvia a lista de materiais pra ⟦PERSON#b:Júlia Nobre⟧ em ⟦EMAIL#b:j.nobre@example.org⟧.
+A ⟦PERSON#a:Júlia Vilar⟧ quer trocar a aula dela pra domingo. Tem vaga?

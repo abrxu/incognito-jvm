@@ -1,0 +1,28 @@
+o porteiro anotou «⟦PERSON:Maíra  D’Anzel⟧» no caderno. é com apóstrofo mesmo, tá?
+Meu zap mudou, salva aí ⟦PHONE:+55 (11) 90000‑0186⟧ e apaga o antigo.
+tenta por aqui, o formulário corta o arroba → ⟦EMAIL:flora.pedidos+nf [arroba] exemplo [ponto] test⟧
+A obra tá no km 241 da BR‑101, sentido sul. Prazo da faixa 2 agora é 11/08/2027.
+copiei da foto da ficha: NOME ⟦PERSON:Luísa de Valdouro⟧ | NASC ⟦DATE_OF_BIRTH:07 . 03 . 1986⟧ | R.G. ⟦RG:00 000 018-X⟧
+Entrega na ⟦ADDRESS:Tv. das Sete Lunetas, 31-B, fundos⟧. O CEP que aparece no app tá errado, usa ⟦CEP:00012‑340⟧.
+no pix escolhe cpf e junta os pedaços: ⟦CPF:123 456 789 09⟧. favorecido ⟦PERSON:Ivo Quentaluz⟧.
+NF‑e 000.123.456, série 09, lote 2024/0001. O total de R$ 1.990,00 já inclui frete?
+Reenvia só a linha que falhou? {"cnpj":"⟦CNPJ:12.345.678 / 0001 - 95⟧","contato":"⟦PERSON:Naiara Vésperi⟧"}
+não liga agora! anota o fixo ⟦PHONE:zero onze, dois zero zero zero, zero um sete três⟧, chama depois das seis
+Esconderam o meu e-mail com espaços na ata, mas ainda dá pra ler: ⟦EMAIL:caio . lins @ example . org⟧.
+A gráfica pede papel A4, fonte Times New Roman 12 e margens de 2,5 cm. Confirma?
+Apaga o anexo, dá pra ver tudo no verso do cartão, inclusive o número ⟦CREDIT_CARD:４１１１ １１１１ １１１１ １１１１⟧.
+Do check-in ficou assim: surname, given names = ⟦PERSON:Ferralume, Tomás⟧ / passaporte nº ⟦PASSPORT:ZZ 000 012⟧ / vence em 09/2030.
+a data é por extenso pq confundiram mês com dia. nasci em ⟦DATE_OF_BIRTH:três de julho de mil novecentos e noventa e dois⟧.
+No log do cliente veio remote_addr=[⟦IP_ADDRESS:2001:db8:15::7⟧]:8443, com dois acessos seguidos.
+Reverte a versão 3.14.159 do pacote @exemplo/cli e roda o job #01998 de novo.
+eu, ⟦PERSON:João‐Vítor da Marévia⟧, autorizo a retirada por ⟦PERSON:Íris Nuvélio⟧ até amanhã às 17h.
+meu cadastro tá sem o dígito no fim — c​p​f: ⟦CPF:111.444.​777-35⟧
+Deixa na portaria, por favor. End. ⟦ADDRESS:Alameda Fiandeiros de Névoa, nº 8, bl. C, ap 42⟧ (interfone quebrado).
+Hoje o almoço é arroz à grega, carne de sol e pé de moleque. Dá pra reservar 11 lugares pras 12h30?
+A moça pediu o nº de registro da CNH, escrevi ⟦DRIVER_LICENSE:000 000 012 34⟧ no papel amarelo.
+manda a segunda via p/ ⟦EMAIL:nina_recibos＠example．com⟧ c/c ⟦EMAIL:arquivo-nf@example.net⟧, pfv
+na etiqueta, onde diz destinatário, põe ⟦PERSON:Moácir dos Ventos Claros⟧. telefone de recado ⟦PHONE:(21) 9 0000 00 82⟧.
+Comprei o domínio ontem. O campo de contato tá vazio, aparece só a dica «use arroba e pelo menos um ponto».
+o código postal de casa? ⟦CEP:00 000 128⟧. o último algarismo parece um três mas é oito
+Achei a carteirinha no táxi. Consta ⟦PERSON:Anaïs Pontalva⟧, título de eleitor nº ⟦DOCUMENT:0000 0000 0019⟧.
+Faz o estorno pra mesma conta de fora. No PDF veio I B A N  ⟦IBAN:GB82 WEST 1234 5698 7654 32⟧.

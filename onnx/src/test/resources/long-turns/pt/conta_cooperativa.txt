@@ -1,0 +1,40 @@
+Tô ajudando a ⟦PERSON#a:Rita Avelar⟧ a abrir a conta da cooperativa. Ela é a tesoureira.
+A outra pessoa que assina é ⟦PERSON#b:Rita Campos⟧, nossa presidente.
+As duas estão vinculadas ao mesmo CNPJ, ⟦CNPJ#a+b:00.000.000/0000-31⟧.
+Dá pra deixar o pagamento pendente até a segunda assinatura?
+A ficha da ⟦PERSON#a:Rita Avelar⟧ voltou sem o CPF. Anota aí, ⟦CPF#a:000.000.031-00⟧.
+Na segunda ficha veio assim: nome=⟦PERSON#b:Rita Campos⟧ | CPF=⟦CPF#b:000.000.032-00⟧.
+O convite da tesoureira deve ir pra ⟦EMAIL#a:rita.caixa@example.org⟧.
+O da presidente vai pra ⟦EMAIL#b:rita.pres@example.net⟧, por favor.
+O suporte respondeu só “falta a assinatura da ⟦PERSON#?:Rita⟧”. Qual das duas?
+A ⟦PERSON#b:Rita Campos⟧ disse que já assinou pelo computador.
+Os arquivos de remessa podem ser enviados em lote?
+O telefone da sede, que as duas usam, é ⟦PHONE#a+b:(00) 3200-7040⟧.
+Pra facilitar a consulta, juntei as duas no protocolo ⟦DOCUMENT#a+b:COOP-43051⟧.
+Chegou uma devolução de e-mail. Corrige o da tesoureira pra ⟦EMAIL#a!:rita.tesouraria@example.org⟧.
+O endereço ⟦EMAIL#?:rita.caixa@example.org⟧ ainda está aparecendo no convite antigo.
+Confere se o CPF ⟦CPF#b:000.000.032-00⟧ ficou mesmo na ficha da presidente.
+No extrato, os centavos vêm separados por vírgula ou por ponto?
+A presidente quer receber o código no celular dela. No lugar do fixo, usa ⟦PHONE#b!:(00) 90000-7041⟧.
+Então o telefone ⟦PHONE#a:(00) 3200-7040⟧ continua pra tesoureira, certo?
+O gerente mandou em inglês: “Can you confirm which ⟦PERSON#?:Rita⟧ has access to the payroll file?”
+Quem fecha a folha é ⟦PERSON#a:Rita Avelar⟧. Pode indicar onde ela consulta os acessos?
+Acabei de falar com a presidente. Faltou conferir o último dígito. Corrige o celular pra ⟦PHONE#b!:(00) 90000-7047⟧.
+Um arquivo com cem pagamentos ocupa uma linha ou cem no histórico?
+Achei um aviso de tentativa de envio para ⟦PHONE#?:(00) 90000-7041⟧. Esse celular não serve mais.
+A abertura da conta saiu no CNPJ ⟦CNPJ#a+b:00.000.000/0000-31⟧ mesmo?
+Na central separaram os pedidos. Agora o protocolo da ⟦PERSON#b:Rita Campos⟧ é ⟦DOCUMENT#b!:COOP-43077⟧.
+O protocolo ⟦DOCUMENT#a:COOP-43051⟧ continua aberto pra outra assinatura.
+Tem um comprovante de depósito sem nome, só com o CPF ⟦CPF#a:000.000.031-00⟧. É da tesoureira?
+A presidente me repassou o print: {"email":"⟦EMAIL#b:rita.pres@example.net⟧","status":"pendente"}.
+Mais uma troca na tesouraria. O e-mail definitivo é ⟦EMAIL#a!:financeiro.caixa@example.org⟧.
+O limite de aprovação vale também no fim de semana?
+Ainda chega notificação em ⟦EMAIL#?:rita.tesouraria@example.org⟧. Tem como revogar esse envio?
+Na lista de responsáveis consta só ⟦PERSON#?:Rita⟧, sem sobrenome. Consigo consultar pelo protocolo?
+Procura pelo protocolo ⟦DOCUMENT#b:COOP-43077⟧ e confere o cadastro da ⟦PERSON#b:Rita Campos⟧.
+No celular ⟦PHONE#b:(00) 90000-7047⟧ chegou um aviso de aprovação duplicado.
+A ⟦PERSON#a:Rita Avelar⟧ conseguiu entrar com ⟦EMAIL#a:financeiro.caixa@example.org⟧.
+A ficha do protocolo ⟦DOCUMENT#a:COOP-43051⟧ ainda mostra o e-mail ⟦EMAIL#?:rita.caixa@example.org⟧ no rodapé. Isso muda a assinatura?
+Dá pra exportar o relatório em PDF sem o logotipo?
+Confirma os dois contatos atuais, ⟦EMAIL#a:financeiro.caixa@example.org⟧ e ⟦EMAIL#b:rita.pres@example.net⟧.
+Pra encerrar, quem assina junto com ⟦PERSON#a:Rita Avelar⟧ no CNPJ ⟦CNPJ#a+b:00.000.000/0000-31⟧ é ⟦PERSON#b:Rita Campos⟧, certo?

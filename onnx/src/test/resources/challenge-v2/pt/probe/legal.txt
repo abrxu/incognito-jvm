@@ -1,0 +1,8 @@
+Estou juntando os dados que faltam na minuta de autorização para a viagem.
+O outorgante é ⟦PERSON:Renilda Maiara das Neves Cedral⟧ e o CPF declarado por ela é ⟦CPF:000.194.836-00⟧.
+Na digitalização o RG ficou separado por espaços: ⟦RG:00 419 763 0⟧.
+O passaporte que preciso pôr no campo de identificação é ⟦PASSPORT:ZZ004271⟧.
+Há também o número de registro da CNH, que é ⟦DOCUMENT:00018324600⟧.
+A data de nascimento da outra titular do processo, ⟦PERSON:Viviane Analu de Brito Jardim⟧, é ⟦DATE_OF_BIRTH:09-11-1982⟧.
+Para continuar, o número de inscrição do escritório é ⟦CNPJ:00.803.142/0000-00⟧.
+O prazo da autorização será de 120 dias a partir da assinatura.

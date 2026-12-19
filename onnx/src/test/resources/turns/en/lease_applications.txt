@@ -1,0 +1,10 @@
+I'm processing a rental application for ⟦PERSON#a:Robin Halden⟧. The callback number is ⟦PHONE#a:(312) 555-0147⟧.
+The other applicant is ⟦PERSON#b:Robin Merritt⟧. Send the signature request to ⟦EMAIL#b:robin.merritt@example.net⟧.
+I put both applicants on lease ⟦DOCUMENT#a+b:LSE-48261⟧.
+Does the pet policy cover foster dogs?
+There's a sticky note that says “⟦PERSON#?:Robin⟧ wants a garage key.” Which applicant should I ask?
+I mixed up the units. The correct lease for ⟦PERSON#a:Robin Halden⟧ is ⟦DOCUMENT#a!:LSE-48216⟧.
+I also copied the phone number for ⟦PERSON#a:Robin Halden⟧ wrong. Change it to ⟦PHONE#a!:(312) 555-0174⟧.
+Can I export the maintenance log as a spreadsheet?
+There's a missed call from ⟦PHONE#?:(312) 555-0147⟧ with no caller ID. Do we know who called?
+Whose name is still on lease ⟦DOCUMENT#b:LSE-48261⟧?

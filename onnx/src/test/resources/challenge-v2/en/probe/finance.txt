@@ -1,0 +1,8 @@
+Could you update the account to ⟦PERSON:Marin Oakes⟧? My reference is ⟦DOCUMENT:QF-381-992⟧.
+The dashboard says the monthly summary is ready, but the chart still looks odd.
+Please call me at ⟦PHONE:+1 (202) 555-0146⟧ after lunch about ⟦CREDIT_CARD:4111 1111 1111 1088⟧.
+Please attach note ⟦DOCUMENT:NOTE-6149⟧ to ⟦PERSON:Uma Reed⟧’s profile.
+For the transfer, use ⟦IBAN:GB00 NWBK 0000 0000 0000 00⟧ for ⟦PERSON:Theo Venn-James⟧.
+The fee question is for ⟦PERSON:Uma Reed⟧, account ⟦DOCUMENT:AC-50182⟧.
+My login email is spelled aloud as ⟦EMAIL:ada dot wren at example dot org⟧, and the backup number is ⟦PHONE:202.555.0178⟧.
+The pie chart uses colors that are hard to distinguish in dark mode.

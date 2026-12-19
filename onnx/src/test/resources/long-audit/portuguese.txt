@@ -1,0 +1,30 @@
+A agrônoma ⟦PERSON:Lívia Serradouro⟧ deixou o laudo. Manda a segunda via pra ⟦EMAIL:livia.campo@example.org⟧, por favor.
+Na lista do ônibus, o nome é ⟦PERSON:Raul Pontemar⟧ e o CPF termina errado. O certo é ⟦CPF:000.000.073-00⟧.
+A colheita rendeu 1.280 sacas em 32 hectares, dá pra calcular a média?
+Dá pra devolver o crachá no último dia? Minha matrícula é ⟦DOCUMENT:RH-000731⟧.
+O eletricista vai precisar do endereço de casa, ⟦ADDRESS:Rua do Mastro de Papel, 44⟧, CEP ⟦CEP:00000-084⟧.
+O erro HTTP 409 apareceu depois que troquei o tamanho da camiseta no carrinho.
+Na contratação de ⟦PERSON:Eva Candeiral⟧ ficou faltando a data de nascimento, ⟦DATE_OF_BIRTH:23/11/1997⟧.
+A conexão mudou e tô sem internet. Liga no meu celular ⟦PHONE:(00) 90000-0165⟧ antes de fechar o embarque?
+O portão de embarque mudou de B12 para B14. O voo continua às 18h20?
+A nota da barraca de cafés saiu pro CNPJ ⟦CNPJ:00.000.000/0000-73⟧. Tem como estornar?
+Reenvia o convite da defesa para ⟦EMAIL:caio.banca+teses@example.org⟧. Faltou o sinal de mais da primeira vez.
+No ensaio de tração o aço rompeu a 425 MPa, antes da deformação prevista.
+Pra retirar a prensa, o motorista ⟦PERSON:Ivo Velabranca⟧ apresentou a CNH ⟦DRIVER_LICENSE:00000000168⟧.
+A etiqueta da mochila rasgou. O meu nome é ⟦PERSON:Bia Lumez⟧, e o telefone de casa é ⟦PHONE:(00) 3000-0126⟧.
+O manual da bomba recomenda seguir a ISO 9001 e registrar a inspeção no fim do turno.
+A conta de acesso remoto é minha. O último login foi do IP ⟦IP_ADDRESS:192.0.2.36⟧.
+Minha irmã ⟦PERSON:Rute Amendoal⟧ também vai assinar o contrato. Segue o RG dela, ⟦RG:00.000.041-X⟧.
+A tinta da fachada é a de referência azul ou a cinza? Na lata só tem a cor e o volume.
+Acho que errei a digitação do meu e-mail. Por extenso fica ⟦EMAIL:lia ponto fibras arroba example ponto org⟧.
+No guichê eu disse ⟦PERSON:Nina Fozalta⟧. My new passport number is ⟦PASSPORT:ZZ000023⟧.
+A feira abre em 12/09/2028 e termina no domingo seguinte. Quantas diárias eu reservo?
+Corrigindo o endereço da entrega, é ⟦ADDRESS:Avenida do Cata-vento Azul, 17⟧. O interfone quebrou.
+Na ficha veio meu sobrenome com um erre só. Confirma se já aparece ⟦PERSON:Olga Marrelo⟧ no sistema?
+Temos 240 caixas de 12 mudas, mas só 19 bandejas vazias. Quantas faltam?
+O reembolso caiu no cartão ⟦CREDIT_CARD:0000 0000 0000 0184⟧. Pode confirmar a data da operação?
+Pro corretor da seguradora, anota meu CPF assim mesmo, com os espaços, ⟦CPF:000 000 091 00⟧.
+Qual é a diferença entre a peça de catálogo EX-78004 e a EX-78005?
+A credencial de ⟦PERSON:Noé Vargaluz⟧ foi pro spam. Reenvia pra ⟦EMAIL:noe.mesa@example.org⟧ antes da palestra?
+No formulário da cooperativa, telefone pra contato ⟦PHONE:+55 00 90000-0142⟧. Pode mandar a senha por mensagem?
+Consegue converter 25 graus Celsius em Fahrenheit sem arredondar?

@@ -1,0 +1,6 @@
+O titular ⟦PERSON#p1:João Silva⟧ pediu revisão do benefício. CPF ⟦CPF#p1:000.000.000-00⟧.
+Na mesma família está ⟦PERSON#p2:João Pereira⟧. O CPF dele é ⟦CPF#p2:111.111.111-11⟧.
+O ⟦PERSON#?:João⟧ enviou o comprovante ontem. Pode verificar?
+Confirmado no portal, quem enviou foi ⟦PERSON#p2:João Pereira⟧.
+O titular é ⟦PERSON#p1:João Silva⟧. Não troque os comprovantes dos dois.
+Consulte a última solicitação de ⟦PERSON#p2:João Pereira⟧, CPF ⟦CPF#p2:111.111.111-11⟧.

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spring Incognito · Trace explorer</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#192e28;--green:#11654c;--line:#d8e0d8;--muted:#52665e;--paper:#f6f7f2}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.6 system-ui,sans-serif}
+main,header{max-width:1140px;margin:auto;padding:0 4vw}
+header,.row,nav,button{display:flex;align-items:center;gap:12px}
+header,.row{justify-content:space-between}
+header{padding-block:22px;border-bottom:1px solid var(--line);font-weight:700;letter-spacing:-.4px}
+.brand{display:flex;align-items:center;gap:10px}
+small,.cap,code,pre,mark{font-family:ui-monospace,monospace}
+small,.cap{font-size:11px;text-transform:uppercase;letter-spacing:1.3px;font-weight:600;color:var(--muted)}
+.dot{display:inline-block;background:#3c9469;height:7px;width:7px;border-radius:50%;margin-right:6px}
+h1{font:normal clamp(38px,5vw,58px)/1.1 Georgia,serif;letter-spacing:-1.6px;margin:38px 0 10px}
+p{margin:0;color:var(--muted)}
+nav{border-bottom:1px solid var(--line);margin:22px 0;gap:clamp(12px,2.2vw,26px);flex-wrap:wrap}
+button{font:600 13px system-ui;border:1px solid var(--line);background:#fff;color:var(--green);padding:9px 14px;border-radius:7px;cursor:pointer}
+button:hover{background:#eaf3e9}
+nav button{border:0;border-radius:0;border-bottom:3px solid transparent;padding:14px 2px;background:none;color:var(--muted);font-size:15px}
+nav button[aria-pressed=true]{border-color:var(--green);color:var(--green)}
+h2,h3{margin:0;letter-spacing:-.5px;line-height:1.3}
+h2{font-size:22px}h3{font-size:17px}
+.layout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(240px,1fr);gap:20px;margin:20px 0 44px;align-items:start}
+section,aside{background:white;border:1px solid var(--line);border-radius:15px;overflow:hidden}
+article,aside{padding:22px}
+article+article{border-top:1px solid var(--line)}
+article .row{min-height:36px}
+.copy,pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0 0;line-height:1.8}
+mark{background:#dff4e8;color:#084d38;border-radius:4px;font-size:13px;padding:2px 3px;box-decoration-break:clone}
+.dark.blocked{background:#6e3026}.blocked .copy{color:#ffe5bd}.blocked p{color:#fff;margin-top:12px;font-size:14px}
+.dark{background:#133d33;color:#fff}
+.dark mark{background:#29574c;color:#c2f5be}
+.dark button{color:white;background:transparent;border-color:#799b8c}
+.dark button:hover{background:#29574c}
+pre{font-size:12px;max-height:420px;overflow:auto;color:#d4f6e2}
+.dark small{color:#c2f5be}#tool{border-top:1px solid #4c7066;margin-top:18px;padding-top:14px}aside p,footer{font-size:13px;line-height:1.55;color:var(--muted);margin-top:10px}
+.item{border-top:1px solid var(--line);margin-top:16px;padding-top:14px;overflow-wrap:anywhere}
+.item code{font-size:12px;color:var(--green);display:block}
+.item strong{display:block;font-size:15px}
+.edge{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:12px;font-size:12px}
+.edge span{color:var(--muted);font-size:11px;text-align:center;flex:1;overflow-wrap:anywhere;border-bottom:1px solid #8ab39e}
+.edge b{background:#e0efe6;border:1px solid #badacc;color:#115b43;max-width:34%;overflow-wrap:anywhere;padding:7px;border-radius:15px}
+footer{padding:0 0 34px}
+#turns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:20px}
+#turns button{justify-content:center;gap:9px;padding:10px}
+#turns button span{font:12px ui-monospace,monospace}
+#turns button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+#note{font-size:14px;max-width:840px;margin-top:8px}
+#earlier{border-bottom:1px solid #4c7066;padding-bottom:14px;margin:8px 0 14px}
+#earlier .copy{font-size:14px;margin-top:6px;color:#dce9de}
+#earlier .copy:last-child{margin-bottom:0}
+@media(max-width:580px){#turns{grid-template-columns:1fr 1fr}#turns button{font-size:12px;padding:8px}}
+[hidden]{display:none!important}
+@media(max-width:740px){.layout{grid-template-columns:1fr}nav{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}nav button{font-size:13px;justify-content:center}header small{font-size:9px}.row{flex-wrap:wrap}article,aside{padding:17px}}
+@media(prefers-reduced-motion:no-preference){button{transition:background .16s}}
+</style>
+<header>
+<div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#11654c"/><path d="M6 12h20l-2 7q-4 6-8 0-5 6-8 0z" fill="#d4f9c8"/><path d="M10 16l3 1m6 0 3-1" stroke="#11654c" stroke-width="2" stroke-linecap="round"/></svg> Spring Incognito</div>
+<small><i class="dot"></i>Offline replay</small>
+</header>
+<main>
+<h1>Follow the data.</h1>
+<p>Follow a synthetic conversation and inspect the JSON sent to a simulated provider.</p>
+<nav aria-label="Scenarios"></nav>
+<div id="turns" role="group" aria-label="Conversation turns"></div>
+<div class="row"><h2 id="title" aria-live="polite"></h2><small id="stats"></small></div>
+<p id="note" hidden></p>
+<div class="layout">
+<section>
+<article><div class="row"><h3>Original input</h3><small>Local</small></div><div class="copy" id="original"></div></article>
+<article class="dark"><div class="row"><h3 id="boundary"></h3><button id="toggle">View request JSON</button></div>
+<div id="protected"><div id="earlier" hidden><small>Reviewed history</small><div id="history"></div></div><small id="current" hidden>Current message</small><div class="copy" id="prompt"></div><div id="tool" hidden><small>Protected tool result · second request</small><div id="result" class="copy"></div></div></div><pre id="json" hidden></pre><p id="warning" hidden>Local review allows only diaNascimento and fone. The unexpected observacao field contains a synthetic passphrase, so the application sent nothing.</p></article>
+<article id="output"><div class="row"><h3>Model response</h3><button id="replay">↻ Replay chunks</button></div><div class="copy" id="answer"></div></article>
+<article id="restoration"><div class="row"><h3>Authorized restoration</h3><small>Local</small></div><div class="copy" id="restored"></div></article>
+</section>
+<aside>
+<div class="row"><h3>Local mappings</h3><small id="count"></small></div>
+<p>Short labels stand in for full tokens. Inspect the JSON for exact values sent.</p>
+<div id="entities"></div>
+<div class="item" id="graph"><h3>Relationships</h3><div id="edges"></div></div>
+</aside>
+</div>
+<footer>Recorded locally with synthetic data. Replay makes no network requests. The trace includes original values and is intended for demonstration only.</footer>
+</main>
+<script>const trace = __TRACE_JSON__;</script>
+<script>
+const byId = id => document.getElementById(id)
+const el = (tag, text) => Object.assign(document.createElement(tag), {textContent:text})
+const nav = document.querySelector('nav')
+let timer
+const tabs = [trace.conversation[0], ...trace.scenarios]
+const steps = ['Applicant','Relative','Ambiguity','Confirmation']
+const notes = [
+  'The app binds the applicant to a local ID. Only an opaque person token reaches the provider.',
+  'A different local ID creates a second token. The app includes one reviewed message from the first turn.',
+  'The spelling J O A O matches two first names. The application leaves the choice open. Both candidates stay local.',
+  'A trusted selection identified João Pereira. The app chose to replay the third message with his token. The original record stays unchanged.'
+]
+const turns = byId('turns')
+steps.forEach((label,i)=>{
+  const button=el('button',label)
+  button.prepend(el('span','0'+(i+1)))
+  button.onclick=()=>show(0,i)
+  turns.append(button)
+})
+tabs.forEach((scenario,i)=>{
+  const tab = el('button',scenario.mode)
+  tab.onclick = ()=>show(i)
+  nav.append(tab)
+})
+function show(index,turn=0){
+  clearTimeout(timer)
+  const conversation = index===0
+  const s = conversation?trace.conversation[turn]:tabs[index]
+  turns.hidden=!conversation
+  Array.from(turns.children).forEach((button,i)=>button.setAttribute('aria-pressed',i===turn))
+  const note=conversation?notes[turn]:s.mode==='JSON'
+    ? 'The fone field identifies the number as a phone. Local review requires a PHONE token here and rejects an ambiguous SENSITIVE token.'
+    : s.mode==='Blocked'?'Compare this with JSON. The same date is now written as spoken in Portuguese. Both values are protected, but the input includes an extra field.':''
+  byId('note').hidden=!note
+  byId('note').textContent=note
+  Array.from(nav.children).forEach((button,i)=>button.setAttribute('aria-pressed',i===index))
+  const aliases = new Map(s.entities.map((entity,i)=>[entity.token,entity.type+'·'+(i+1)]))
+  function render(target,text){
+    const container=typeof target==='string'?byId(target):target
+    container.replaceChildren()
+    for(const part of text.split(/(<[A-Z][A-Z0-9_]*:[0-9a-f]{32}>)/g)){
+      if(!aliases.has(part)) container.append(part)
+      else container.append(Object.assign(el('mark',aliases.get(part)),{title:part}))
+    }
+  }
+  const calls=s.providerRequests.length
+  byId('title').textContent=s.title
+  byId('stats').textContent=calls+' request'+(calls===1?'':'s')+'  ·  '+s.elapsedMs+' ms'
+  byId('original').textContent=s.original
+  const blocked=s.mode==='Blocked'
+  byId('warning').hidden=!blocked
+  byId('boundary').closest('article').classList.toggle('blocked',blocked)
+  byId('boundary').textContent=blocked?'Rejected by local review':calls?'Protected prompt':'Protected text · local only'
+  const previous=conversation?s.providerRequests[0].messages.slice(0,-1):[]
+  byId('earlier').hidden=byId('current').hidden=!previous.length
+  byId('history').replaceChildren()
+  for(const message of previous){
+    const line=el('div','')
+    line.className='copy'
+    render(line,message.content)
+    byId('history').append(line)
+  }
+  render('prompt',s.protectedText)
+  const result=s.providerRequests.flatMap(req=>req.messages||[]).find(message=>message.role==='tool')
+  byId('tool').hidden=!result
+  if(result) render('result',result.content)
+  byId('toggle').hidden=!calls
+  byId('json').textContent=JSON.stringify(s.providerRequests,null,2)
+  function toggle(visible){
+    byId('json').hidden=!visible
+    byId('protected').hidden=visible
+    byId('toggle').textContent=visible?'View protected text':'View request JSON'
+  }
+  toggle(false)
+  byId('toggle').onclick=()=>toggle(byId('json').hidden)
+  byId('restoration').hidden=!s.restored
+  byId('restored').textContent=s.restored
+  byId('output').hidden=!s.chunks.length
+  byId('replay').hidden=s.chunks.length<2
+  render('answer',s.chunks.join(''))
+  byId('replay').onclick=()=>{
+    clearTimeout(timer)
+    let i=0,text=''
+    const step=()=>{
+      text+=s.chunks[i++]
+      render('answer',text)
+      if(i<s.chunks.length) timer=setTimeout(step,Math.max(30,Math.min(350,3000/s.chunks.length)))
+    }
+    step()
+  }
+  byId('count').textContent=s.entities.length+(s.entities.length===1?' token':' tokens')
+  byId('count').parentElement.nextElementSibling.textContent=calls
+    ? 'Short labels stand in for full tokens. Inspect the JSON for exact values sent.'
+    : blocked?'The spoken date and phone number each have a token. The rejected message stayed local.'
+    : 'These links stay on the device. Hover over a mapping to inspect its full token.'
+  byId('entities').replaceChildren()
+  for(const e of s.entities){
+    const row=el('div','')
+    row.className='item'
+    row.append(el('code',aliases.get(e.token)),el('strong',e.value))
+    row.title=e.token
+    byId('entities').append(row)
+  }
+  byId('graph').hidden=!s.edges.length
+  byId('edges').replaceChildren()
+  for(const edge of s.edges){
+    const row=el('div','')
+    row.className='edge'
+    row.append(el('b',aliases.get(edge.from)||edge.from),el('span',edge.label+' →'),el('b',aliases.get(edge.to)||edge.to))
+    byId('edges').append(row)
+  }
+}
+show(0)
+</script>
+</html>

@@ -1,0 +1,8 @@
+Na segunda via de luz o titular ainda é ⟦PERSON:Érico Luz⟧. Já pedi a troca.
+O endereço da instalação é ⟦ADDRESS:Alameda do Ensaio Azul, 0⟧, CEP ⟦CEP:00000-041⟧.
+O consumo passou de 90 kWh para 132 kWh em fevereiro. Isso faz sentido?
+A nova titular, ⟦PERSON:Luísa de Sá⟧, tem CPF ⟦CPF:000.000.043-00⟧.
+O portal exibiu {"titular":"⟦PERSON:Luísa de Sá⟧","cpf":"⟦CPF:00000004300⟧","cep":"⟦CEP:00000041⟧"}. Confere?
+⟦PERSON:Luz⟧ é o sobrenome? No painel só aparece ⟦PERSON:Érico⟧.
+A luz caiu de novo. Onde consulto a previsão de retorno?
+Envie a fatura para ⟦EMAIL:luz+novo@example.org⟧ e retire ⟦EMAIL:luz+velho@example.org⟧ do cadastro.

@@ -1,0 +1,4 @@
+incognito.boot.IncognitoAutoConfiguration
+incognito.boot.OnnxAutoConfiguration
+incognito.boot.IncognitoAdvisorAutoConfiguration
+incognito.boot.ConversationStoreAutoConfiguration

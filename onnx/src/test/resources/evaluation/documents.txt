@@ -1,0 +1,15 @@
+CONTRATANTE: ⟦PERSON:MARIA DE LOURDES⟧, inscrita no CPF sob o nº ⟦CPF:000.000.000-00⟧.
+Representante legal: ⟦PERSON:Bruno Costa⟧. RG: ⟦RG:00.000.001-0⟧. Órgão emissor: SSP.
+NOME: ⟦PERSON:Ana Beatriz Lima⟧ | DATA DE NASCIMENTO: ⟦DATE_OF_BIRTH:02/02/1992⟧ | CEP: ⟦CEP:00000-001⟧.
+Fornecedor fictício registrado no CNPJ ⟦CNPJ:00000000000000⟧.
+Logradouro: ⟦ADDRESS:Avenida dos Exemplos, 000, bloco B⟧. CEP ⟦CEP:00000-002⟧.
+Declaro, eu, ⟦PERSON:Pedro Alves Neto⟧, ter recebido o material.
+Responsável pelo protocolo: ⟦PERSON:Érica Müller⟧. Contato: ⟦EMAIL:erica.muller@example.com⟧.
+ASSINATURA ELETRÔNICA — ⟦PERSON:Célia Gonçalves⟧ — ⟦CPF:222.222.222-22⟧.
+Para contato telefônico, disque ⟦PHONE:(10) 3000-0000⟧, ramal 52.
+Ficha de admissão: nascimento em ⟦DATE_OF_BIRTH:1995-06-12⟧, identificação civil ⟦RG:00000000X⟧.
+Razão social: Empresa Exemplo. CNPJ: ⟦CNPJ:11.111.111/1111-11⟧.
+Notificação enviada a ⟦PERSON:Paula Mendes⟧, domiciliada na ⟦ADDRESS:Travessa do Exemplo, 0⟧.
+Beneficiário: ⟦PERSON:João P. Costa⟧ (CPF ⟦CPF:33333333333⟧).
+E-mail institucional: ⟦EMAIL:setor-financeiro@sub.example.org⟧ | Telefone: ⟦PHONE:00900000004⟧.
+Correspondência devolvida. CEP informado: ⟦CEP:00000003⟧.

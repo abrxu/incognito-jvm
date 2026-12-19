@@ -1,0 +1,8 @@
+Estou ajudando ⟦PERSON:João-Pedro Farias⟧ a retificar a inscrição no edital.
+Ele assinou como ⟦PERSON:J. P. Farias⟧, mas na ficha está ⟦PERSON:João Pedro Farias⟧.
+A categoria Música Popular ainda recebe propostas até 30/09/2034?
+Em proponente consta ⟦PERSON:Conceição das Neves⟧, CPF ⟦CPF:000.000.074-00⟧. Ela só representa o grupo.
+Na cópia digital, recebi: nome=⟦PERSON:Conceição das Neves⟧; contato=⟦EMAIL:projeto+arte@example.net⟧.
+O limite é R$ 12.000,00 por projeto ou por faixa?
+O número ⟦CPF:00000007400⟧ é da ⟦PERSON:Conceição⟧, não do ⟦PERSON:João-Pedro⟧.
+Por favor, reenvie só o recibo de ⟦PERSON:João-Pedro Farias⟧ para ⟦EMAIL:projeto+arte@example.net⟧, sem o documento.

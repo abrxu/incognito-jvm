@@ -1,0 +1,8 @@
+Tentei abrir o cadastro de novo, mas a conta corporativa continua pedindo atualização.
+No campo de titular aparece ⟦PERSON:Luana Mirela de Sá Figueiral⟧, que é exatamente como escrevi na ficha.
+Para confirmar a identidade, o CPF informado foi ⟦CPF:000.314.728-00⟧.
+O contato alternativo que quero cadastrar é ⟦EMAIL:luana.figueiral@example.com⟧.
+Meu celular para receber a confirmação é ⟦PHONE:(11) 00012-2345⟧; pode selecionar a opção de SMS.
+A atualização começou a falhar na versão 8.10.24 do aplicativo.
+A data que coloquei como nascimento foi ⟦DATE_OF_BIRTH:7 de setembro de 1996⟧.
+Se também precisar conferir o RG que consta na ficha, anote ⟦RG:00.731.842-0⟧.

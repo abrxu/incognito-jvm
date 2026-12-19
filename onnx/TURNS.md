@@ -1,0 +1,57 @@
+# Homonyms and corrections across turns
+
+Two authors wrote synthetic conversations independently of detector implementation. A separate review looked for ways to break token reuse and replay. All evaluations ran locally with the same [Portuguese and English models](../ONNX.md), isolated conversations and no external identity resolver. The fixtures now serve as regression tests. Scores on them do not predict production recall.
+
+## Detection without identity bindings
+
+Each of the ten conversations has ten user messages, including two controls without sensitive spans. The 113 labels count occurrences, including repeats. An exact match requires one token with the expected type and the same UTF-16 boundaries. The comparison uses the previous local source package and the current implementation. Both get the raw messages in order, with no labels or owner IDs supplied to the detector.
+
+| Profile | PT-BR exact | English exact | Total exact | Controls flagged |
+| --- | ---: | ---: | ---: | ---: |
+| Previous BALANCED | 50/58 | 49/55 | 99/113 | 0/20 |
+| BALANCED | 58/58 | 55/55 | 113/113 | 0/20 |
+| STRICT | 58/58 | 55/55 | 113/113 | 0/20 |
+| PERFORMANCE | 39/58 | 37/55 | 76/113 | 0/20 |
+
+The rules-only profile missed 37 name occurrences. No ownership edges are expected in any unbound run. Without verified IDs, identical names can share a lexical token. The library cannot tell which individual was meant from that spelling.
+
+### First results on new batches
+
+Each row preserves the first BALANCED run before using that batch to change the implementation. The same messages were then rerun after the fixes. Four generic document labels for explicitly named Brazilian RGs in the rowing conversation were normalized to `RG` before either version was scored. The text and boundaries stayed fixed.
+
+| New conversations | First exact | Final exact | First error |
+| --- | ---: | ---: | --- |
+| Ceramics, relay, concert tour, flights, rental application and pottery | 60/68 | 68/68 | Five missed references and three lease codes with the hyphen outside the mask |
+| [Photography](src/test/resources/turns/pt/ensaio_fotografico.txt) and [parcel pickup](src/test/resources/turns/en/parcel_pickup.txt) | 18/23 | 23/23 | Five work-order and shipping references missed |
+| [Rowing](src/test/resources/turns/pt/clube_de_remo.txt) and [van rental](src/test/resources/turns/en/van_rental.txt) | 21/22 | 22/22 | A first name missed after two distinct full names |
+
+A message with no detection is refused by `Conversation`. The tests count any sensitive value in it as missed. When another span is detected in the same message, a missed value can remain visible beside a token. Always check outbound messages with a local [dispatch policy](../ADVISOR.md). A clean control correctly has no detections and stays out of history.
+
+Reference rules require nearby labels and bounded connectors. A product code alone stays unmarked in the tested controls. A repeated first name from different lexical full names can be protected without assigning an owner. In STRICT, leading English commands such as “Call” and “Put” previously expanded a name across a trusted boundary. That rejected a bound turn and could keep later turns from finding the person. The broad name rule now skips selected commands preceding two capitalized name words.
+
+## Identity with verified bindings
+
+The application supplies the owners of known fields. All three profiles reached 113 exact matches with those bindings. Previous BALANCED also reached 113 with bindings and manual updates between turns. The gain here is in how corrections commit and how the graph behaves when evidence is incomplete.
+
+- Four conversations have identical full names. Six share only the first name. All ten unbound name mentions remained pending with both verified candidates. Neither an ownership edge nor a disclosure grant was inferred.
+- Six conversations share a document, three share a phone and one shares an email. The tests compare the full set of expected edges after each committed turn. All 12 corrections updated only the named owner's selected link. Subsequent mentions of superseded values preserved the old reference without recreating a removed link.
+- Every committed output must round-trip locally with the explicit set of allowed tokens. Empty restoration grants must fail. Every control must leave the graph unchanged.
+- [Core tests](../core/src/test/java/incognito/ConversationTests.java) also cover multiple values per owner, stale or contradictory replacements, numeric fragments and conflicting type guesses. Before the fix, two trusted segments in `12/45` could remain in clear text on a later turn and pass the replay check. The repeated sequence now uses its previous references and replay of the exposed history is blocked.
+- [Real model regressions](src/test/java/incognito/onnx/ConversationSemanticTests.java) check that a superseded guess cannot change a shared document on a later detector miss. [Advisor tests](../spring-ai/src/test/java/incognito/springai/ConversationAdvisorTests.java) cancel a stream before commit and retry the correction. The first attempt preserves history and both owners.
+
+A binding records verified application evidence. The library cannot validate the truth of a customer ID or infer a correction safely from prose. Equal references can reveal a relationship to the provider. Review whether sharing that correlation is permissible. See [custom types, replacement semantics and limits](../CONVERSATIONS.md#correct-one-relationship).
+
+## Reproduce locally
+
+[IdentityTurnsTests](src/test/java/incognito/onnx/IdentityTurnsTests.java) reads [PT-BR](src/test/resources/turns/pt) and [English](src/test/resources/turns/en) in file order, one conversation per file. In `⟦DOCUMENT#a+b:REF-48261⟧`, `a+b` supplies both owners of one span. A trailing `!` selects the verified owner's previous token of that type in these fixtures. A `?` withholds the binding. The annotation format is test-only. Real callers pass the specific previous token, including when several active values have the same type.
+
+With Java 21, cached dependencies and both local model directories, run from the project root
+
+```sh
+./mvnw -o -pl onnx -am test -Dtest=IdentityTurnsTests,ConversationSemanticTests \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  -Dincognito.ptbr.directory="$PWD/../models/pii-br" \
+  -Dincognito.en.directory="$PWD/../models/pii-en"
+```
+
+Expect eight tests with no skips. Without model paths, the two rules-only tests run. For prior coverage and false alarms see the [bilingual challenge](CHALLENGE.md). A fresh evaluation should include multiple corrections to the same field, OCR, language switches and domain-specific public references.

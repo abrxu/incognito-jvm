@@ -1,0 +1,8 @@
+Estou revisando por voz os campos do formulário usado na procuração.
+A qualificação começa com ⟦PERSON:Salomé Eunira dos Santos Ventral⟧, com acento no primeiro nome.
+Documento de viagem, passem para a ficha como ⟦PASSPORT:ZY 001 842⟧.
+A cópia que recebi está em PDF, no formato A4 e com assinatura ilegível de tão pequena.
+Na parte eleitoral o título de eleitor aparece em três grupos: ⟦DOCUMENT:0000 2163 0000⟧.
+Ao conferir a identidade, o escrevente leu o CPF como ⟦CPF:zero zero zero, oito quatro um, seis dois cinco, zero zero⟧.
+Nascimento em ⟦DATE_OF_BIRTH:4.8.1975⟧, segundo consta no verso da identificação.
+O texto também informa inscrição da representada sob CNPJ nº ⟦CNPJ:00 925 174 0000 00⟧.

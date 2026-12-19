@@ -1,0 +1,8 @@
+Preciso recuperar a senha para acompanhar o resultado de uma coleta domiciliar vinculada ao CEP ⟦CEP:00063.825⟧.
+O formulário já tem o nome da responsável, ⟦PERSON:Ermelinda Nadir Siqueira Portela de Mel⟧, e o RG dela, ⟦RG:00-582-916-0⟧, mas sumiu o nome da paciente.
+Pode salvar como ⟦PERSON:Nina Odara Portela de Mel⟧ a paciente nascida em ⟦DATE_OF_BIRTH:2017/06/13⟧?
+O protocolo interno da coleta foi colocado na etiqueta como 00218-A7.
+No cadastro da criança consta o CPF com um ponto a mais na digitação: ⟦CPF:000..426.813-00⟧.
+No campo que vai receber a orientação de preparo, copiei ⟦EMAIL:preparo+nina@example.com⟧.
+A instrução diz fazer jejum por oito horas; pode me orientar sobre onde encontro a versão atual?
+O telefone que caiu do cadastro é ⟦PHONE:(00)0000.2947⟧, e o endereço de atendimento é ⟦ADDRESS:Viela das Sombras Cintilantes, lote 16, quadra 7, Bairro Inventado⟧.

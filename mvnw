@@ -1,0 +1,28 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH='' cd "$(dirname "$0")" && pwd)
+properties="$root/.mvn/wrapper/maven-wrapper.properties"
+url=$(sed -n 's/^distributionUrl=//p' "$properties")
+checksum=$(sed -n 's/^distributionSha256Sum=//p' "$properties")
+archive=${url##*/}
+name=${archive%-bin.zip}
+cache="${MAVEN_USER_HOME:-$HOME/.m2}/wrapper/dists/$name/$checksum"
+if [ ! -x "$cache/$name/bin/mvn" ]; then
+    mkdir -p "$cache"
+    temp=$(mktemp -d "$cache/download.XXXXXXXX")
+    trap 'rm -rf "$temp"' EXIT
+    curl -fsSL "$url" -o "$temp/$archive"
+    (
+        cd "$temp"
+        if command -v sha256sum >/dev/null; then
+            printf '%s  %s\n' "$checksum" "$archive" | sha256sum -c -
+        else
+            printf '%s  %s\n' "$checksum" "$archive" | shasum -a 256 -c -
+        fi
+        unzip -q "$archive"
+        mv "$name" "$cache/"
+    )
+    rm -rf "$temp"
+    trap - EXIT
+fi
+exec "$cache/$name/bin/mvn" "$@"

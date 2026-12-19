@@ -1,0 +1,15 @@
+Bom dia! Meu nome é ⟦PERSON:João da Silva⟧ e preciso atualizar meu cadastro.
+Pode avisar ⟦PERSON:Maria das Dores⟧ pelo e-mail ⟦EMAIL:maria.dores+teste@example.org⟧?
+Aqui é o ⟦PERSON:José Luís⟧. Meu número mudou para ⟦PHONE:(10) 90000-0001⟧.
+Sou ⟦PERSON:Ana⟧, filha da ⟦PERSON:Renata Costa⟧. O pedido está no nome dela.
+🧾 Preciso de uma cópia. CPF ⟦CPF:000.000.000-00⟧.
+O endereço agora é ⟦ADDRESS:Rua das Nuvens Fictícias, 0⟧, CEP ⟦CEP:00000-000⟧.
+O ⟦PERSON:João Pereira⟧ mandou falar com o ⟦PERSON:João Silva⟧.
+Oi, aqui é a ⟦PERSON:Luiza D'Ávila⟧. Ligue em ⟦PHONE:+55 10 90000-0002⟧ após as 18h.
+Meu e-mail é ⟦EMAIL:bruno@example.com⟧, repito, ⟦EMAIL:bruno@example.com⟧.
+⟦PERSON:Paulo⟧ disse que a ⟦PERSON:Helena⟧ já enviou o RG ⟦RG:00.000.000-X⟧.
+O cadastro é de ⟦PERSON:Márcia de Sá⟧. Ela nasceu em ⟦DATE_OF_BIRTH:21/11/1987⟧.
+me chama no ⟦PHONE:00 90000 0003⟧, por favor
+Mande para ⟦EMAIL:ana@example.org⟧ e ⟦EMAIL:bia@example.net⟧.
+Meu CNPJ é ⟦CNPJ:00.000.000/0000-00⟧. A nota foi emitida?
+O cliente ⟦PERSON:André Rocha⟧ usa o CPF ⟦CPF:11111111111⟧.

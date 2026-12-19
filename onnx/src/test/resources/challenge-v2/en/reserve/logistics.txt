@@ -1,0 +1,8 @@
+Driver ⟦PERSON:Priya Moss⟧ is assigned shipment ⟦DOCUMENT:SHIP-731-08⟧.
+The tracking map is helpful, though it updates slowly on cellular data.
+Use ⟦ADDRESS:140 Slate Wharf, Brookmere, ZZ 98106⟧ for the next stop.
+Please add ⟦PERSON:Priya Moss⟧ to dispatch file ⟦DOCUMENT:DSP-6021⟧.
+Call ⟦PHONE:(704) 555-0102⟧; the operator is ⟦PERSON:Len Ward⟧ and the fleet card is ⟦CREDIT_CARD:6011 0009 9013 9424⟧.
+The revised route note for ⟦PERSON:Len Ward⟧ is ⟦DOCUMENT:RT-39117⟧.
+For customs, the tax number is ⟦SSN:999-00-1121⟧ and the contact email is ⟦EMAIL:priya.moss@example.org⟧.
+The route note says the bridge is open again.

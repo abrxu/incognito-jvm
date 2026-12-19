@@ -1,0 +1,8 @@
+Queria mudar o horário de ⟦PERSON:Inês D’Ávila⟧. O cadastro está com o telefone ⟦PHONE:(00) 90000-0042⟧.
+Tem vaga na quinta, depois do almoço?
+A paciente se chama ⟦PERSON:Inês D’Ávila⟧. Nascimento: ⟦DATE_OF_BIRTH:14/06/1988⟧.
+La otra cita es de ⟦PERSON:Inés Avila⟧, nacida el ⟦DATE_OF_BIRTH:1988-06-15⟧. Son dos personas.
+No comprovante lê-se <paciente apelido="⟦PERSON:Inês⟧" fone="⟦PHONE:00900000042⟧"/>. Faltou o sobrenome.
+A agenda de 2035-07-03 ainda vai abrir?
+Troque o telefone da primeira para ⟦PHONE:+55 00 90000-0043⟧. O da segunda continua ⟦PHONE:(00) 90000-0042⟧.
+Só confirma pra mim qual consulta ficou em nome de ⟦PERSON:Inés Avila⟧.

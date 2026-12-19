@@ -1,0 +1,7 @@
+I'm organising the river survey paperwork. We used one satellite terminal for three volunteers, so some contacts repeat.
+The overnight coordinator was [[PERSON|Nora Sedgeby|person:coordinator]]. For emergency calls, use [[PHONE|202-555-0119|attribute:coordinator:PHONE]].
+The daytime coordinator was [[PERSON|Nora Flintell|person:day]]. That shift uses [[PHONE|202-555-0119|attribute:day:PHONE]] as well.
+The tent delivery is booked for [[ADDRESS|34 Alderwhistle Court]]. The receiver is [[PERSON|Nora|pending:coordinator,day]] on the paper manifest.
+I heard the surname pronounced over a crackly radio as [[PERSON|F l i n t e l l]]. Their email was given as [[EMAIL|nora.f [at] example [dot] net]].
+We need to reimburse the daytime coordinator. Their account IBAN is [[IBAN|GB82 WEST 1234 5698 7654 32]]. Forms still list [[PERSON|Nora Flintell]].
+Bring the [[CONTROL|orange flag]] and the [[CONTROL|Little River map]]. The weather reading said [[CONTROL|55 degrees]].

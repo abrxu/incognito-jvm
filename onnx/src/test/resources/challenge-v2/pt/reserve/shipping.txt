@@ -1,0 +1,8 @@
+Estou tentando transferir o recebimento de uma caixa para ⟦PERSON:Teresa Mariela da Via Nobre⟧, que apresentou na recepção do prédio novo o RG ⟦RG:00.247.816-0⟧.
+No plástico externo da embalagem aparece o nome ⟦PERSON:Márcio Aldevan das Dores Silvar⟧.
+Pedi para entregar pela entrada lateral; o endereço completo para o motorista é ⟦ADDRESS:Rua do Moinho Celeste, nº 908, torre J, sala 51⟧.
+A atendente colou o CEP sem traço, ficou ⟦CEP:00048736⟧.
+No campo de conteúdo da encomenda consta kit de quatro lâmpadas modelo H-275.
+O ramal da central não funciona; prefiro que chamem pelo número ⟦PHONE:55.00.00000.5846⟧.
+Para gerar o comprovante sem papel, use ⟦EMAIL:silvar entrega arroba example ponto org⟧ como endereço eletrônico.
+A alternativa de retirar em armário automático ainda está desativada no aplicativo.

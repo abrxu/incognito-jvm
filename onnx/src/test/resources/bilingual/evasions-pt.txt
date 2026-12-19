@@ -1,0 +1,20 @@
+O cadastro está em nome de ⟦PERSON:J O Ã O Pereira⟧, CPF ⟦CPF:5 2 9 . 9 8 2 . 2 4 7 - 2 5⟧.
+A ficha de ⟦PERSON:Mar​ia Clara Souza⟧ informa telefone ⟦PHONE:( 1 1 ) 9 5 5 5 5 - 0 1 2 3⟧.
+Envie a carta para ⟦PERSON:aNa cArOlInA lImA⟧ no endereço ⟦ADDRESS:Rua​ das Flores, 3 1, Santos - SP, 11010-001⟧.
+O formulário indica ⟦PERSON:Lu​ís Fernando Alves⟧, nascido em ⟦DATE_OF_BIRTH:0 8 / 0 3 / 1 9 9 2⟧.
+O contato é ⟦PERSON:J O Ã O Pedro Souza⟧; o e-mail é ⟦EMAIL:joao (arroba) example.org⟧.
+Para o exemplo, ⟦PERSON:Carla Mendes⟧ tem RG ⟦RG:4 5 . 1 2 3 . 6 7 8 - 9⟧.
+A entrega de ⟦PERSON:Be​atriz Nunes⟧ vai para ⟦ADDRESS:Avenida​ Central, 1 0 5, Goiânia - GO, 74000-001⟧.
+Pode retornar para ⟦PERSON:Pedro Rocha⟧ pelo telefone ⟦PHONE:+ 5 5 3 1 9 5 5 5 5 0 1 1 8⟧.
+O registro identifica ⟦PERSON:李​明⟧ e documento ⟦DOCUMENT:C A D - T E S T - 6 3 8 4 2⟧.
+O aviso deve chegar a ⟦PERSON:Renata Dias⟧ por ⟦EMAIL:renata [arroba] example.org⟧.
+A conta de demonstração pertence a ⟦PERSON:J O A O Costa⟧ e usa o código ⟦DOCUMENT:CAD-TEST-49026⟧.
+O cadastro de ⟦PERSON:Mi​guel Oliveira⟧ traz o endereço ⟦ADDRESS:Alameda​ Verde, 2 8, Curitiba - PR, 80030-210⟧.
+Na ficha fictícia, ⟦PERSON:Paula Freire⟧ nasceu em ⟦DATE_OF_BIRTH:1 9 8 8 - 1 2 - 0 5⟧.
+O perfil de ⟦PERSON:André Luiz⟧ usa ⟦EMAIL:andre ponto luiz arroba example ponto org⟧.
+A recepção pode ligar para ⟦PERSON:Vitória Reis⟧ em ⟦PHONE:( 2 1 ) 3 5 5 5 - 0 1 4 1⟧.
+Envie o comprovante de ⟦PERSON:Bruno Tavares⟧ para ⟦ADDRESS:Rua​ do Porto, 7 4, Belém - PA, 66010-000⟧.
+As iniciais M. A. aparecem no cabeçalho, sem identificar uma pessoa.
+O número 0303-2020 é apenas o código impresso no folheto do evento.
+A sala Azul fica no segundo andar, ao lado da biblioteca.
+A reunião começa às dez e termina antes do almoço.

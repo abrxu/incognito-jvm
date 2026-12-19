@@ -1,0 +1,10 @@
+Na lista de embarque do trio, a violoncelista é ⟦PERSON#a:Júlia Reis⟧. O contato que me passaram foi ⟦EMAIL#a:cordas.tour@example.com⟧.
+Tem outra ⟦PERSON#b:Júlia Reis⟧ no mesmo voo. É a produtora e usa ⟦EMAIL#b:producao.trio@example.com⟧.
+Coloca as duas na reserva ⟦DOCUMENT#a+b:RES-38107⟧.
+Dá pra levar o arco na cabine?
+Corrige só a reserva da violoncelista pra ⟦DOCUMENT#a!:RES-38170⟧. A produtora continua na anterior.
+A reserva ⟦DOCUMENT#b:RES-38107⟧ inclui bagagem despachada?
+Na lista da van aparece ⟦PERSON#?:Júlia Reis⟧ sem a função. Como saber qual delas pediu transporte?
+Passei o e-mail errado da violoncelista. Na reserva ⟦DOCUMENT#a:RES-38170⟧, troca o contato por ⟦EMAIL#a!:cello.tour@example.com⟧.
+E o auditório, já liberaram a passagem de som?
+Chegou uma mensagem sem assinatura de ⟦EMAIL#?:cordas.tour@example.com⟧. Dá pra identificar quem mandou?

@@ -1,0 +1,10 @@
+O fotógrafo do ensaio é o ⟦PERSON#a:Rafael Neves⟧. O celular dele é ⟦PHONE#a:(11) 90000-0123⟧.
+Quem vai tratar as fotos é o ⟦PERSON#b:Rafael Tavares⟧. O e-mail dele é ⟦EMAIL#b:rafa.retoque@example.com⟧.
+Quanto tempo leva pra montar o fundo de papel no estúdio?
+Na planilha, vinculei os dois profissionais à mesma ordem de serviço, a ⟦DOCUMENT#a+b:OS-73158⟧.
+Acabei de conferir com o pessoal da produção. A ordem de serviço certa do ⟦PERSON#b:Rafael Tavares⟧ é a ⟦DOCUMENT#b!:OS-73185⟧.
+Chegou um áudio dizendo que o ⟦PERSON#?:Rafael⟧ vai se atrasar. Dá pra saber qual dos dois?
+Achei uma pasta sem nome, só com o código ⟦DOCUMENT#?:OS-73158⟧ na capa. De quem é?
+Vale a pena guardar os arquivos brutos depois da entrega?
+De quem é mesmo o celular ⟦PHONE#a:(11) 90000-0123⟧?
+Manda as prévias pro ⟦PERSON#b:Rafael Tavares⟧ no ⟦EMAIL#b:rafa.retoque@example.com⟧.

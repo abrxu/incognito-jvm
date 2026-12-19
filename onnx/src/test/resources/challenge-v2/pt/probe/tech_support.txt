@@ -1,0 +1,8 @@
+Desde ontem o acesso remoto fica preso na validação do dispositivo.
+O log da tentativa mostra cliente_ip=⟦IP_ADDRESS:192.0.2.84⟧ e estado=pendente.
+Meu usuário está associado ao e-mail ⟦EMAIL:igor ponto relevo arroba example ponto com⟧, escrevi desse jeito porque o campo bloqueia a tecla de arroba.
+Se vocês procurarem pelo titular, ele consta como ⟦PERSON:Igor Emílio do Relevo⟧.
+No outro computador eu acesso por ⟦IP_ADDRESS:2001:db8:21::18⟧.
+O erro exibido agora é HTTP 403, seguido de código 2.17.309.
+Para verificar por mensagem, o número é ⟦PHONE:mais cinco cinco, zero zero, zero zero zero zero zero, três um oito nove⟧.
+O formulário de desbloqueio está solicitando o CPF ⟦CPF:0 0 0 . 2 6 4 . 8 7 1 - 0 0⟧, separado para evitar outro erro de digitação.

@@ -1,0 +1,20 @@
+Pix da ⟦PERSON:Nádia Pinheiro⟧: ⟦EMAIL:nadia.p+pix@example.com⟧. Confirma antes de transferir.
+Faça o orçamento para ⟦PERSON:Caio⟧, que mora na ⟦ADDRESS:Alameda Teste, nº 00, ap. 00⟧.
+oi sou ⟦PERSON:debora santana⟧, meu tel é ⟦PHONE:00-90000-0099⟧
+Ex-funcionária ⟦PERSON:Ana-Clara Torres⟧, nascida em ⟦DATE_OF_BIRTH:7 de abril de 1993⟧.
+{"pessoa_fisica":{"nomeCompleto":"⟦PERSON:José Carlos da Luz Júnior⟧","doc":"⟦CPF:88888888888⟧"}}
+<Cadastro><Razao>Loja Modelo</Razao><CNPJ>⟦CNPJ:33.333.333/3333-33⟧</CNPJ></Cadastro>
+O RG de ⟦PERSON:Lúcia⟧ termina em X: ⟦RG:99.999.999-X⟧. A via venceu.
+Remetente: ⟦PERSON:Júlio Freitas⟧ <⟦EMAIL:j.freitas@example.net⟧>
+“Meu endereço?” ⟦ADDRESS:Praça Imaginária, s/n⟧, ⟦CEP:00000-009⟧.
+{"diaNascimento":"⟦DATE_OF_BIRTH:1982-12-17⟧","fone":"⟦PHONE:(00)90000-0012⟧"}
+O CPF era ⟦CPF:999 999 999 99⟧. Vou mandar uma foto depois.
+Ass.: ⟦PERSON:Álvaro Nunes⟧ e ⟦PERSON:Inês Cruz⟧.
+Solicitante ⟦PERSON:Vera Antunes⟧ — e-mail ⟦EMAIL:vera@exemplo.example.org⟧ — fone ⟦PHONE:+55 (00) 90000-0031⟧.
+Documento digitalizado: RG ⟦RG:00000000-0⟧ / CPF ⟦CPF:888.888.888-88⟧.
+| Titular: ⟦PERSON:Noé Alves⟧ | Endereço: ⟦ADDRESS:Rua das Simulações, lote 00⟧ | CEP ⟦CEP:00000012⟧ |
+O Restaurante Água Viva fecha às 20h.
+{"codigo_de_barras":"00000000000000","valor":349.98}
+<dataEntrega>2026-08-15</dataEntrega>
+Pode gerar um CPF de exemplo para a documentação?
+Atenção: o sistema de teste retorna erro 00000-123.

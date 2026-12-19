@@ -1,0 +1,32 @@
+Envie o contrato para ⟦PERSON:Mariana Costa⟧ pelo e-mail ⟦EMAIL:mariana.costa@example.org⟧.
+A visita técnica de ⟦PERSON:Lucas Almeida⟧ será em ⟦ADDRESS:Rua das Laranjeiras, 214, Pinheiros, São Paulo - SP, 05422-001⟧.
+Pode ligar para ⟦PERSON:Beatriz Oliveira⟧ no ⟦PHONE:(11) 95555-0107⟧ depois das três.
+O cadastro da clínica informa que ⟦PERSON:Rafael Mendes⟧ nasceu em ⟦DATE_OF_BIRTH:17/08/1991⟧.
+A ficha do condomínio está em nome de ⟦PERSON:Camila Ferreira⟧, documento ⟦RG:45.123.678-9⟧.
+O recibo deve ser enviado para ⟦PERSON:Diego Santos⟧ em ⟦EMAIL:diego.santos@example.org⟧.
+A pessoa de contato da entrega é ⟦PERSON:Ana Paula Ribeiro⟧, telefone ⟦PHONE:+55 21 95555-0112⟧.
+Atualize o endereço de ⟦PERSON:João Carvalho⟧ para ⟦ADDRESS:Avenida Brasil, 880, Centro, Niterói - RJ, 24020-001⟧.
+A reserva está no nome de ⟦PERSON:Fernanda Lima⟧ e o passaporte de teste é ⟦PASSPORT:BR-TEST-F4839201⟧.
+⟦PERSON:Pedro Henrique Souza⟧ pediu retorno pelo ⟦PHONE:(31) 3555-0120⟧ sobre a matrícula.
+O formulário de RH registra ⟦PERSON:Larissa Gomes⟧, nascida em ⟦DATE_OF_BIRTH:03 de fevereiro de 1994⟧.
+Envie o cartão novo para ⟦PERSON:Thiago Barros⟧, ⟦ADDRESS:Rua do Sol, 63, Boa Vista, Recife - PE, 50050-120⟧.
+O perfil de ⟦PERSON:Isabela Martins⟧ usa o e-mail ⟦EMAIL:isabela.martins@example.org⟧.
+Para a demonstração, o CPF de ⟦PERSON:Bruno Nascimento⟧ é ⟦CPF:529.982.247-25⟧.
+A solicitação foi aberta por ⟦PERSON:Letícia Azevedo⟧, telefone ⟦PHONE:(41) 95555-0134⟧.
+A correspondência de ⟦PERSON:Gabriel Rocha⟧ deve ir para ⟦ADDRESS:Alameda Ipê Amarelo, 95, Campinas - SP, 13083-852⟧.
+No checkout de teste, ⟦PERSON:Vitória Cardoso⟧ usou ⟦CREDIT_CARD:4111 1111 1111 1111⟧.
+⟦PERSON:André Luiz Pinto⟧ pediu para corrigir a data de nascimento para ⟦DATE_OF_BIRTH:22/10/1987⟧.
+A credencial da biblioteca pertence a ⟦PERSON:Helena Duarte⟧, documento ⟦DOCUMENT:CAD-TEST-63842⟧.
+A lista de responsáveis da escola inclui ⟦PERSON:Caio Moreira⟧, ⟦PHONE:(51) 95555-0148⟧.
+A ficha do consultório identifica ⟦PERSON:Débora Freitas⟧, nascida em ⟦DATE_OF_BIRTH:1989-06-14⟧, e e-mail ⟦EMAIL:debora.freitas@example.org⟧.
+O pedido de ⟦PERSON:Vinícius Teixeira⟧ será entregue em ⟦ADDRESS:Rua Pôr do Sol, 71, Savassi, Belo Horizonte - MG, 30140-110⟧.
+A organizadora ⟦PERSON:Manuela Correia⟧ viajará com passaporte ⟦PASSPORT:BR-TEST-M5731048⟧.
+A conta de demonstração está no nome de ⟦PERSON:Enzo Batista⟧ e usa ⟦EMAIL:enzo.batista@example.org⟧.
+A declaração de teste associa ⟦PERSON:Clara Monteiro⟧ ao CNPJ ⟦CNPJ:12.345.678/0001-95⟧.
+Para a compra simulada, ⟦PERSON:Eduardo Lopes⟧ informou ⟦CREDIT_CARD:5555 5555 5555 4444⟧.
+A página de ajuda explica como alterar a senha pelo menu de configurações.
+A oficina começa às nove, e o café ficará na mesa perto da janela.
+Por favor, traga um caderno e uma garrafa de água reutilizável.
+A pasta azul está na segunda prateleira ao lado da impressora.
+A planilha de exemplo tem doze linhas e três colunas.
+A reunião de planejamento foi transferida para terça à tarde.

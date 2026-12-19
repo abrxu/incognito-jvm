@@ -1,0 +1,10 @@
+Pra retirada do kit da corrida, cadastra ⟦PERSON#a:Júlia Moura⟧ com o RG ⟦RG#a:00.041.823-X⟧.
+Quem vai correr em dupla com ela é ⟦PERSON#b:Júlia Furtado⟧, RG ⟦RG#b:00.072.650-4⟧.
+No grupo falaram que a ⟦PERSON#?:Júlia⟧ prefere o trecho da subida. Não disseram o sobrenome.
+Vai ter água no alto da serra?
+Ops, inverti uns dígitos no cadastro da ⟦PERSON#b:Júlia Furtado⟧. Corrige o RG dela pra ⟦RG#b!:00.072.560-4⟧.
+Saiu o comprovante de inscrição ⟦DOCUMENT#a+b:DUP-90416⟧, o mesmo pras duas corredoras.
+O RG ⟦RG#?:00.072.650-4⟧ ficou numa ficha sem nome. Ainda consta pra alguém?
+Se chover, a organização muda o percurso?
+Confirma a ⟦PERSON#a:Júlia Moura⟧ na largada, por favor.
+Então deixa a ⟦PERSON#b:Júlia Furtado⟧ na troca e manda pra ela o mapa do trecho final.

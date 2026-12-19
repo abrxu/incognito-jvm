@@ -1,0 +1,7 @@
+Can you help reconcile two sign-up cards for Saturday's rehearsal? The stage manager wants a single call sheet.
+The first card belongs to [[PERSON|Morgan Fallow|person:actor]]; their call number is [[PHONE|(202) 555-0142|attribute:actor:PHONE]].
+The other card belongs to [[PERSON|Morgan Cress|person:technician]]. Both cards list the address [[ADDRESS|812 Hushberry Lane, Unit 6]].
+[[PERSON|Morgan Fallow]] also uses the credit name [[PERSON|Mo Fallow|person:actor]]. The call-sheet mailbox is [[EMAIL|ambercrew@example.net|attribute:actor:EMAIL]].
+Please put [[EMAIL|ambercrew@example.net|attribute:technician:EMAIL]] on the technician's pickup slip too; they check that inbox in shifts.
+[[PERSON|Morgan|pending:actor,technician]] hasn't answered the group message yet. Keep both cards open, please.
+In [[CONTROL|May]] we'll move the call time from [[CONTROL|5:15]] to [[CONTROL|6:30]]; leave the title [[CONTROL|A Quiet Evening]] as it is.

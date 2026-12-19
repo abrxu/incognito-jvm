@@ -1,0 +1,40 @@
+Preciso conferir duas marcações no centro de imagem. O primeiro paciente é ⟦PERSON#a:Caio Monteiro⟧, o pai.
+O filho também se chama ⟦PERSON#b:Caio Monteiro⟧. Eles vão fazer exames em salas diferentes.
+O prédio tem entrada sem escada pra quem vem de táxi?
+Vou passar a data de nascimento do pai: ⟦DATE_OF_BIRTH#a:14/06/1962⟧.
+A do filho está na ficha como data de nascimento ⟦DATE_OF_BIRTH#b:07/09/1991⟧.
+Pra falar com qualquer um dos dois, pode ligar no telefone de casa, ⟦PHONE#a+b:(00) 3100-8850⟧.
+Mandaram uma mensagem pro ⟦PERSON#?:Caio Monteiro⟧ pedindo pra chegar mais cedo. Tem como saber qual é?
+O pai tem uma guia de autorização, número ⟦DOCUMENT#a:GUIA-68142⟧, que eu levei na recepção ontem.
+O pedido do filho é o documento ⟦DOCUMENT#b:GUIA-68176⟧.
+O estacionamento aceita pagamento por aproximação?
+O cadastro do pai está com este RG: ⟦RG#a:00.071.900-1⟧.
+Na ficha do filho o RG termina com letra, olha: ⟦RG#b:00.071.901-X⟧.
+O filho quer receber a confirmação no trabalho. Troca o telefone dele pra ⟦PHONE#b!:(00) 3100-8860⟧.
+O pai continua no telefone ⟦PHONE#a:(00) 3100-8850⟧. Consegue separar os lembretes?
+O pessoal da recepção anotou que ⟦PERSON#?:Caio Monteiro⟧ pediu cópia em papel, sem dizer se foi o pai ou o filho.
+Pro pai eu tenho o e-mail ⟦EMAIL#a:c.monteiro.casa@example.com⟧ e pro filho, ⟦EMAIL#b:caio.turno@example.org⟧.
+A carteirinha digital do convênio pode ficar salva no celular?
+Tem um engano na data de nascimento do filho. Está com dia e mês invertidos. O correto é ⟦DATE_OF_BIRTH#b!:09/07/1991⟧.
+Confere se a data de nascimento ⟦DATE_OF_BIRTH#?:07/09/1991⟧ saiu do cadastro antigo.
+O portal mudou de idioma e agora mostra “Duplicate name: ⟦PERSON#?:Caio Monteiro⟧”. Como volto pra seleção da guia?
+Encontrei o pedido de ⟦PERSON#a:Caio Monteiro⟧, o pai, com o número de guia ⟦DOCUMENT#a:GUIA-68142⟧.
+O convênio refez a autorização do pai, substitui a guia pela ⟦DOCUMENT#a!:GUIA-68211⟧.
+Guardei a guia cancelada ⟦DOCUMENT#?:GUIA-68142⟧ por causa do carimbo. Preciso devolver?
+Tem armário pros acompanhantes deixarem a mochila?
+Na segunda via do filho aparece o e-mail ⟦EMAIL#b:caio.turno@example.org⟧ sem o nome do paciente.
+Esse e-mail profissional vai ser desativado. Pro filho passa a valer ⟦EMAIL#b!:caio.novo@example.net⟧.
+O aviso ainda está indo pro endereço ⟦EMAIL#?:caio.turno@example.org⟧. Consigo interromper?
+O pai recebeu duas cópias em ⟦EMAIL#a:c.monteiro.casa@example.com⟧, mas só pediu uma.
+O filho voltou a trabalhar em casa. Atualiza o telefone de recado dele pra ⟦PHONE#b!:(00) 90000-8871⟧.
+A central de atendimento funciona aos sábados?
+Não usa mais o telefone ⟦PHONE#?:(00) 3100-8860⟧ da empresa, por favor.
+Pai | nome: ⟦PERSON#a:Caio Monteiro⟧ | nascimento: ⟦DATE_OF_BIRTH#a:14/06/1962⟧ | RG: ⟦RG#a:00.071.900-1⟧.
+Filho | nome: ⟦PERSON#b:Caio Monteiro⟧ | nascimento: ⟦DATE_OF_BIRTH#b:09/07/1991⟧ | RG: ⟦RG#b:00.071.901-X⟧.
+Teve mais uma reemissão pro pai. O documento atualizado é ⟦DOCUMENT#a!:GUIA-68310⟧.
+A guia ⟦DOCUMENT#?:GUIA-68211⟧ foi recusada antes de chegar ao laboratório.
+Na agenda da tarde ainda aparece só ⟦PERSON#?:Caio Monteiro⟧. A etiqueta de qual guia eu mostro na chegada?
+A impressão das imagens fica pronta na hora?
+O filho, ⟦PERSON#b:Caio Monteiro⟧, quer confirmar a guia ⟦DOCUMENT#b:GUIA-68176⟧ pelo celular ⟦PHONE#b:(00) 90000-8871⟧.
+Pode deixar a retirada do pai vinculada ao documento ⟦DOCUMENT#a:GUIA-68310⟧ e ao telefone ⟦PHONE#a:(00) 3100-8850⟧.
+Agora encontrei os dois e-mails de confirmação. O do pai é ⟦EMAIL#a:c.monteiro.casa@example.com⟧ e o do filho é ⟦EMAIL#b:caio.novo@example.net⟧.

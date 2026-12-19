@@ -1,0 +1,110 @@
+# Spring Incognito for Spring Boot
+
+The starter targets Java 21, Spring Boot 3.5.14 and Spring AI 1.1.8. Try the [isolated Boot consumer](examples/README.md) without installing snapshots. For use in another project, run `./mvnw install` from this project root to install the local snapshots. Add the following dependency to your Boot application.
+
+```xml
+<dependency>
+    <groupId>dev.incognito</groupId>
+    <artifactId>incognito-spring-boot-starter</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+</dependency>
+```
+
+Provide a dedicated ChatModel without default tools, history or context injection. Spring Boot discovers ProtectedChat and ProtectedTools when there is one candidate or one primary candidate. Inject these beans explicitly. Existing user-defined adapters take precedence. By default the ordinary ChatClient and direct ChatModel calls bypass these adapters. Enable the [guarded builder](ADVISOR.md) to integrate protection into ordinary ChatClient calls and streams. Keep each Scope local to a request or authenticated conversation and close it at the end.
+
+## Guarded builder
+
+Set `spring.incognito.advisor.enabled=true` and provide a local `DispatchReview` bean to opt in. The default `balanced` profile and `strict` need a local Detector. The `performance` profile uses only rules. The guarded builder replaces the standard Spring AI builder for this context, requires exclusive ownership and skips ChatClient customizers and client observation hooks. Use the [Advisor guide](ADVISOR.md) for examples, restrictions and streaming tool calls. The explicit adapters remain available separately.
+
+## Optional local inference
+
+Add `dev.incognito:incognito-onnx:0.1.0-SNAPSHOT` as a separate application dependency and provision the files in [ONNX.md](ONNX.md). The starter never fetches weights. Configure the model folder in application.yml.
+
+```yaml
+spring:
+  incognito:
+    enabled: true
+    onnx:
+      enabled: true
+      model: pii-br
+      directory: /opt/models/pii-br
+      max-concurrent-inferences: 1
+      max-pending-inferences: 16
+      queue-timeout: 1s
+      metrics-enabled: false
+```
+
+Use `model: pii-br` for Brazilian Portuguese (the default, also used when `model` is omitted). Use `model: pii-distilbert-en` and `directory: /opt/models/pii-en` for English. The model directory must contain the pinned files for the selected model as described in [ONNX.md](ONNX.md). The context closes its managed model on shutdown. An unknown model, missing module, invalid directory or unsupported weights fail startup when local inference is enabled.
+
+The values above are the defaults for concurrency, queueing and metrics. Each managed session admits a positive number of active calls. The pending limit and queue timeout must be nonnegative. Zero for either requests immediate admission or rejection. A full queue or expired wait blocks dispatch. To enable Micrometer, set `metrics-enabled: true` and provide a single or primary `MeterRegistry`. The starter creates no registry or exporter. Custom `Detector` beans manage their own limits and metrics.
+
+**Upgrading** — The previous queue had no bound. The settings record now has six components and retains the one-, two- and three-argument constructors. Update record patterns and exhaustive switches on dispatch reasons. See [overload handling, Micrometer and container sizing](OPERATIONS.md).
+
+The `Detector` bean works without a `ChatModel`. Its selection is independent of the downstream Spring AI `ChatModel`, which the application configures through its chosen Spring AI provider. The host can inject the detector for local detection. Enabling the detector does not automatically scan outgoing traffic.
+
+The main switch defaults to true and the ONNX switch defaults to false. Setting spring.incognito.enabled to false disables the starter's auto-configuration, leaving application-defined beans untouched.
+
+To include the synthetic local model smoke tests, run `./mvnw -pl starter -am test -Dincognito.ptbr.directory=/opt/models/pii-br -Dincognito.en.directory=/opt/models/pii-en`. These tests verify wiring, local inference and shutdown. General detection quality requires separate evaluation.
+
+### Both local models
+
+Applications processing both languages can register both detectors and a primary combined detector. Spring manages the lifetime of the two native sessions. Every call to the combined detector runs both models and merges overlapping detections.
+
+```java
+@Configuration(proxyBeanMethods = false)
+class PiiModels {
+    @Bean(destroyMethod = "close")
+    PtBrDetector ptBrDetector() {
+        return new PtBrDetector(Path.of("/opt/models/pii-br"));
+    }
+
+    @Bean(destroyMethod = "close")
+    EnglishDetector englishDetector() {
+        return new EnglishDetector(Path.of("/opt/models/pii-en"));
+    }
+
+    @Bean
+    @Primary
+    Detector combinedDetector(PtBrDetector portuguese, EnglishDetector english) {
+        return Detector.combine(portuguese, english);
+    }
+}
+```
+
+Import `incognito.Detector`, `incognito.onnx.PtBrDetector`, `incognito.onnx.EnglishDetector`, `java.nio.file.Path` and the Spring configuration annotations. The custom detector beans take precedence over ONNX auto-configuration. The advisor uses the primary detector for `balanced` and `strict`.
+
+### Application-provided local detection
+
+The application can supply its own `Detector`, including an adapter over an approved offline LLM or local inference service, without selecting either built-in model. Register it as a Spring bean, for example using an application-defined `CompanyLocalPiiEngine` with a `findPii(String)` method returning `List<Detector.Hit>`.
+
+```java
+@Bean
+Detector piiDetector(CompanyLocalPiiEngine engine) {
+    return engine::findPii;
+}
+```
+
+The engine receives the original sensitive text. Host and configure it within the approved local environment, with no external calls, conversation logging or tools. Return validated ranges in Java string indices (UTF-16), with start inclusive, end exclusive and types matching `[A-Z][A-Z0-9_]{0,47}`. Throw on an inference failure or malformed output so protection cannot continue with silently skipped detections. The application owns this engine and its lifecycle. Spring Incognito provides the detection contract, and the chosen downstream Spring AI `ChatModel` receives the protected content when called through the protection adapters.
+
+## Optional in-memory conversations
+
+Enable a local `ConversationStore` with the following defaults. The starter creates no store unless explicitly enabled. A user-defined store takes precedence. No ChatModel is required.
+
+```yaml
+spring:
+  incognito:
+    conversation:
+      enabled: true
+      ttl: 30m
+      max-conversations: 256
+      max-turns: 32
+      max-references: 1024
+```
+
+Inject the store and call `store.get(principal, conversationId)` explicitly. Enabling the bean never attaches history to requests automatically. With the guarded builder, pass the handle per request using `IncognitoAdvisor.conversation(conversation)` for reference continuity, `IncognitoAdvisor.withHistory(conversation, previousTurns)` for protected history as recorded or `IncognitoAdvisor.withConfirmedHistory(conversation, previousTurns)` for history using confirmed references. Supply any trusted `IdentityBinding` instances through these methods. Use the [conversation guide](CONVERSATIONS.md) for the request API and identity rules.
+
+Use a stable authenticated principal unique across tenants, and authorize the conversation ID before each lookup. Both keys are exact, case-sensitive strings. Keep identifiers opaque and limit identifier and message lengths in the host application. The bounds count conversations, turns and references, not bytes.
+
+The fixed lifetime starts at creation. Access does not extend it. Held handles reject use at expiry, including commits on active turns. A later lookup creates fresh state. Expired entries are reclaimed lazily on lookup of the same key, capacity checks or `store.size()`. There is no cleanup thread. At capacity, new conversations fail with `IllegalStateException` while existing users retain their state.
+
+The store keeps sensitive mappings in JVM memory. Call `store.remove(principal, conversationId)` when the conversation ends or access is revoked. For cleanup tied to a particular handle, use `store.remove(principal, conversationId, conversation)` to remove only that instance. Removal closes the handle and discards any active turn. Shutdown closes all remaining handles. Replicas do not share state, so route a conversation to the same instance. Restarts lose the mappings.

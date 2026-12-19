@@ -1,0 +1,40 @@
+Our visiting instructor is ⟦PERSON#a:Noel Reid⟧. The department booked their room under ⟦EMAIL#a:reid.studio@example.org⟧.
+The exchange student presenting in the same session is ⟦PERSON#b:Noel Vega⟧. Their campus inbox is ⟦EMAIL#b:vega.lab@example.org⟧.
+Both names are on the same equipment checkout form ⟦DOCUMENT#a+b:EQ-82914⟧.
+The lab manager wrote “⟦PERSON#?:Noel⟧ gets the projector.” Who needs to collect it?
+Does a borrowed projector include the HDMI cable and a travel case?
+The instructor signed for the key. Please add phone ⟦PHONE#a:+1 212 555 0111⟧ to the staff directory.
+For the student, ⟦PERSON#b:Noel Vega⟧, the emergency number is ⟦PHONE#b:212-555-0114⟧.
+I entered the student number in the wrong box. The direct line for the badge office to use is ⟦PHONE#b!:212-555-0141⟧.
+The badge preview still includes ⟦PHONE#?:212-555-0114⟧ in the footer. Can I restart the print job?
+The queue shows 18 jobs and the printer says tray 2 is empty. Is it safe to switch trays?
+The international office needs the travel document for ⟦PERSON#a:Noel Reid⟧, passport ⟦PASSPORT#a:VX000121⟧.
+The student uploaded passport number ⟦PASSPORT#b:QM000482⟧ through a separate form.
+I copied the wrong year from the instructor's paperwork. The date of birth should be ⟦DATE_OF_BIRTH#a:1985-06-17⟧.
+There's an email in Portuguese with the subject “Passaporte de ⟦PERSON#?:Noel⟧”. Which exchange file should I open?
+The attachment shows ⟦PASSPORT#b:QM000482⟧ on the photo page. That's the student's upload.
+The travel office says it was renewed. For ⟦PERSON#b:Noel Vega⟧ use passport ⟦PASSPORT#b!:QM000531⟧ instead.
+Does replacing a travel document invalidate the course registration too?
+I found passport ⟦PASSPORT#?:QM000482⟧ on last term's waiver. Should I mark that waiver obsolete?
+The field school just assigned the student a different equipment form, ⟦DOCUMENT#b!:EQ-82941⟧.
+⟦PERSON#a:Noel Reid⟧ should keep the original checkout form ⟦DOCUMENT#a:EQ-82914⟧.
+The courier needs an address for the instructor. It is ⟦ADDRESS#a:71 Saltglass Avenue⟧.
+For the student deliveries go to ⟦ADDRESS#b:16 Kestrel Bell Court⟧, near the back entrance of the residence.
+Did the last carton ship under the reference ⟦DOCUMENT#?:EQ-82914⟧? It was meant for the student.
+Is a replacement power supply covered by the lab budget?
+Someone put “return to ⟦PERSON#?:Noel⟧” on a spare laptop. Can the lab track it by checkout form instead?
+The label underneath reads ⟦DOCUMENT#b:EQ-82941⟧. Which copy of the agreement is current?
+I just heard back from inventory. The student form was voided and they issued ⟦DOCUMENT#b!:EQ-83308⟧ this afternoon.
+The lab sent a receipt for ⟦DOCUMENT#?:EQ-82941⟧ a minute ago. Do we need a revised one?
+O e-mail de ⟦PERSON#a:Noel Reid⟧ mudou para ⟦EMAIL#a!:noel.visitor@example.net⟧. Can we resend the guest invitation?
+The invitation to ⟦EMAIL#?:reid.studio@example.org⟧ bounced. Was that the original address?
+Is a guest allowed to reserve the recording booth without a campus account?
+I've got a new extension list for students. The phone for ⟦PERSON#b:Noel Vega⟧ is now ⟦PHONE#b!:(212) 555-0161⟧.
+Which roster still has ⟦PHONE#?:212-555-0141⟧ on it? That SIM has been returned.
+The campus map shows ⟦ADDRESS#b:16 Kestrel Bell Court⟧ as a closed entrance. Is pickup at reception possible?
+The person at the counter said “⟦PERSON#?:Noel⟧ already signed out.” Can we see which badge they scanned?
+The staff checkout copy has ⟦DOCUMENT#a:EQ-82914⟧ at the top and ⟦EMAIL#a:noel.visitor@example.net⟧ on the signature line.
+The student copy should list ⟦DOCUMENT#b:EQ-83308⟧ and the original campus inbox ⟦EMAIL#b:vega.lab@example.org⟧.
+Does the archive export support both CSV and PDF?
+Please check that passport ⟦PASSPORT#a:VX000121⟧ is still filed with ⟦PERSON#a:Noel Reid⟧ and wasn't overwritten during the renewal.
+For the final handoff, contact the instructor on ⟦PHONE#a:+1 212 555 0111⟧ and the student on ⟦PHONE#b:(212) 555-0161⟧. Keep the equipment receipts separate.

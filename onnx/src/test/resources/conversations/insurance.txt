@@ -1,0 +1,6 @@
+Atendimento em nome de ⟦PERSON#p1:José de Sá⟧, CPF ⟦CPF#p1:22222222222⟧.
+A dependente é ⟦PERSON#p2:Érica de Sá⟧, nascida em ⟦DATE_OF_BIRTH#p2:7 de abril de 1993⟧.
+A apólice de ⟦PERSON#p1:José de Sá⟧ cobre o imóvel na ⟦ADDRESS#p1:Alameda do Exemplo, s/n⟧?
+O endereço de ⟦PERSON#p2:Érica de Sá⟧ é o mesmo, ⟦ADDRESS#p2:Alameda do Exemplo, s/n⟧.
+Envie o aviso a ⟦EMAIL#p2:erica@example.com⟧. Dados adicionais: CPF ⟦CPF#p2:333 333 333 33⟧.
+Última dúvida sobre ⟦PERSON#p1:José de Sá⟧. O CEP informado foi ⟦CEP#p1:00000-000⟧?

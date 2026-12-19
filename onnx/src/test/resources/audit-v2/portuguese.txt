@@ -1,0 +1,24 @@
+Qual o prazo médio para segunda via? O protocolo se encerra em 15 dias úteis.
+O atendimento de 02/04/2031 passou para a tarde.
+Preciso de 3 cópias e ainda tenho 12 unidades em estoque.
+O sistema informa erro 503 ao exportar o relatório.
+A versão 2.8.1 será instalada daqui a duas semanas.
+O orçamento foi aprovado por R$ 1.250,00.
+Sou ⟦PERSON:Mirna Valestrando⟧, nasci em ⟦DATE_OF_BIRTH:17/08/1984⟧ e preciso atualizar o cadastro.
+No campo de correspondência ficou ⟦ADDRESS:Rua das Brumas Inventadas, 18, ap. 4⟧, CEP ⟦CEP:00071-620⟧.
+Por favor, confirmem por e-mail: ⟦EMAIL:cad.ficticio@example.org⟧; tel. ⟦PHONE:+55 (00) 98877-6610⟧.
+{"cpf":"⟦CPF:714.826.530-00⟧","rg":"⟦RG:82.140.639-0⟧","status":"recusado"}
+Representante: ⟦PERSON:Lívio Pradessol⟧ | CNPJ da organização: ⟦CNPJ:87.921.405/0001-00⟧.
+<cliente><documento>⟦DOCUMENT:BRX-008314-Q⟧</documento><passaporte>⟦PASSPORT:YX8012643⟧</passaporte></cliente>
+Dados de intercâmbio — SSN ⟦SSN:900-72-1486⟧ e IBAN ⟦IBAN:PT50 0000 0000 1122 3344 5560 0⟧.
+O erro surgiu com o cartão de teste ⟦CREDIT_CARD:4111 1111 1111 1111⟧ e o IP ⟦IP_ADDRESS:192.0.2.154⟧.
+Favor alterar apenas estes dois campos: CNH ⟦DRIVER_LICENSE:00074381620⟧; nascimento ⟦DATE_OF_BIRTH:6 de março de 1991⟧.
+Corrigindo, é ⟦PERSON:Iara Nuvessilva⟧ com dois esses no meio.
+Contato alternativo: (⟦EMAIL:teste.retorno+suporte@example.net⟧).
+Consigo fazer a mudança para ⟦ADDRESS:Travessa do Sol Imaginário, 94-A – fundos⟧?
+cep_novo=⟦CEP:00184-905⟧|referência=portão azul
+O meu CPF está com espaços no formulário («⟦CPF:186 420 753 00⟧»).
+Telefone atualizado: ⟦PHONE:00 97164-2385⟧, já tirei o antigo.
+Número do passaporte, sem hífen: ⟦PASSPORT:ZZ3890164⟧.
+Acesso feito pelo endereço ⟦IP_ADDRESS:2001:db8::3a7⟧.
+Para abrir a ficha, informe RG=⟦RG:59.871.203-X⟧.

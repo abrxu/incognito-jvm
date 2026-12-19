@@ -1,0 +1,124 @@
+package incognito;
+
+import java.util.List;
+import java.util.Set;
+
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class NameDisclosureTests {
+
+    private final Detector rules = DetectionProfile.PERFORMANCE.detector(null);
+
+    @Test
+    void coversUnfamiliarSurnamesWithSpeechOrTranscriptionCues() {
+        assertPerson("The surname entered as ", "L a n c h", ", please.");
+        assertPerson("Surname pronounced over a crackly radio as ", "F l i n t e l l", ".");
+        assertPerson("Last name: ", "V e r s a n", " on the form.");
+        assertPerson("No cadastro o sobrenome é ", "B a r t e l i", ".");
+        assertPerson("Sobrenome soletrado como ", "S I L V A N E L L I", " na chamada.");
+        assertPerson("Nome: ", "S A R A H E L L E", " e outra pessoa.");
+    }
+
+    @Test
+    void preservesAccentedInitialsAndMasksNamesLongerThanADictionaryPrefix() {
+        assertPerson("Nome: ", "É R I C A", " na lista.");
+        assertPerson("O sobrenome é ", "É V O R A", ".");
+        assertPerson("O sobrenome é ", "T e i x e i r i n h a", " na certidão.");
+        assertPerson("Sobrenome: ", "O’ C o n n e l l", " no passaporte.");
+        assertPerson("First name: ", "A m a n d i n e", ".");
+    }
+
+    @Test
+    void shieldsLabeledSurnamesEvenWhenTheyAreAlsoOrdinaryWords() {
+        assertPerson("", "Luz", " é o sobrenome?");
+        assertPerson("Was ", "Dune", " the surname?");
+        assertPerson("The family name is ", "Vale", ".");
+    }
+
+    @Test
+    void coversHyphenatedNamesAndTheirSurroundingFamilyNames() {
+        assertPerson("Estou ajudando ", "João-Pedro Farias", " no portal.");
+        assertPerson("Envie para ", "Ana‑Luísa Rebelo", " hoje.");
+        assertPerson("📎 ", "Mary‐Jane Porter", " called.");
+        assertPerson("Referência ", "João−Pedro", ".");
+    }
+
+    @Test
+    void recognizesIdentityContextsOnBothSidesOfPortugueseNames() {
+        assertPerson("A conta 00004228 é da ", "Conceição", ", certo?");
+        assertPerson("O número 00000007400 é da ", "Soraia", ".");
+        assertPerson("A ficha associa ", "Clara Monteiro", " ao CNPJ.");
+        assertPerson("O sistema vinculou ", "Jacira Vasques", " ao CPF já informado.");
+    }
+
+    @Test
+    void protectsInvertedNamesWhenBothFieldLabelsAreExplicit() {
+        assertPerson("Do check-in ficou assim: surname, given names = ", "Ferralume, Tomás", " / passaporte nº 12.");
+        assertPerson("Sobrenome, nome: ", "Nunes, Joana Paula", " ao embarcar.");
+        assertPerson("Sobrenome, nome: ", "Dias, Joana", " CPF: 00000000000");
+        assertPerson("📋 Family name, first name: ", "O’Neill, Ava-Marie", "; gate 5.");
+        assertPerson("SOBRENOME,NOMES=", "DA COSTA,JOÃO LUIZ", ".");
+        assertPerson("Last name, given name: ", "Pereira da Luz, Noé", " on the manifest.");
+    }
+
+    @Test
+    void includesHyphenatedParticlesInNamesTranscribedOverSeveralWords() {
+        assertPerson("Ao conferir a ficha de papel vi que o nome anotado foi ",
+                "D-a-n-i-l-o H-e-l-i-o d-a C-o-s-t-a B-r-a-v-a", "; mandaram soletrar com traços.");
+        assertPerson("📋 O nome completo registrado era ", "L-í-v-i-a d-o-s A-r-c-o-s", " e voltou no formulário.");
+        assertPerson("O sobrenome informado foi ", "R-o-q-u-e B-e-l-o", ", no segundo campo.");
+        assertThat(rules.detect("O código anotado foi F-O-R-M A-Z-U-L, protocolo P-D-F.")).isEmpty();
+    }
+
+    @Test
+    void includesSplitMailboxAfterAnExplicitCueWithoutSwallowingTheInstruction() {
+        assertEmail("Para gerar o comprovante sem papel, use ", "silvar entrega arroba example ponto org",
+                " como endereço eletrônico.");
+        assertEmail("E-mail: ", "anabela suporte arroba example ponto net", " para o recibo.");
+        assertEmail("Para gerar o comprovante sem papel, use ", "caixa arroba example ponto org",
+                " como endereço eletrônico.");
+        assertEmail("O e-mail para ", "recepcao arroba example ponto org", " vai direto para a equipe.");
+        assertEmail("Utilize agora ", "central arroba example ponto org", " para cobranças.");
+        assertEmail("Use o e-mail ", "atendimento arroba example ponto org", " para ajuda.");
+        assertEmail("Para reclamações use ", "relato@example.org", " enquanto durar a campanha.");
+        assertEmail("A equipe confirmou ", "oficina arroba example ponto org", " como contato.");
+    }
+
+    private void assertEmail(String before, String value, String after) {
+        var text = before + value + after;
+        assertThat(rules.detect(text)).as(text).containsExactly(
+                new Detector.Hit("EMAIL", before.length(), before.length() + value.length()));
+    }
+
+    @Test
+    void ordinaryListsAndUnrelatedFormFieldsDoNotImplyInvertedNames() {
+        for (String text : List.of("Roteiro: Norte, Sul e Oeste.", "Categoria, produto: Flores, Margarida Azul.",
+                "Surname, given names must be printed in uppercase.", "Surname, country: Brazil, Mexico.",
+                "No formulário estão os campos Sobrenome, nome: preencha os dois.")) {
+            assertThat(rules.detect(text)).as(text).isEmpty();
+        }
+    }
+
+    @Test
+    void leavesIncidentalTermsAndNonPersonalLetterSequencesAlone() {
+        for (String text : List.of("A luz caiu.", "Keep the light on.", "A luz vem da Cidade Alta.",
+                "Surname is unknown. The code is A B C D.", "Sobrenome em branco, setor V E R S A N.",
+                "This check is for the surname field, catalog entry F L I N T.", "The label reads Round-Trip.",
+                "The surname is missing.", "O nome do produto é Azul.", "Rota Norte-Sul parada.")) {
+            assertThat(rules.detect(text)).as(text).isEmpty();
+        }
+    }
+
+    private void assertPerson(String before, String value, String after) {
+        String text = before + value + after;
+        var hits = rules.detect(text);
+        assertThat(hits).as(text).contains(new Detector.Hit("PERSON", before.length(), before.length() + value.length()));
+        try (var scope = new Scope()) {
+            var result = scope.detectAndProtect(text, rules);
+            assertThat(result.text()).doesNotContain(value);
+            assertThat(scope.restore(result.text(), Set.copyOf(result.tokens()))).isEqualTo(text);
+        }
+    }
+}

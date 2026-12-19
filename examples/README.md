@@ -1,0 +1,25 @@
+# Try the library from a separate Maven application
+
+For the HTTP service with a local ONNX detector, Actuator and Prometheus, see [the Spring Boot reference application](reference/README.md).
+
+## Two examples without model weights
+
+Both examples use packaged snapshots from the current checkout. They run without provider credentials or model weights. Each project has its own POM and sits outside the main reactor. JUnit drives the examples and verifies what a consumer receives.
+
+Use Java 21 on Unix. On a fresh checkout, run `./mvnw -pl starter -am clean package` from the repository root to build the JARs and cache the Maven wrapper, plugins and dependencies. Once cached, use these offline commands at the repository root. Skip packaging if the current JARs are already built.
+
+```sh
+./mvnw -o -pl starter -am package -DskipTests
+sh examples/verify.sh
+```
+
+The script copies the parent POM, module POMs and JARs into `examples/target/repository`. The Maven 3.9.11 wrapper uses that directory as the writable repository and reads cached third-party dependencies from `~/.m2/repository`. The script does not install snapshots into the shared cache. Both projects should report one passing test. Run the script again after rebuilding the library.
+
+If your dependency cache lives elsewhere, run `MAVEN_REPO_LOCAL=/absolute/path/to/repository sh examples/verify.sh`. To use a separate application outside the checkout, [install the local snapshots](../STARTER.md) and copy the single `dev.incognito` dependency from the relevant POM. JUnit is only for tests.
+
+- [Plain Java](plain/src/test/java/example/PlainConsumerTest.java) needs only [incognito-core](plain/pom.xml). The test introduces two customers with the same name, a pending reference and a shared claim. Repeated corrections update one customer's link while the other keeps the original. Each message contains a single field, so its whole protected output is one token.
+- [Spring Boot](boot/src/test/java/example/ClinicConsumerTest.java) uses the [starter](boot/pom.xml) and [application.yml](boot/src/test/resources/application.yml). The test alternates 50 synchronous requests in Portuguese and 50 streams in English. It inspects the message received by a fake in-process model, including one previous user turn, and rejects an unexpected sentence halfway through. The rejected email never enters the committed state or the fake provider.
+
+The default conversation limit is 32 committed turns. The examples deliberately set it to 100 with `new Conversation(100, 1024)` or `spring.incognito.conversation.max-turns`. Replaying one message limits the provider context. Stored history still counts toward the conversation limit.
+
+The examples use the rules-only profile. [Local inference](../ONNX.md) can extend detection to names and other free text. Keep [dispatch approval](../ADVISOR.md) local and specific to your templates. Obtain real ownership data from verified application state. See the [conversation guide](../CONVERSATIONS.md) before adding history or restoration.

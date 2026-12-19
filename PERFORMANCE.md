@@ -1,0 +1,84 @@
+# Input length and service stability
+
+Two experiments answer different questions. The first measures how local detection changes with message length. The second drives a packaged Spring Boot application over loopback HTTP with short synthetic messages. Both use the [pinned model files](ONNX.md), the `balanced` profile and a local CPU on an Apple M4 with 10 cores, 16 GiB of RAM, macOS arm64, Microsoft JDK 21.0.10 and ONNX Runtime 1.22.0. No container quota was applied. See [container measurements](OPERATIONS.md) for constrained environments.
+
+## How much does a long prompt cost?
+
+At 510 content tokens, serial detection averaged **3.37 calls/s in PT-BR** and **10.63 calls/s in English**. For PT-BR, increasing length from 32 to 510 tokens raised median latency by about 17 times. Size by the distribution of input lengths, including the longest messages you intend to admit.
+
+| Content WordPieces | PT-BR p50 / p95 (ms) | PT-BR calls/s | English p50 / p95 (ms) | English calls/s |
+| ---: | ---: | ---: | ---: | ---: |
+| 32 | 17.26 / 18.12 | 57.63 | 5.58 / 5.91 | 178.72 |
+| 128 | 64.32 / 66.02 | 15.66 | 19.64 / 20.05 | 50.86 |
+| 256 | 131.43 / 136.31 | 7.55 | 40.49 / 41.03 | 24.68 |
+| 384 | 209.49 / 220.45 | 4.75 | 66.25 / 71.94 | 14.97 |
+| 510 | 295.36 / 306.64 | 3.37 | 93.75 / 95.78 | 10.63 |
+
+The table uses the default code path, one active inference and two intra-op threads per session. In an isolated one-thread build the medians at 510 tokens were 555.18 ms and 178.45 ms respectively. Keep two threads on this host. The tokenizer alone took 0.101 ms and 0.110 ms at the median. Changing it would address very little of the measured cost. Re-evaluate under your actual CPU quota.
+
+The 510-token inputs averaged 1,809 UTF-16 units in Portuguese and 1,976 in English. WordPiece counts depend on vocabulary and content. The detector refused all 12 over-limit probes at 511 tokens across both thread settings and languages. Each immediate 510-token retry reproduced its reference hits. Do not truncate a prompt and forward the unscanned suffix. Reject it or use an application-specific splitting and review policy.
+
+### Method and reproduction
+
+The [driver](onnx/src/test/java/incognito/onnx/LongInputBenchmark.java) takes whole-word prefixes of [three synthetic conversations per language](onnx/src/test/resources/long-turns), pads the remaining space with periods and ends each input with an email. It checks the exact content token count, coverage of that final email and repeatability against a per-input reference. See [detection quality](LONG-TURNS.md) for separately labeled examples. Reproducing a result cannot establish its accuracy.
+
+The [20 measurements](onnx/long-input-results.csv) cover four fresh JVMs in order PT-BR with two threads, English with one, English with two and PT-BR with one. Length increases within each process. At each length the driver rotates three inputs, warms the tokenizer 120 times and times 300 calls. It warms detection 12 times at 32 tokens and three times at each later length, then times 30 calls. Totals are 6,000 timed tokenizations and 600 timed detections. Percentiles use nearest rank. Serial calls/s equals the reciprocal mean of timed operations, excluding the reference comparisons. The experiment includes rules and model inference, without HTTP, conversation state or provider work.
+
+`rss_mib` and `heap_used_mib` are snapshots after each length. `run_peak_rss_mib` is the high-water mark of the whole JVM repeated for each row in that run. With two threads it was 687.8 MiB for PT-BR and 396.0 MiB for English. This includes a second tokenizer for isolated measurements. Memory at larger sizes may include allocations retained from earlier sizes.
+
+From the repository root after [provisioning](ONNX.md), run the default configuration with a fresh JVM per language. Prefix each Java command with `/usr/bin/time -l` on macOS to record maximum resident set size.
+
+```sh
+./mvnw -pl onnx -am test-compile
+ort="$HOME/.m2/repository/com/microsoft/onnxruntime/onnxruntime/1.22.0/onnxruntime-1.22.0.jar"
+cp="onnx/target/test-classes:onnx/target/classes:core/target/classes:$ort"
+java -Xms128m -Xmx128m -XX:+AlwaysPreTouch -cp "$cp" incognito.onnx.LongInputBenchmark pt ../models/pii-br 30
+java -Xms128m -Xmx128m -XX:+AlwaysPreTouch -cp "$cp" incognito.onnx.LongInputBenchmark en ../models/pii-en 30
+```
+
+For the one-thread control only, compile a copy in the build directory. It changes one ONNX session option without changing the source tree or the library API.
+
+```sh
+single=onnx/target/single
+mkdir -p "$single"
+sed 's/setIntraOpNumThreads(2)/setIntraOpNumThreads(1)/' \
+  onnx/src/main/java/incognito/onnx/WordPieceDetector.java > "$single/WordPieceDetector.java"
+javac -cp "$cp" -d "$single" "$single/WordPieceDetector.java"
+java -Xms128m -Xmx128m -XX:+AlwaysPreTouch -cp "$single:$cp" incognito.onnx.LongInputBenchmark pt ../models/pii-br 30
+java -Xms128m -Xmx128m -XX:+AlwaysPreTouch -cp "$single:$cp" incognito.onnx.LongInputBenchmark en ../models/pii-en 30
+```
+
+## Does the service recover?
+
+The [reference application](examples/reference/README.md) completed both steady runs without a dropped request, an unexpected response or a rejection. A separate burst intentionally filled the queue in each JVM. Both endpoints succeeded immediately afterwards and at the end of each run. Admission limits apply at any instant. New calls could enter as prior inferences finished during the burst. Each measured phase finished with zero active and zero pending inferences. Actuator health was UP at the phase boundaries.
+
+| Steady traffic | PT-BR | English |
+| --- | ---: | ---: |
+| Scheduled rate | 30/s | 75/s |
+| Steady duration | 300 s | 120 s |
+| Windows | 10 × 30 s | 6 × 20 s |
+| HTTP / SSE completions | 4,500 / 4,500 | 4,500 / 4,500 |
+| p95 across windows (ms) | 20.49–21.48 | 9.19–9.43 |
+| p99 across windows (ms) | 21.05–22.42 | 9.80–10.36 |
+| First / last window p95 (ms) | 21.48 / 20.49 | 9.43 / 9.23 |
+| Largest window-end RSS (MiB) | 894.98 | 628.48 |
+| Largest window-end heap used (MiB) | 163.69 | 163.04 |
+
+### Burst and recovery
+
+| Additional synchronous arrivals | Model dispatches | Queue full (503) | Admission timeout (503) | Recovery HTTP / SSE |
+| --- | ---: | ---: | ---: | ---: |
+| PT-BR, 32 together | 5 | 27 | 0 | 200 / 200 |
+| English, 32 together | 8 | 24 | 0 | 200 / 200 |
+
+Across both full runs including warm-up, bursts, recovery and final checks, the driver offered 18,076 requests. The model recorded 18,025 dispatches. All 51 refusals were accounted for by admission counters. The service logs and Prometheus samples contained neither the test email domain nor an email token prefix. These checks cover the tested configuration only.
+
+Both JVMs had a fixed 256 MiB Java heap with pre-touch enabled. Process CPU time divided by uptime during the run averaged about 0.64 CPU cores for each process. Prometheus recorded seven GC pauses per JVM, totaling 15 ms for PT-BR and 13 ms for English. These totals include the bursts and checks. Process RSS includes native memory. End-of-window readings are snapshots and can miss peaks.
+
+### What the numbers measure
+
+Run [the documented commands](examples/reference/README.md) against one isolated instance per language. The [driver](examples/reference/soak.py) opens a fresh loopback connection for each request with up to 32 workers. It alternates plain HTTP and SSE for synthetic `deskNNNN@example.org` addresses. Each window starts a new arrival schedule. A single burst at the halfway window boundary uses no pacing. Recovery probes run before the next window. The example admits one active ONNX inference and four waiters with a 100 ms wait budget.
+
+The [raw CSV](examples/reference/soak-results.csv) includes all phases in execution order. The language column identifies the selected detector. Timings for successful requests include scheduling delay through the last response byte. A streaming response must contain both complete events. Each p95 or p99 range above shows the smallest and largest window percentiles. No pooled percentile or time to first event is inferred. The driver reconciles HTTP outcomes with changes in ONNX and model counters. Extra Prometheus scrapes sampled the JVM approximately every ten seconds.
+
+These are minutes of steady traffic using short addresses, a real local detector and a fixed in-process response. They do not establish sustained capacity with long inputs, production logging, remote inference, multi-turn state or client cancellations. To evaluate long-term memory growth, repeat for hours under the target CPU and memory limits and track post-GC heap, native memory and queue pressure. Do not size a service from the short-request rate alone.

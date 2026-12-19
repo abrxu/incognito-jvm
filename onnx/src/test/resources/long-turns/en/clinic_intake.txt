@@ -1,0 +1,40 @@
+I've got a referral for ⟦PERSON#a:Morgan Pike⟧, date of birth ⟦DATE_OF_BIRTH#a:1971-03-08⟧, for a hearing test.
+There's a second referral in the envelope for ⟦PERSON#b:Morgan Finch⟧, born on ⟦DATE_OF_BIRTH#b:1988-11-26⟧.
+They're in the same supported housing program. Both use the reception desk phone ⟦PHONE#a+b:617-555-0116⟧ for transport calls.
+Does the clinic have a step-free entrance from the parking lot?
+The transport slip only says “Collect ⟦PERSON#?:Morgan⟧ after lunch.” Which patient is that?
+The audiology appointment is for ⟦PERSON#a:Morgan Pike⟧. The other booking is with the balance clinic.
+Patient ID on the hearing referral is ⟦DOCUMENT#a:PT-06132⟧.
+The balance clinic has a separate chart, patient ID ⟦DOCUMENT#b:PT-06123⟧.
+I think the front desk swapped charts. Could you compare the dates of birth on file for ⟦PERSON#a:Morgan Pike⟧ and ⟦PERSON#b:Morgan Finch⟧?
+The scan for ⟦PERSON#a:Morgan Pike⟧ says DOB ⟦DATE_OF_BIRTH#a:1971-03-08⟧. That matches the intake form.
+The birth date on the other page was mistyped. For ⟦PERSON#b:Morgan Finch⟧ it should read ⟦DATE_OF_BIRTH#b!:1988-11-16⟧.
+Is it possible to correct a typo without restarting the entire check-in?
+A duplicate was printed with ⟦DATE_OF_BIRTH#?:1988-11-26⟧ in the DOB box. Is that the obsolete page?
+The intake team wants a separate email for each patient. For the hearing test use ⟦EMAIL#a:pike.audio@example.org⟧.
+The balance appointment reminder goes to ⟦EMAIL#b:finch.balance@example.org⟧.
+There's a voicemail in Portuguese saying “A consulta de ⟦PERSON#?:Morgan⟧ mudou de horário.” Do we know which department called?
+The interpreter request is attached to chart ⟦DOCUMENT#b:PT-06123⟧. Is that the one they called about?
+Can we book an interpreter for a follow-up as well?
+Reception moved rooms. Change the callback for ⟦PERSON#a:Morgan Pike⟧ first to ⟦PHONE#a!:(617) 555-0126⟧.
+Leave ⟦PERSON#b:Morgan Finch⟧ on the original desk line ⟦PHONE#b:617-555-0116⟧ until the move is done.
+Sorry, that was the staff room. The correct callback for the hearing test is ⟦PHONE#a!:(617) 555-0129⟧.
+Did the automated dialer already try ⟦PHONE#?:(617) 555-0126⟧ this morning?
+The printout headed ⟦PERSON#?:Morgan⟧ shows a wheelchair icon. Which transport slip does it belong with?
+The balance clinic moved its appointment up. Could you resend the time to ⟦EMAIL#b:finch.balance@example.org⟧?
+The attendance kiosk is stuck on HTTP 503. Is there a paper sign-in sheet?
+The driver has a pickup address of ⟦ADDRESS#a:81 Lantern Pond Road⟧ for ⟦PERSON#a:Morgan Pike⟧.
+For the other resident, ⟦PERSON#b:Morgan Finch⟧, the accessible entrance is at ⟦ADDRESS#b:9 Peachtree Hollow Drive⟧.
+O endereço da primeira ficha mudou para ⟦ADDRESS#a!:14 Juniper Quay Street⟧. Could you update transport?
+A van just pulled up at ⟦ADDRESS#?:81 Lantern Pond Road⟧. Is that destination still in the system?
+The case manager said the hearing referral was reissued as record ⟦DOCUMENT#a!:PT-06904⟧.
+Could someone check if the old record ⟦DOCUMENT#?:PT-06132⟧ still has an open slot?
+Are there quiet waiting rooms for the afternoon sessions?
+Another correction came through for ⟦PERSON#a:Morgan Pike⟧. The final chart number is ⟦DOCUMENT#a!:PT-06940⟧.
+I can see ⟦DOCUMENT#?:PT-06904⟧ on the portal next to the new appointment. Was the change applied twice?
+Are the reminder preferences for ⟦PERSON#b:Morgan Finch⟧ still attached to ⟦DOCUMENT#b:PT-06123⟧?
+The clinic replied “Ready for ⟦PERSON#?:Morgan⟧.” There are two people in the van, who should go in first?
+The nurse specified the patient born on ⟦DATE_OF_BIRTH#b:1988-11-16⟧ for the first room.
+Is there a charge for an extra copy of the attendance certificate?
+The hearing test paperwork should still go to ⟦EMAIL#a:pike.audio@example.org⟧ with chart number ⟦DOCUMENT#a:PT-06940⟧.
+For the return journey, can you verify that ⟦PERSON#a:Morgan Pike⟧ has ⟦PHONE#a:(617) 555-0129⟧ and ⟦PERSON#b:Morgan Finch⟧ has ⟦PHONE#b:617-555-0116⟧?

@@ -1,0 +1,8 @@
+Oi, sou ⟦PERSON:Taís da Fonseca⟧. Hoje o ⟦PERSON:Noé Fonseca⟧ vai sair da escola mais cedo.
+A secretaria fecha às 16h ou às 16h30?
+Quem busca é meu irmão ⟦PERSON:Caíque da Fonseca⟧, RG ⟦RG:00.000.042-X⟧.
+Se pedirem só os números, o dele ficou ⟦RG:00000042X⟧ na ficha.
+Mudou! Não é o ⟦PERSON:Caíque⟧. Pode autorizar ⟦PERSON:Taís Ribeiro⟧, a madrinha?
+I'm ⟦PERSON:Taís da Fonseca⟧, not ⟦PERSON:Taís Ribeiro⟧. Same first name.
+Pode imprimir em duas vias, por favor?
+📎 Na lista veio "⟦PERSON:Noe Fonseca⟧" sem acento. O certo é ⟦PERSON:Noé Fonseca⟧.

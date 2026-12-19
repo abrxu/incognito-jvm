@@ -1,0 +1,8 @@
+Policyholder ⟦PERSON:Greta Sol⟧ has claim ⟦DOCUMENT:CLM-902-117⟧ open since Monday.
+The comparison page doesn't explain the deductible very clearly.
+Call ⟦PHONE:+1-919-555-0164⟧ and confirm the vehicle address ⟦ADDRESS:6 Foxglove Rise, Alderwick, ZZ 27109⟧.
+Please add ⟦PERSON:Greta Sol⟧ to case ⟦DOCUMENT:CLM-902-117⟧ for review.
+The claimant's date of birth is ⟦DATE_OF_BIRTH:03/26/1978⟧ and license ⟦DRIVER_LICENSE:NC-880-314-22⟧.
+The renewal question is from ⟦PERSON:Greta Sol⟧, policy ⟦DOCUMENT:INS 541908⟧.
+Please email ⟦EMAIL:greta.sol@example.org⟧ about policy ⟦DOCUMENT:INS 541908⟧.
+The downloadable guide has a useful glossary at the end.

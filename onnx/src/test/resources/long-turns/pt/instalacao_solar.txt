@@ -1,0 +1,40 @@
+Estou montando a rota da equipe de energia solar. O responsável pelo galpão é ⟦PERSON#a:Breno de Assis⟧.
+Quem acompanha a instalação na loja é ⟦PERSON#b:Breno Salles⟧.
+Os dois recebem os relatórios na mesma caixa de e-mail: ⟦EMAIL#a+b:obras.solar@example.org⟧.
+Para o galpão, o endereço da vistoria é ⟦ADDRESS#a:Rua das Nuvens de Vidro, 74⟧.
+Na loja a entrada de carga fica na ⟦ADDRESS#b:Avenida do Sol de Papel, 218⟧.
+Qual o peso aproximado de uma caixa com quatro painéis?
+O eletricista deixou escrito “avisar o ⟦PERSON#?:Breno⟧ antes de descarregar”. Em qual dos locais?
+Na planilha de rotas, o CEP do galpão é ⟦CEP#a:00000-214⟧.
+No cadastro da loja está CEP ⟦CEP#b:00000-241⟧.
+Acabou de chegar a ordem de serviço do galpão. É a ⟦DOCUMENT#a:OS-53148⟧.
+A da loja eu já recebi, é a ordem de serviço ⟦DOCUMENT#b:OS-53194⟧.
+O monitoramento dos inversores funciona sem Wi-Fi?
+A equipe pediu um celular pra cada local: ⟦PHONE#a:(00) 90000-3320⟧ pro galpão e ⟦PHONE#b:(00) 90000-3380⟧ pra loja.
+Corrigindo o número do portão da loja. No campo de endereço coloca ⟦ADDRESS#b!:Avenida do Sol de Papel, 281⟧.
+O mapa do motorista ainda está marcando ⟦ADDRESS#?:Avenida do Sol de Papel, 218⟧, que é a outra quadra.
+O responsável da loja acabou de confirmar que o CEP correto é ⟦CEP#b!:00000-248⟧.
+O CEP ⟦CEP#?:00000-241⟧ ficou na etiqueta impressa. Precisa emitir outra?
+O caminhão vem com plataforma de elevação ou preciso reservar uma empilhadeira?
+O ⟦PERSON#a:Breno de Assis⟧ pediu pra separar as notificações do galpão. O e-mail dele agora é ⟦EMAIL#a!:breno.galpao@example.org⟧.
+Pra loja pode manter ⟦EMAIL#b:obras.solar@example.org⟧, que o pessoal já conhece.
+O técnico de fora escreveu “Please ask ⟦PERSON#?:Breno⟧ to unlock the gate”. Qual contato eu passo pra central?
+O pedido é pro galpão da ⟦ADDRESS#a:Rua das Nuvens de Vidro, 74⟧, segundo o mapa.
+Nesse caso avisa o ⟦PERSON#a:Breno de Assis⟧ pelo celular ⟦PHONE#a:(00) 90000-3320⟧.
+Qual é a diferença entre potência de pico e potência nominal no orçamento?
+A transportadora abriu uma nova ordem de serviço da loja pra ⟦DOCUMENT#b!:OS-53216⟧.
+No rastreio ainda aparece o documento ⟦DOCUMENT#?:OS-53194⟧, já encerrado. O que devo informar ao motorista?
+Mudança de acesso na loja, vamos usar a entrada dos fundos. O novo endereço é ⟦ADDRESS#b!:Travessa da Lua de Giz, 12⟧.
+A equipe de montagem está com o endereço anterior, ⟦ADDRESS#?:Avenida do Sol de Papel, 281⟧. Pode mandar uma correção?
+Responsável pela loja: ⟦PERSON#b:Breno Salles⟧. CEP de descarga: ⟦CEP#b:00000-248⟧. Telefone: ⟦PHONE#b:(00) 90000-3380⟧.
+A equipe faz uma pausa entre a montagem dos trilhos e a instalação dos módulos?
+O sistema de chamados cortou o sobrenome. Tenho só ⟦PERSON#?:Breno⟧ e a observação “reagendar por chuva”.
+Veio outra mensagem, o código que acompanha o reagendamento é ⟦DOCUMENT#a:OS-53148⟧.
+Remarcaram a loja também. A ordem de serviço passa a ser ⟦DOCUMENT#b!:OS-53287⟧.
+O documento ⟦DOCUMENT#?:OS-53216⟧ foi substituído, mas continua visível no aplicativo do técnico.
+O e-mail do galpão ficou sem espaço. Muda o destino dos relatórios pra ⟦EMAIL#a!:projetos.galpao@example.net⟧.
+Já dá pra remover ⟦EMAIL#?:breno.galpao@example.org⟧ da lista de distribuição?
+Uma atualização de firmware apaga os dados dos meses anteriores?
+Aqui o recibo do galpão: {"responsavel":"⟦PERSON#a:Breno de Assis⟧","cep":"⟦CEP#a:00000-214⟧","ordem":"⟦DOCUMENT#a:OS-53148⟧"}.
+No recibo da loja, confere o endereço ⟦ADDRESS#b:Travessa da Lua de Giz, 12⟧ e o protocolo ⟦DOCUMENT#b:OS-53287⟧.
+Pode enviar o relatório final do galpão pra ⟦EMAIL#a:projetos.galpao@example.net⟧ e o da loja pra ⟦EMAIL#b:obras.solar@example.org⟧.

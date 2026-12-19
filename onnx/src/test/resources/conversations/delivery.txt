@@ -1,0 +1,6 @@
+A encomenda de ⟦PERSON#p1:Ana Souza⟧ vai para a ⟦ADDRESS#p1:Rua das Simulações, 0⟧.
+Quem recebe é ⟦PERSON#p2:Bruno Moraes⟧. Ligue para ⟦PHONE#p2:(00) 90000-0000⟧ antes.
+⟦PERSON#p1:Ana Souza⟧ também usa ⟦PHONE#p1:(00) 90000-0000⟧. É o telefone da portaria.
+Correção: o novo telefone de ⟦PERSON#p2:Bruno Moraes⟧ é ⟦PHONE#p2:(00) 90000-0001⟧.
+📦 A portaria de ⟦PERSON#p1:Ana Souza⟧ ainda atende no ⟦PHONE#p1:(00) 90000-0000⟧.
+Entregar em mãos a ⟦PERSON#p2:Bruno Moraes⟧. Do not call the old number.

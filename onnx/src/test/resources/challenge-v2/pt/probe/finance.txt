@@ -1,0 +1,8 @@
+Estou completando o reembolso da filial e no comprovante está escrito: inscrição da empresa = ⟦CNPJ:00.341.876/0000-00⟧.
+O sistema recusou o cartão anterior; o número do que tenho agora está impresso assim: ⟦CREDIT_CARD:4000 0000 1234 0000⟧.
+O saldo do adiantamento é de R$ 1.234,56 e a ordem de serviço é a 00218.
+O pagamento europeu vai para a conta com IBAN ⟦IBAN:PT00 0000 0000 1432 8765 0000 0⟧.
+O nome de quem recebeu o dinheiro é ⟦PERSON:Nélio Augusto da Rocha Telar⟧.
+Ele preencheu a parte do cadastro americano com o SSN ⟦SSN:000-48-6200⟧.
+Antes de concluir, queria saber se aceitam dois comprovantes no mesmo anexo.
+Por último, uma cópia da prestação de contas pode ir para ⟦EMAIL:reembolso.telar@example.net⟧.

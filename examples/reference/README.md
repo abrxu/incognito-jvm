@@ -1,0 +1,76 @@
+# Spring Boot reference application
+
+Run a guarded Spring AI request over HTTP or server-sent events (SSE). The service binds to `127.0.0.1`. It uses a real local ONNX detector and an in-process `ChatModel` that returns a fixed answer. No provider key, database, Prometheus server or separate inference service is required.
+
+## Build and start
+
+Run these commands from the repository root with JDK 21. The first build needs Maven Central for the wrapper, plugins and dependencies. Skip the first command if you already packaged the current library.
+
+```sh
+./mvnw -pl starter -am package
+sh examples/verify.sh reference
+```
+
+The [build script](../verify.sh) stages library snapshots in `examples/target/repository`. The service has its [own POM](pom.xml) outside the main build. Its three [HTTP tests](src/test/java/example/reference/ReferenceHttpTests.java) use a synthetic detector for deterministic failures. Once dependencies are cached, use `./mvnw -o -pl starter -am package` and `sh examples/verify.sh reference -o`.
+
+### Brazilian Portuguese
+
+If you have no model files, review [the terms](../../THIRD-PARTY.md) and run `python3 onnx/setup.py ../models/pii-br` once with network access. Skip this step for an existing model directory. Start the service in the foreground.
+
+```sh
+java -Xms256m -Xmx256m -XX:+AlwaysPreTouch \
+  -jar examples/reference/target/incognito-reference-0.1.0-SNAPSHOT.jar \
+  --spring.incognito.onnx.directory="$PWD/../models/pii-br"
+```
+
+### English
+
+Stop the previous process with Ctrl+C. If needed, provision the English model once with `python3 onnx/setup.py ../models/pii-en pii-distilbert-en`.
+
+```sh
+java -Xms256m -Xmx256m -XX:+AlwaysPreTouch \
+  -jar examples/reference/target/incognito-reference-0.1.0-SNAPSHOT.jar \
+  --spring.incognito.onnx.model=pii-distilbert-en \
+  --spring.incognito.onnx.directory="$PWD/../models/pii-en"
+```
+
+The heap size above reproduces the [local measurements](../../PERFORMANCE.md). Plan for native memory, thread stacks and the rest of the JVM when setting a container limit.
+
+## Send two synthetic requests
+
+From a second terminal, run the following commands. The first response is `OK`. The second has two SSE events with data `O` and `K`.
+
+```sh
+base=http://127.0.0.1:8080
+curl -i -H 'Content-Type: text/plain' --data-binary 'desk1234@example.org' "$base/chat"
+curl -iN -H 'Content-Type: text/plain' --data-binary 'desk5678@example.org' "$base/stream"
+curl -fsS "$base/actuator/health"
+curl -fsS "$base/actuator/prometheus" | grep -E '^(incognito_onnx_|reference_model_dispatches_total)'
+```
+
+1. [ChatController](src/main/java/example/reference/ChatController.java) accepts only `desk` followed by one to four ASCII digits and `@example.org`. Omit the trailing newline. Larger bodies are rejected after reading at most 65 bytes.
+2. The guarded builder runs local detection. The [review bean](src/main/java/example/reference/ReferenceApplication.java) requires the entire candidate to match one email token. The local model checks the message again and increments a dispatch counter on entry.
+3. The [configuration](src/main/resources/application.yml) admits one inference and up to four waiters, each with a 100 ms admission budget. The remaining requests fail locally. See [the starter defaults](../../STARTER.md) before copying these example settings.
+
+| HTTP response | Meaning |
+| --- | --- |
+| 200 | The model received a single protected message. |
+| 413 | The input exceeds 64 bytes. |
+| 422 | Input validation, missing detections or local review blocked the request. |
+| 503 | Overload or a detection or review failure prevented dispatch. |
+
+A refusal before the first event can still set the HTTP status. A committed stream cannot change that status. Keep this unauthenticated example on loopback. Do not enable body logging or pass real personal data to it.
+
+## Exercise overload and recovery
+
+Run against one idle instance with Python 3.9+ from the repository root. No third-party Python packages are required. For RSS samples on macOS or Linux, identify the JVM with `jps -l` and pass `--pid` followed by its numeric process ID. With no PID the RSS column stays empty.
+
+```sh
+python3 examples/reference/soak.py --seconds 300 --window 30 --rate 30 --burst 32
+```
+
+For the English run use `--seconds 120 --window 20 --rate 75 --burst 32`. To run for an hour, use `--seconds 3600`. Redirect standard output to a local CSV file to keep the measurements. Stop the application when finished.
+
+The [driver](soak.py) alternates HTTP and SSE, adds a burst of synchronous calls near the halfway mark, then probes both endpoints again. It checks the response bodies, health, queue drain and aggregate ONNX and model counters after each phase. Concurrent clients can invalidate these checks. A 503 counts as expected overload only when the aggregate queue rejection and timeout counters explain it. A steady window with no successes fails the run. Check the **overload** column separately if your target requires zero rejections.
+
+Compare your output with the [recorded windows](soak-results.csv) and [methodology](../../PERFORMANCE.md). This narrow workload demonstrates admission and recovery. Test your own prompt lengths, detector policy, provider latency and client cancellation behavior before choosing a service capacity.

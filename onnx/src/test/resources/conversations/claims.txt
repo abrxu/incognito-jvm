@@ -1,0 +1,24 @@
+Bom dia. Meu nome é ⟦PERSON#p1:Renata Costa⟧ e eu preciso reabrir um sinistro.
+O CPF que usei foi ⟦CPF#p1:00000000000⟧. Pode procurar no cadastro?
+Isso, aparece com pontuação: ⟦CPF#p1:000.000.000-00⟧.
+O telefone para retorno da ⟦PERSON#p1:Renata Costa⟧ é ⟦PHONE#p1:(00) 90000-0091⟧.
+A oficina tem outra responsável, ⟦PERSON#p2:Renata Castro⟧. Não somos a mesma pessoa.
+A ⟦PERSON#?:Renata⟧ anexou a foto do retrovisor. Confere se chegou?
+Acabei de confirmar no portal que foi a ⟦PERSON#p2:Renata Castro⟧.
+Por favor, consulte os anexos de ⟦PERSON#p2:Renata Castro⟧ sem enviar nada.
+Por favor, consulte os anexos de ⟦PERSON#p1:Renata Costa⟧ sem enviar nada.
+Retorno por e-mail: ⟦EMAIL#p1:segurada+antigo@example.org⟧.
+Corrigindo: substitua esse contato por ⟦EMAIL#p1:segurada+novo@example.org⟧.
+Na ficha da oficina, o contato de ⟦PERSON#p2:Renata Castro⟧ é ⟦EMAIL#p2:oficina@example.net⟧.
+Também chegou um orçamento de ⟦PERSON#?:Renato Costa⟧. Não conheço esse prestador.
+📎 O perito é ⟦PERSON#p3:Renan Costa⟧, RG ⟦RG#p3:00000000-0⟧. Pode listar as vistorias?
+A consulta que voltou mostra <perito nome="⟦PERSON#p3:Renan Costa⟧" diaNascimento="⟦DATE_OF_BIRTH#p3:1984-09-13⟧"/>.
+O carro vai sair da ⟦ADDRESS#p1:Rua do Ensaio, 0⟧. O CEP é ⟦CEP#p1:00000-090⟧.
+A oficina de ⟦PERSON#p2:Renata Castro⟧ pediu o CEP sem hífen: ⟦CEP#p1:00000090⟧.
+Agora a oficina quer confirmar o telefone no formato ⟦PHONE#p1:00900000091⟧.
+Achei um erro. O meu número correto é ⟦PHONE#p1:(00) 90000-0092⟧.
+Marque a vistoria com ⟦PERSON#p3:Renan Costa⟧. Ainda não envie o laudo.
+Consegue consultar se ⟦PERSON#p2:Renata Castro⟧ já aprovou o orçamento?
+Consegue consultar se ⟦PERSON#p1:Renata Costa⟧ já aprovou o orçamento?
+Antes de abrir outro chamado, confirme o novo e-mail ⟦EMAIL#p1:segurada+novo@example.org⟧.
+Pode finalizar em nome de ⟦PERSON#p1:Renata Costa⟧. Só mande a confirmação para ⟦EMAIL#p1:segurada+novo@example.org⟧.

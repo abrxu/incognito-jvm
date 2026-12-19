@@ -1,0 +1,24 @@
+Pode retornar pelo telefone ⟦PHONE:11900000000⟧?
+O CPF usado na nota foi ⟦CPF:11900000000⟧.
+No campo celular, digite ⟦PHONE:21900000000⟧ sem espaços.
+CPF do titular: ⟦CPF:21900000000⟧
+Na ficha constam o CPF ⟦CPF:123.456.789-00⟧ e o telefone ⟦PHONE:(11) 90000-0000⟧.
+WhatsApp: ⟦PHONE:+55 21 90000-0000⟧ | CPF: ⟦CPF:11122233300⟧
+O RG é ⟦RG:12.345.678-X⟧ e o CPF é ⟦CPF:111.222.333-00⟧.
+Pra confirmar a reserva, ligue para ⟦PHONE:3000-0000⟧.
+O número do passaporte novo é ⟦PASSPORT:XX000000⟧.
+O celular da ⟦PERSON:Lia Exemplo⟧ é ⟦PHONE:(31) 90000-0000⟧.
+Use o RG ⟦RG:12345678X⟧ no cadastro.
+Telefone fixo: ⟦PHONE:11 3000 0000⟧ | RG: ⟦RG:00.000.000-0⟧
+A segunda via saiu em nome de ⟦PERSON:Rui Modelo⟧, CPF ⟦CPF:000.000.000-00⟧.
+O sistema recusou o CPF ⟦CPF:12345678900⟧ de novo.
+Anota o número pra ligar de fora do Brasil: ⟦PHONE:+5511900000000⟧.
+Passaporte: ⟦PASSPORT:ZZ000000⟧, telefone para recados: ⟦PHONE:(21) 3000-0000⟧.
+A loja abre às 9h e fecha às 18h.
+O pacote de 500 g rende 10 porções.
+A versão 2.11.0 corrigiu o erro 503.
+Ainda há 32 vagas no estacionamento.
+A próxima saída está prevista para as 14h30.
+O campo de telefone aceita parênteses.
+A atualização terminou sem erros.
+O arquivo tem 12 MB e está em formato PDF.

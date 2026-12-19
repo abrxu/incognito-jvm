@@ -1,0 +1,258 @@
+package incognito.boot;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+
+import incognito.Detector;
+import incognito.onnx.EnglishDetector;
+import incognito.onnx.PtBrDetector;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.test.context.FilteredClassLoader;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class OnnxAutoConfigurationTests {
+
+    private final ApplicationContextRunner runner = new ApplicationContextRunner()
+            .withConfiguration(AutoConfigurations.of(OnnxAutoConfiguration.class));
+
+    @Test
+    void doesNotLoadWeightsByDefault() {
+        runner.run(context -> assertThat(context).doesNotHaveBean(Detector.class));
+    }
+
+    @Test
+    void globalSwitchTakesPrecedence() {
+        runner.withPropertyValues("spring.incognito.enabled=false", "spring.incognito.onnx.enabled=true")
+                .run(context -> assertThat(context).doesNotHaveBean(Detector.class));
+    }
+
+    @Test
+    void refusesSilentFallbackIfTheOptionalModuleIsMissing() {
+        runner.withClassLoader(new FilteredClassLoader("incognito.onnx"))
+                .withPropertyValues("spring.incognito.onnx.enabled=true", "spring.incognito.onnx.metrics-enabled=true")
+                .run(context -> assertThat(context.getStartupFailure())
+                        .hasRootCauseMessage("Add incognito-onnx before enabling spring.incognito.onnx"));
+    }
+
+    @Test
+    void refusesEnglishModelIfTheOptionalModuleIsMissing() {
+        runner.withClassLoader(new FilteredClassLoader("incognito.onnx"))
+                .withPropertyValues("spring.incognito.onnx.enabled=true", "spring.incognito.onnx.model=pii-distilbert-en")
+                .run(context -> assertThat(context.getStartupFailure())
+                        .hasRootCauseMessage("Add incognito-onnx before enabling spring.incognito.onnx"));
+    }
+
+    @Test
+    void requiresAnExplicitModelPath() {
+        runner.withPropertyValues("spring.incognito.onnx.enabled=true")
+                .run(context -> assertThat(context.getStartupFailure())
+                        .hasRootCauseMessage("Set spring.incognito.onnx.directory to a local PT-BR model directory"));
+    }
+
+    @Test
+    void metricsDoNotRequireARegistryOrMicrometerOnTheClasspath() {
+        var enabled = runner.withPropertyValues("spring.incognito.onnx.enabled=true", "spring.incognito.onnx.metrics-enabled=true");
+        for (var configuration : List.of(enabled, enabled.withClassLoader(new FilteredClassLoader("io.micrometer.core")))) {
+            configuration.run(context -> assertThat(context.getStartupFailure())
+                    .hasRootCauseMessage("Set spring.incognito.onnx.directory to a local PT-BR model directory"));
+        }
+    }
+
+    @Test
+    void requiresAnExplicitEnglishModelPath() {
+        runner.withPropertyValues("spring.incognito.onnx.enabled=true", "spring.incognito.onnx.model=pii-distilbert-en")
+                .run(context -> assertThat(context.getStartupFailure())
+                        .hasRootCauseMessage("Set spring.incognito.onnx.directory to a local English model directory"));
+    }
+
+    @Test
+    void rejectsUnsupportedModelSelection() {
+        runner.withPropertyValues("spring.incognito.onnx.enabled=true", "spring.incognito.onnx.model=unknown")
+                .run(context -> assertThat(context.getStartupFailure())
+                        .hasRootCauseMessage("Set spring.incognito.onnx.model to pii-br or pii-distilbert-en"));
+    }
+
+    @Test
+    void rejectsNonPositiveConcurrencyBeforeLoadingTheModel() {
+        for (int limit : List.of(0, -1)) {
+            runner.withPropertyValues("spring.incognito.onnx.enabled=true",
+                            "spring.incognito.onnx.max-concurrent-inferences=" + limit)
+                    .run(context -> assertThat(context.getStartupFailure()).hasRootCauseMessage(
+                            "Set spring.incognito.onnx.max-concurrent-inferences to a positive integer"));
+        }
+    }
+
+    @Test
+    void rejectsNegativeQueueSettingsBeforeLoadingTheModel() {
+        var enabled = runner.withPropertyValues("spring.incognito.onnx.enabled=true");
+        enabled.withPropertyValues("spring.incognito.onnx.max-pending-inferences=-1")
+                .run(context -> assertThat(context.getStartupFailure()).hasRootCauseMessage(
+                        "Set spring.incognito.onnx.max-pending-inferences to a nonnegative integer"));
+        enabled.withPropertyValues("spring.incognito.onnx.queue-timeout=-1ms")
+                .run(context -> assertThat(context.getStartupFailure()).hasRootCauseMessage(
+                        "Set spring.incognito.onnx.queue-timeout to a nonnegative duration"));
+    }
+
+    @Test
+    void existingSettingsConstructorsKeepSerialInference() {
+        var path = Path.of("models");
+        assertThat(new OnnxAutoConfiguration.Settings(path).maxConcurrentInferences()).isOne();
+        assertThat(new OnnxAutoConfiguration.Settings(path, "pii-distilbert-en").maxConcurrentInferences()).isOne();
+        var settings = new OnnxAutoConfiguration.Settings(path, "pii-br", 2);
+        assertThat(settings.maxConcurrentInferences()).isEqualTo(2);
+        assertThat(settings.maxPendingInferences()).isEqualTo(16);
+        assertThat(settings.queueTimeout()).isEqualTo(Duration.ofSeconds(1));
+        assertThat(settings.metricsEnabled()).isFalse();
+    }
+
+    @Test
+    void missingFilesFailStartup(@TempDir Path directory) {
+        for (String model : List.of("pii-br", "pii-distilbert-en")) {
+            runner.withPropertyValues("spring.incognito.onnx.enabled=true", "spring.incognito.onnx.model=" + model,
+                            "spring.incognito.onnx.directory=" + directory)
+                    .run(context -> assertThat(context).hasFailed());
+        }
+    }
+
+    @Test
+    void unapprovedArtifactsFailStartup(@TempDir Path directory) throws Exception {
+        Files.writeString(directory.resolve("vocab.txt"), "invalid vocabulary");
+        Files.writeString(directory.resolve("model_int8.onnx"), "invalid model");
+        Files.writeString(directory.resolve("model_quantized.onnx"), "invalid model");
+        for (String model : List.of("pii-br", "pii-distilbert-en")) {
+            runner.withPropertyValues("spring.incognito.onnx.enabled=true", "spring.incognito.onnx.model=" + model,
+                            "spring.incognito.onnx.directory=" + directory)
+                    .run(context -> assertThat(context).hasFailed());
+        }
+    }
+
+    @Test
+    void honorsUserProvidedDetector() {
+        Detector custom = text -> List.of();
+        runner.withPropertyValues("spring.incognito.onnx.enabled=true", "spring.incognito.onnx.metrics-enabled=true")
+                .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
+                .withBean(Detector.class, () -> custom)
+                .run(context -> {
+                    assertThat(context.getBean(Detector.class)).isSameAs(custom);
+                    assertThat(context.getBean(MeterRegistry.class).getMeters()).isEmpty();
+                });
+    }
+
+    @Test
+    void customDetectorReplacesEnglishModel() {
+        Detector custom = text -> List.of();
+        runner.withPropertyValues("spring.incognito.onnx.enabled=true", "spring.incognito.onnx.model=pii-distilbert-en")
+                .withBean(Detector.class, () -> custom)
+                .run(context -> assertThat(context.getBean(Detector.class)).isSameAs(custom));
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "incognito.ptbr.directory", matches = ".+")
+    void runsLocalInferenceWithConfiguredModel() {
+        runner.withBean(MeterRegistry.class, SimpleMeterRegistry::new)
+                .withPropertyValues("spring.incognito.onnx.enabled=true",
+                        "spring.incognito.onnx.max-concurrent-inferences=2",
+                        "spring.incognito.onnx.max-pending-inferences=0",
+                        "spring.incognito.onnx.queue-timeout=0ms",
+                        "spring.incognito.onnx.metrics-enabled=true",
+                        "spring.incognito.onnx.directory=" + System.getProperty("incognito.ptbr.directory"))
+                .run(context -> {
+                    assertThat(context).hasSingleBean(Detector.class);
+                    assertThat(context).hasSingleBean(PtBrDetector.class);
+                    var settings = context.getBean(OnnxAutoConfiguration.Settings.class);
+                    assertThat(settings.maxConcurrentInferences()).isEqualTo(2);
+                    assertThat(settings.maxPendingInferences()).isZero();
+                    assertThat(settings.queueTimeout()).isEqualTo(Duration.ZERO);
+                    var text = "Meu nome é João da Silva, meu CPF é 123.456.789-00 e meu e-mail é teste@example.org.";
+                    var hits = context.getBean(Detector.class).detect(text);
+                    assertThat(hits).anyMatch(hit -> hit.type().equals("CPF")
+                            && text.substring(hit.start(), hit.end()).equals("123.456.789-00"));
+                    var registry = context.getBean(MeterRegistry.class);
+                    assertThat(registry.get("incognito.onnx.attempts").tags("model", "pii-br", "outcome", "success")
+                            .counter().count()).isEqualTo(1);
+                    assertThat(registry.get("incognito.onnx.detections").counter().count()).isEqualTo(hits.size());
+                    assertThat(registry.get("incognito.onnx.active").gauge().value()).isZero();
+                    assertThat(registry.get("incognito.onnx.pending").gauge().value()).isZero();
+                });
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
+    void runsEnglishInferenceAndClosesTheManagedDetector() {
+        var managed = new AtomicReference<EnglishDetector>();
+        runner.withBean(MeterRegistry.class, SimpleMeterRegistry::new)
+                .withPropertyValues("spring.incognito.onnx.enabled=true",
+                        "spring.incognito.onnx.model=pii-distilbert-en",
+                        "spring.incognito.onnx.directory=" + System.getProperty("incognito.en.directory"))
+                .run(context -> {
+                    assertThat(context).hasSingleBean(Detector.class);
+                    assertThat(context).hasSingleBean(EnglishDetector.class);
+                    var settings = context.getBean(OnnxAutoConfiguration.Settings.class);
+                    assertThat(settings).isEqualTo(new OnnxAutoConfiguration.Settings(settings.directory(), "pii-distilbert-en"));
+                    managed.set(context.getBean(EnglishDetector.class));
+                    String text = "My name is Casey Miller and my email is casey@example.org.";
+                    var hits = managed.get().detect(text);
+                    assertThat(hits).anyMatch(hit -> hit.type().equals("PERSON")
+                            && text.substring(hit.start(), hit.end()).equals("Casey Miller"));
+                    assertThat(hits).anyMatch(hit -> hit.type().equals("EMAIL")
+                            && text.substring(hit.start(), hit.end()).equals("casey@example.org"));
+                    assertThat(context.getBean(MeterRegistry.class).getMeters()).isEmpty();
+                });
+        assertThatThrownBy(() -> managed.get().detect("test")).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "incognito.ptbr.directory", matches = ".+")
+    @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
+    void canCombineBothManagedModels() {
+        var portuguese = new AtomicReference<PtBrDetector>();
+        var english = new AtomicReference<EnglishDetector>();
+        runner.withUserConfiguration(BothModels.class)
+                .withPropertyValues("spring.incognito.onnx.enabled=true")
+                .run(context -> {
+                    portuguese.set(context.getBean(PtBrDetector.class));
+                    english.set(context.getBean(EnglishDetector.class));
+                    var detector = context.getBean(Detector.class);
+                    assertThat(detector).isSameAs(context.getBean("combinedDetector"));
+                    var text = "My name is Casey Miller and my CPF is 123.456.789-00.";
+                    assertThat(detector.detect(text)).anyMatch(hit -> text.substring(hit.start(), hit.end()).contains("Casey Miller"))
+                            .anyMatch(hit -> text.substring(hit.start(), hit.end()).contains("123.456.789-00"));
+                });
+        assertThatThrownBy(() -> portuguese.get().detect("test")).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> english.get().detect("test")).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    static class BothModels {
+
+        @Bean(destroyMethod = "close")
+        PtBrDetector ptBrDetector() {
+            return new PtBrDetector(Path.of(System.getProperty("incognito.ptbr.directory")));
+        }
+
+        @Bean(destroyMethod = "close")
+        EnglishDetector englishDetector() {
+            return new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")));
+        }
+
+        @Bean
+        @Primary
+        Detector combinedDetector(PtBrDetector portuguese, EnglishDetector english) {
+            return Detector.combine(portuguese, english);
+        }
+    }
+}

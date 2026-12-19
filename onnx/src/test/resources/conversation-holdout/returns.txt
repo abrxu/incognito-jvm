@@ -1,0 +1,8 @@
+Devolvi um casaco. A etiqueta de postagem saiu em nome de ⟦PERSON:Rosa Vilela⟧.
+É a cor rosa, tamanho M. O código de catálogo é 41005272.
+Na mensagem da loja: “Olá, ⟦PERSON:Rosa⟧! Responda para ⟦EMAIL:trocas+42@example.com⟧”.
+Quem pagou foi ⟦PERSON:José Luís Vilela⟧. O reembolso deve ir pra ele.
+Não, ⟦PERSON:José Luiz Vilela⟧ com z é outra pessoa. O e-mail dele é ⟦EMAIL:jlv@example.net⟧.
+A peça Rosa Vilela é o nome da coleção, não da cliente.
+Corrigindo a retirada: ⟦ADDRESS:Travessa do Manequim de Teste, 0⟧, CEP ⟦CEP:00000-081⟧.
+Please check the return label for ⟦PERSON:Rosa Vilela⟧ before emailing ⟦EMAIL:trocas+42@example.com⟧.

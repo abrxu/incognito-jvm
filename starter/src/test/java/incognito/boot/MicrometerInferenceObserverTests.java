@@ -1,0 +1,70 @@
+package incognito.boot;
+
+import java.util.Locale;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import incognito.onnx.InferenceObserver.Outcome;
+import io.micrometer.core.instrument.Tag;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class MicrometerInferenceObserverTests {
+
+    private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
+
+    @AfterEach
+    void closeRegistry() {
+        registry.close();
+    }
+
+    @Test
+    void measuresWaitingForEveryAttemptAndExecutionOnlyForAdmittedRequests() {
+        var observer = new MicrometerInferenceObserver(registry, "pii-distilbert-en");
+        for (var outcome : Outcome.values()) {
+            observer.record(outcome, 15, 80, 3);
+            var tag = outcome.name().toLowerCase(Locale.ROOT);
+            assertThat(registry.get("incognito.onnx.attempts").tag("outcome", tag).counter().count()).isEqualTo(1);
+            var waiting = registry.get("incognito.onnx.wait").tag("outcome", tag).timer();
+            assertThat(waiting.totalTime(TimeUnit.NANOSECONDS)).isEqualTo(15);
+            var execution = registry.find("incognito.onnx.execution").tag("outcome", tag).timer();
+            if (outcome == Outcome.SUCCESS || outcome == Outcome.ERROR) {
+                assertThat(execution.totalTime(TimeUnit.NANOSECONDS)).isEqualTo(80);
+            }
+            else {
+                assertThat(execution).isNull();
+            }
+        }
+        assertThat(registry.get("incognito.onnx.detections").counter().count()).isEqualTo(3);
+        assertThat(registry.getMeters()).allSatisfy(meter -> {
+            assertThat(meter.getId().getTag("model")).isEqualTo("pii-distilbert-en");
+            assertThat(meter.getId().getTags()).extracting(Tag::getKey).isSubsetOf("model", "outcome");
+        });
+    }
+
+    @Test
+    void readsCurrentCountsAndKeepsModelsSeparate() {
+        var portuguese = new MicrometerInferenceObserver(registry, "pii-br");
+        var english = new MicrometerInferenceObserver(registry, "pii-distilbert-en");
+        var active = new AtomicInteger(2);
+        var pending = new AtomicInteger(5);
+        portuguese.bindGauges(active::get, pending::get);
+        english.bindGauges(() -> 1, () -> 3);
+        assertThat(registry.get("incognito.onnx.active").tag("model", "pii-br").gauge().value()).isEqualTo(2);
+        assertThat(registry.get("incognito.onnx.pending").tag("model", "pii-br").gauge().value()).isEqualTo(5);
+        pending.set(0);
+        assertThat(registry.get("incognito.onnx.pending").tag("model", "pii-br").gauge().value()).isZero();
+        assertThat(registry.get("incognito.onnx.pending").tag("model", "pii-distilbert-en").gauge().value()).isEqualTo(3);
+    }
+
+    @Test
+    void refusesUnboundedModelTagsBeforeRegistration() {
+        assertThatThrownBy(() -> new MicrometerInferenceObserver(registry, "custom"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(registry.getMeters()).isEmpty();
+    }
+}

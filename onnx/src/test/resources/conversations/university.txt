@@ -1,0 +1,6 @@
+Inscrição de ⟦PERSON#p1:Marina Alves⟧, e-mail ⟦EMAIL#p1:aluna.a@example.org⟧.
+Outra aluna também se chama ⟦PERSON#p2:Marina Alves⟧. O contato é ⟦EMAIL#p2:aluna.b@example.org⟧.
+A primeira ⟦PERSON#p1:Marina Alves⟧ mudou de turma.
+JSON da segunda matrícula: {"nome":"⟦PERSON#p2:Marina Alves⟧","email":"⟦EMAIL#p2:aluna.b@example.org⟧"}.
+Por favor, envíen la constancia de ⟦PERSON#p1:Marina Alves⟧ a ⟦EMAIL#p1:aluna.a@example.org⟧.
+A vaga de ⟦PERSON#p2:Marina Alves⟧ continua reservada?

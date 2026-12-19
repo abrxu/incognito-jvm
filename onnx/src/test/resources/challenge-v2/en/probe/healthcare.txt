@@ -1,0 +1,8 @@
+I am ⟦PERSON:Kira Bell⟧, and my clinic file says ⟦DOCUMENT:HC-048-771⟧.
+The new appointment page is easier to read on my tablet.
+My birthday is ⟦DATE_OF_BIRTH:1990-02-03⟧; please call ⟦PHONE:1 303 555 0191⟧ with the result.
+Please attach note ⟦DOCUMENT:VIS-15082⟧ to ⟦PERSON:Kira Bell⟧’s chart.
+Mail the forms to ⟦ADDRESS:72 Juniper Walk, North Brindle, ZZ 11804⟧ and copy ⟦EMAIL:kira.bell@example.org⟧.
+The pharmacy question is for ⟦PERSON:Kira Bell⟧, file ⟦DOCUMENT:HC-048-771⟧.
+My insurance card number is ⟦DOCUMENT:POL 44-190-625⟧, and the member is ⟦PERSON:Oren Pike⟧.
+Can I get the instructions in a larger font?

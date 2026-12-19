@@ -1,0 +1,141 @@
+package incognito;
+
+import java.util.List;
+import java.util.regex.Pattern;
+
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class DetectionProfileTests {
+
+    @Test
+    void performanceUsesOnlyLocalPatterns() {
+        var rules = DetectionProfile.PERFORMANCE.detector(text -> {
+            throw new AssertionError("Unexpected inference");
+        });
+        var text = "João, +55 (51) 99999-0000, 00.000.000/0000-00, CEP 00000-000, RG 00.000.000-X";
+        assertThat(rules.detect(text)).extracting(hit -> text.substring(hit.start(), hit.end()))
+                .containsExactly("+55 (51) 99999-0000", "00.000.000/0000-00", "00000-000", "00.000.000-X");
+    }
+
+    @Test
+    void strictExtendsCoverageWithoutRelabelingContainedMatches() {
+        Detector model = Detector.pattern("PERSON", Pattern.compile("João"));
+        String text = "João da Silva, 00000000000, 12345678";
+        var balanced = DetectionProfile.BALANCED.detector(model).detect(text);
+        assertThat(balanced).extracting(Detector.Hit::type).containsExactly("PERSON", "CPF");
+        var strict = DetectionProfile.STRICT.detector(model).detect(text);
+        assertThat(strict).extracting(Detector.Hit::type).containsExactly("PERSON", "CPF", "DOCUMENT");
+        assertThat(strict.getFirst().end()).isEqualTo("João da Silva".length());
+    }
+
+    @Test
+    void fullNumberBeatsContainedDocumentFragmentsButNeverTruncatesCrossingEvidence() {
+        String phone = "(00)90000-0012";
+        Detector fragments = text -> List.of(new Detector.Hit("PHONE", 0, 10), new Detector.Hit("CPF", 10, phone.length()));
+        Detector crossing = text -> List.of(new Detector.Hit("CPF", 10, text.length()));
+        Detector custom = text -> List.of(new Detector.Hit("CUSTOM_ID", 0, text.length()));
+        for (var profile : List.of(DetectionProfile.BALANCED, DetectionProfile.STRICT)) {
+            assertThat(profile.detector(fragments).detect(phone)).containsExactly(new Detector.Hit("PHONE", 0, phone.length()));
+            assertThat(profile.detector(crossing).detect(phone + "x")).containsExactly(new Detector.Hit("SENSITIVE", 0, phone.length() + 1));
+            assertThat(profile.detector(custom).detect(phone)).containsExactly(new Detector.Hit("SENSITIVE", 0, phone.length()));
+        }
+        assertThat(Detector.combine(fragments, Detector.pattern("PHONE", Pattern.compile(".+"))).detect(phone))
+                .containsExactly(new Detector.Hit("SENSITIVE", 0, phone.length()));
+    }
+
+    @Test
+    void labelsDisambiguateTheSameDigitsWithoutDependingOnTheirValidity() {
+        String digits = "00900000012";
+        Detector guess = text -> List.of(new Detector.Hit("CPF", text.indexOf(digits), text.indexOf(digits) + digits.length()));
+        for (var profile : DetectionProfile.values()) {
+            var detector = profile.detector(guess);
+            for (String cue : List.of("Telefone no formato ", "Fone: ", "Celular é ", "Mobile number ", "Call back at ",
+                    "WhatsApp: ", "O número de contato é ", "Contact number: ", "☎️ \"phone\":\"")) {
+                assertThat(detector.detect(cue + digits)).as(cue)
+                        .containsExactly(new Detector.Hit("PHONE", cue.length(), cue.length() + digits.length()));
+            }
+            assertThat(detector.detect("CPF: " + digits)).containsExactly(new Detector.Hit("CPF", 5, 16));
+            assertThat(detector.detect("CNH: " + digits)).containsExactly(new Detector.Hit("DRIVER_LICENSE", 5, 16));
+            assertThat(detector.detect("Documento: " + digits)).containsExactly(new Detector.Hit("DOCUMENT", 11, 22));
+        }
+    }
+
+    @Test
+    void explicitLabelsBeatGuessesButDoNotResolveContradictoryFormats() {
+        Detector guess = Detector.pattern("PHONE", Pattern.compile("\\d{11}"));
+        for (var profile : DetectionProfile.values()) {
+            var detector = profile.detector(guess);
+            assertThat(detector.detect("CPF: 11900000000")).containsExactly(new Detector.Hit("CPF", 5, 16));
+            assertThat(detector.detect("CPF do cliente: 00 90000 0012")).containsExactly(new Detector.Hit("SENSITIVE", 16, 29));
+            assertThat(detector.detect("CPF: 00 90000 0012")).containsExactly(new Detector.Hit("SENSITIVE", 5, 18));
+            assertThat(detector.detect("Telefone: 009.000.000-12")).containsExactly(new Detector.Hit("SENSITIVE", 10, 24));
+        }
+        var custom = Detector.pattern("CUSTOM_ID", Pattern.compile("\\d{11}"));
+        assertThat(DetectionProfile.BALANCED.detector(custom).detect("Telefone: 11900000000"))
+                .containsExactly(new Detector.Hit("SENSITIVE", 10, 21));
+    }
+
+    @Test
+    void preservesBothSidesOfAContactAndIdentifier() {
+        var detector = DetectionProfile.PERFORMANCE.detector(null);
+        assertThat(detector.detect("Ligue para 3100-0080; CPF 000.000.000-00"))
+                .containsExactly(new Detector.Hit("PHONE", 11, 20), new Detector.Hit("CPF", 26, 40));
+        assertThat(detector.detect("Dial 555-0123, SSN 000-12-0001"))
+                .containsExactly(new Detector.Hit("PHONE", 5, 13), new Detector.Hit("SSN", 19, 30));
+        assertThat(detector.detect("Call 0000000000 4 times")).containsExactly(new Detector.Hit("PHONE", 5, 15));
+        assertThat(detector.detect("A versão 3100-0080 foi liberada.")).isEmpty();
+    }
+
+    @Test
+    void strictKeepsTheLeadingContactVerbOutsideAFullName() {
+        var strict = DetectionProfile.STRICT.detector(text -> List.of());
+        assertThat(strict.detect("Text Nina Vale at +1 212 555 0181")).containsExactly(
+                new Detector.Hit("PERSON", 5, 14), new Detector.Hit("PHONE", 18, 33));
+        assertThat(strict.detect("Call Nina Vale later")).containsExactly(new Detector.Hit("PERSON", 5, 14));
+        assertThat(strict.detect("For Nina Vale")).containsExactly(new Detector.Hit("PERSON", 4, 13));
+        assertThat(strict.detect("Leave Nina Vale here")).containsExactly(new Detector.Hit("PERSON", 6, 15));
+        assertThat(strict.detect("Leave Nina")).containsExactly(new Detector.Hit("PERSON", 0, 10));
+        assertThat(strict.detect("Text Nina")).containsExactly(new Detector.Hit("PERSON", 0, 9));
+    }
+
+    @Test
+    void protectsLabeledReferencesWithoutTreatingEveryCodeAsAPersonalDocument() {
+        var rules = DetectionProfile.PERFORMANCE.detector(null);
+        for (String cue : List.of("Reserva ", "Reserva da cliente pra ", "Vale-presente, ", "Lease for Nina Vale is ",
+                "Troque a ordem de serviço da cliente para ", "Ordem de serviço, a ", "A reserva do grupo é a ",
+                "Guia de autorização, número ", "A ordem de serviço da sala. É a ", "O documento corrigido é ",
+                "O código de renovação passa a ser ", "Guia cancelada ", "Troque a guia pela ", "\"ordem\":\"",
+                "Final chart number is ", "The form expired and we issued ", "Change the shipping label to ")) {
+            assertThat(rules.detect(cue + "QF-82091")).containsExactly(
+                    new Detector.Hit("DOCUMENT", cue.length(), cue.length() + 8));
+        }
+        for (String control : List.of("Release QF-82091 and product SKU-82910", "The order contains product AA-82910",
+                "Reserva confirmada. Versão QF-82091", "The shipping label lists item QF-82091",
+                "The chart contains product QF-82091", "We issued HTTP 503", "A guia descreve o produto QF-82091")) {
+            assertThat(rules.detect(control)).as(control).isEmpty();
+        }
+    }
+
+    @Test
+    void recognizesAnExplicitCorrectionAfterTheDocumentLabel() {
+        var rules = DetectionProfile.PERFORMANCE.detector(null);
+        assertThat(rules.detect("License number should be D0000123")).containsExactly(
+                new Detector.Hit("DRIVER_LICENSE", 25, 33));
+        assertThat(rules.detect("Passaporte deveria ser AB000123")).containsExactly(
+                new Detector.Hit("PASSPORT", 23, 31));
+        assertThat(rules.detect("Product number should be D0000123")).isEmpty();
+    }
+
+    @Test
+    void hybridProfilesNeverFallBackOnModelFailure() {
+        for (var profile : List.of(DetectionProfile.STRICT, DetectionProfile.BALANCED)) {
+            assertThatThrownBy(() -> profile.detector(null)).isInstanceOf(NullPointerException.class);
+            Detector failure = text -> { throw new IllegalStateException(); };
+            assertThatThrownBy(() -> profile.detector(failure).detect("ana@example.org"))
+                    .isInstanceOf(IllegalStateException.class);
+        }
+    }
+}

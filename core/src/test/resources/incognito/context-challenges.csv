@@ -1,0 +1,16 @@
+type|value|unrelated|template
+RG|7|DOB 07/11/1987. R$ 17,07. Invoice 774.|RG {value}?
+CODE|1|Entrega 2021-12-01. Total R$ 10,00. v1.0.|Use {value} por favor
+CODE|01|2020-01-01, invoice 00135, A01 and X01B.|Confirm ({value}) today
+RG|09|Version 2.09, 09/07/2020, price 09,90.|New code {value}.
+RG|5|11:05, 5/8/2020, 5.50, 9-5, 1.5.|RG: {value}!
+RG|3|৩3, 3１２ and ticket X3.|RG {value} confere?
+CODE|AB|ABRIL, SAB, 2AB3 and AB007.|Ref. {value}/pending
+CODE|1A|Ref. 1A5 or B1A, first class.|Classe {value}, please
+CODE|42|1420, XR42, 42B, 4:42:00.|({value}) em análise
+CODE|９|８９, ９４, ８-９, 9.|Número {value}
+PERSON|Li|Lima, 李Li, Li2 and Liên.|Call {value} amanhã.
+PERSON|李|李明, 李2, 张李.|发给 {value}。
+PERSON|Ô|Ônibus, Ômega.|Oi {value}!
+PERSON|Ana|Anaïs, Anabela e Mariana.|✉️ {value} voltou!
+PERSON|Zoë|Zoë2, Zoëla.|Now ping {value}.

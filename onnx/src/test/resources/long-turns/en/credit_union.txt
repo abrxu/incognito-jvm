@@ -1,0 +1,40 @@
+I'm helping my dad, ⟦PERSON#a:Jamie Bell⟧, close out a joint savings account. His email is ⟦EMAIL#a:jay.retired@example.org⟧.
+The other signer is me, ⟦PERSON#b:Jamie Bell⟧. No middle names, no suffixes. I use ⟦EMAIL#b:jay.printshop@example.com⟧.
+The credit union opened one case for us both, reference ⟦DOCUMENT#a+b:CU-16084⟧.
+Both profiles still list our old home phone, ⟦PHONE#a+b:(503) 555-0139⟧.
+Does a joint account have to be closed in person?
+The branch left a sticky note saying “⟦PERSON#?:Jamie Bell⟧ needs to sign again.” Who should stop by?
+Oh, the teller ticked the retired box. That's Dad, ⟦PERSON#a:Jamie Bell⟧.
+Dad's mailing address is ⟦ADDRESS#a:46 Copper Kite Lane⟧. My statements go to the shop.
+The shop is at ⟦ADDRESS#b:200 Wrenwheel Street⟧, right across from the freight yard.
+Can the branch print a large-type copy of the closing statement?
+Replace the number on my profile only. My mobile is ⟦PHONE#b!:503-555-0143⟧.
+The paperwork still has Dad on ⟦PHONE#a:(503) 555-0139⟧, right?
+I got the last two digits backward. My cell should be ⟦PHONE#b!:503-555-0134⟧.
+I spotted ⟦PHONE#?:503-555-0143⟧ on the draft transfer instructions. Has a text already gone out?
+Dad asked in Portuguese, “O comprovante pode ir para ⟦EMAIL#a:jay.retired@example.org⟧?”
+The online form is asking which ⟦PERSON#?:Jamie⟧ is moving abroad. Is there a field for the account role?
+It's the younger signer, ⟦PERSON#b:Jamie Bell⟧, who's moving. I've got my passport here.
+The passport number I entered on my side was ⟦PASSPORT#b:Z00001071⟧.
+Is the transfer fee charged once or per beneficiary?
+Hang on, that's the expired booklet. My current passport number is ⟦PASSPORT#b!:Z00001089⟧.
+The copy with passport ⟦PASSPORT#?:Z00001071⟧ has already been uploaded. Can it stay archived?
+For Dad's tax form, the SSN field reads ⟦SSN#a:900-00-1024⟧.
+On mine the SSN ends up as ⟦SSN#b:900-00-2104⟧ after I tab out.
+The screen just flashed “SSN mismatch for ⟦PERSON#?:Jamie Bell⟧.” Which form did it reject?
+The rejection arrived at ⟦EMAIL#b:jay.printshop@example.com⟧. That's my login, not Dad's.
+Do you retain rejected forms over the weekend?
+The loan desk split off my part of the request. My new case number is ⟦DOCUMENT#b!:CU-16112⟧.
+Leave Dad on case ⟦DOCUMENT#a:CU-16084⟧ for the branch appointment.
+The email subject is just “⟦DOCUMENT#?:CU-16084⟧.” Does that still cover both signatures?
+On my copy the new case reference ⟦DOCUMENT#b:CU-16112⟧ appears beside passport ⟦PASSPORT#b:Z00001089⟧.
+Dad's got a new inbox. Please switch his statements to ⟦EMAIL#a!:jay.home@example.net⟧.
+Is ⟦EMAIL#?:jay.retired@example.org⟧ still on the list for fraud notices?
+The old bank app says version 4.12.8. Will that work for electronic signatures?
+Dad texted “Meu telefone continua o ⟦PHONE#a:(503) 555-0139⟧.” Keep his paper statement preference too.
+I switched carriers on the move. For the younger ⟦PERSON#b:Jamie Bell⟧ please change the mobile to ⟦PHONE#b!:+1 206 555 0164⟧.
+The moving checklist shows ⟦PHONE#?:503-555-0134⟧ beside the word “bank.” Did I forget to change something?
+The last page says “Payable to ⟦PERSON#?:Jamie Bell⟧.” How do we distinguish the payee from the other signer?
+Dad's keeping the money. His copy should go to ⟦ADDRESS#a:46 Copper Kite Lane⟧.
+Can I download a receipt after the account has been closed?
+Please confirm that case ⟦DOCUMENT#a:CU-16084⟧ has ⟦EMAIL#a:jay.home@example.net⟧ and my separate case ⟦DOCUMENT#b:CU-16112⟧ has ⟦PHONE#b:+1 206 555 0164⟧.

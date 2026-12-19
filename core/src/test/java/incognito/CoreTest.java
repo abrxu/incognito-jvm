@@ -1,0 +1,178 @@
+package incognito;
+
+import java.util.List;
+import java.util.Set;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
+
+class CoreTest {
+    private final Scope scope = new Scope();
+
+    @AfterEach
+    void closeScope() {
+        scope.close();
+    }
+
+    @Test
+    void sharingAPhonePreservesBothPeopleAndTheirLinks() {
+        var silva = scope.issue("PERSON", "João Silva");
+        var pereira = scope.issue("PERSON", "João Pereira");
+        var phone = scope.issue("PHONE", "0000");
+
+        scope.link(silva, "USES", phone);
+        scope.link(pereira, "USES", phone);
+
+        assertThat(scope.snapshot().edges()).containsExactlyInAnyOrder(
+                new Scope.Edge(silva, "USES", phone),
+                new Scope.Edge(pereira, "USES", phone));
+    }
+
+    @Test
+    void onlyOneCandidateCanBeConfirmedAndPriorSnapshotsRemainUnresolved() {
+        var silva = scope.issue("PERSON", "João Silva");
+        var pereira = scope.issue("PERSON", "João Pereira");
+        var phone = scope.issue("PHONE", "0000");
+        var pending = scope.pending("PERSON", "João", Set.of(silva, pereira));
+        var before = scope.snapshot();
+
+        assertThat(before.mentions().get(pending).resolved()).isEmpty();
+        assertThatIllegalArgumentException().isThrownBy(() -> scope.confirm(pending, phone));
+        scope.confirm(pending, pereira);
+
+        assertThat(scope.snapshot().mentions().get(pending).resolved()).contains(pereira);
+        assertThat(before.mentions().get(pending).resolved()).isEmpty();
+        assertThatIllegalArgumentException().isThrownBy(() -> scope.confirm(pending, silva));
+    }
+
+    @Test
+    void outOfOrderSpansRestoreTheOriginalMentionEvenAfterConfirmation() {
+        var silva = scope.issue("PERSON", "João Silva");
+        var pereira = scope.issue("PERSON", "João Pereira");
+        var pending = scope.pending("PERSON", "João", Set.of(silva, pereira));
+        var document = scope.issue("DOCUMENT", "12345678");
+        scope.link(pending, "PRESENTED", document);
+        var raw = "João apresentou 12345678.";
+
+        var text = scope.protect(raw, List.of(
+                new Scope.Span(16, 24, document),
+                new Scope.Span(0, 4, pending)));
+        scope.confirm(pending, pereira);
+
+        assertThat(text).isEqualTo(pending + " apresentou " + document + ".");
+        assertThat(scope.restore(text, Set.of(pending, document))).isEqualTo(raw);
+        assertThatIllegalArgumentException().isThrownBy(() -> scope.restore(text, Set.of(pending)));
+    }
+
+    @Test
+    void anotherScopeCannotRestoreAnExplicitlyAllowedToken() {
+        var token = scope.issue("PERSON", "João Silva");
+        try (var other = new Scope()) {
+            assertThatIllegalArgumentException().isThrownBy(() -> other.restore(token, Set.of(token)));
+        }
+    }
+
+    @Test
+    void protectionRejectsOverlapsMismatchesAndReservedTokens() {
+        var token = scope.issue("PERSON", "João");
+        var name = new Scope.Span(0, 4, token);
+
+        assertThatIllegalArgumentException().isThrownBy(() -> scope.protect("João", List.of(name, name)));
+        assertThatIllegalArgumentException().isThrownBy(() -> scope.protect("José", List.of(name)));
+        assertThatIllegalArgumentException().isThrownBy(() -> scope.protect(token, List.of()));
+    }
+
+    @Test
+    void identicalNamesGetDistinctTokensAndTheSpanSelectsWhichToUse() {
+        var first = scope.issue("PERSON", "João Silva");
+        var second = scope.issue("PERSON", "João Silva");
+
+        assertThat(second).isNotEqualTo(first);
+        assertThat(scope.protect("João Silva", List.of(new Scope.Span(0, 10, first)))).isEqualTo(first);
+    }
+
+    @Test
+    void baselineLocatesUnicodeEmailAndCpf() {
+        var detector = Detector.baseline();
+
+        assertThat(detector.detect("maría@example.org")).containsExactly(new Detector.Hit("EMAIL", 0, 17));
+        assertThat(detector.detect("a@example.org 000.000.000-00")).containsExactlyInAnyOrder(
+                new Detector.Hit("EMAIL", 0, 13), new Detector.Hit("CPF", 14, 28));
+    }
+
+    @Test
+    void handlesLongUnbrokenInputBeforeAnAccentedAddress() {
+        String prefix = "a".repeat(65000) + " ";
+        String email = "olá+contato@exemplo.org";
+        assertThat(Detector.baseline().detect(prefix + email + ".")).containsExactly(
+                new Detector.Hit("EMAIL", prefix.length(), prefix.length() + email.length()));
+    }
+
+    @Test
+    void detectedEmailCanBeRestoredFromReturnedTokens() {
+        var raw = "Contato: maría@example.org";
+        var email = scope.detectAndProtect(raw, Detector.baseline());
+
+        assertThat(email.tokens()).hasSize(1);
+        assertThat(email.text()).isEqualTo("Contato: " + email.tokens().getFirst()).doesNotContain("maría");
+        assertThat(scope.restore(email.text(), Set.copyOf(email.tokens()))).isEqualTo(raw);
+    }
+
+    @Test
+    void detectionLeavesTheMonitorFreeAndRechecksTheScopeBeforeSubstitution() {
+        Detector closing = text -> {
+            assertThat(Thread.holdsLock(scope)).isFalse();
+            scope.close();
+            return List.of(new Detector.Hit("PERSON", 0, text.length()));
+        };
+
+        assertThatIllegalStateException().isThrownBy(() -> scope.detectAndProtect("Alex", closing))
+                .withMessage("Scope closed");
+        assertThatIllegalStateException().isThrownBy(() -> scope.detectAndProtect("Alex", text -> {
+            throw new AssertionError();
+        })).withMessage("Scope closed");
+    }
+
+    @Test
+    void detectorFailureDoesNotExposeInput() {
+        Detector failing = text -> {
+            throw new IllegalStateException(text);
+        };
+
+        assertThatIllegalStateException().isThrownBy(() -> scope.detectAndProtect("secret", failing))
+                .withMessageNotContaining("secret");
+    }
+
+    @Test
+    void restorationTreatsReplacementGroupsAsLiteralText() {
+        var token = scope.issue("CUSTOM", "$1");
+
+        assertThat(scope.restore(token, Set.of(token))).isEqualTo("$1");
+    }
+
+    @Test
+    void localReferencesAreTypedAndNeverDereferenceAResolvedAlias() {
+        var alice = scope.issue("PERSON", "Alice Souza");
+        var second = scope.issue("PERSON", "Alice Silva");
+        var alias = scope.pending("PERSON", "Alice", Set.of(alice, second));
+        scope.confirm(alias, alice);
+        scope.issue("USERNAME", "Alice");
+        assertThat(scope.referencesFor("PERSON", "Alice")).containsExactly(alias);
+        assertThat(scope.referencesFor("PERSON", "Alice Souza")).containsExactly(alice);
+        assertThatIllegalStateException().isThrownBy(() -> {
+            scope.close();
+            scope.referencesFor("PERSON", "Alice");
+        });
+    }
+
+    @Test
+    void closedScopeRejectsSnapshots() {
+        scope.close();
+
+        assertThatIllegalStateException().isThrownBy(scope::snapshot);
+    }
+}

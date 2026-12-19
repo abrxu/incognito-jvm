@@ -1,0 +1,8 @@
+Estou depurando por que a notificação de login foi disparada nos dois dispositivos.
+Consegui extrair do cabeçalho o endereço de origem ⟦IP_ADDRESS:198.51.100.47⟧.
+O endereço de correio que a notificação mostra está dividido por espaços: ⟦EMAIL:ravena . jardim @ example . net⟧.
+Quando fecho a aba de diagnóstico, vejo a versão do protocolo como 3.14.15.
+A conta que abriu o chamado pertence a ⟦PERSON:Ravena Sândira da Mata Jardim⟧.
+Encontrei uma segunda entrada do tipo IPv6 no mesmo relatório: ⟦IP_ADDRESS:2001:db8:201:9::3f⟧.
+O cadastro de recuperação tem este número, que ninguém consegue editar: ⟦PHONE:00000002984⟧.
+O atendimento pediu o CPF do titular para investigar o evento E-014-279; no cadastro consta ⟦CPF:000-852-137-00⟧.

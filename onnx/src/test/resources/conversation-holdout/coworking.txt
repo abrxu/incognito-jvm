@@ -1,0 +1,8 @@
+Bom dia, a sala de reunião está reservada para ⟦PERSON:Ícaro Nunes⟧ e ⟦PERSON:Zoë Maia⟧.
+A sala Horizonte Sul tem cabo HDMI ou só USB-C?
+A portaria pediu o RG de ⟦PERSON:Zoë Maia⟧: ⟦RG:00.000.057-0⟧.
+Na planilha diz ⟦PERSON:Zoe Maia⟧, sem trema, e documento ⟦RG:000000570⟧. Conseguem unificar?
+A nota deve sair no CNPJ ⟦CNPJ:00.000.000/0000-01⟧. Enviem para ⟦EMAIL:salas@example.org⟧.
+O acesso dos convidados começa às 08:15. Posso testar o projetor antes?
+Saiu um convite para ⟦PERSON:Ícaro⟧ e outro para ⟦PERSON:Ícaro Nunes⟧. São duplicados.
+Ignore o recado anterior. Agora ⟦PERSON:Zoë Maia⟧ também precisa receber o convite em ⟦EMAIL:salas@example.org⟧.

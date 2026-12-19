@@ -1,0 +1,150 @@
+package incognito.boot;
+
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.function.BiConsumer;
+import java.util.function.IntSupplier;
+
+import incognito.Detector;
+import incognito.onnx.EnglishDetector;
+import incognito.onnx.InferenceLimits;
+import incognito.onnx.InferenceObserver;
+import incognito.onnx.PtBrDetector;
+import io.micrometer.core.instrument.MeterRegistry;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingClass;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.context.properties.bind.ConstructorBinding;
+import org.springframework.boot.context.properties.bind.DefaultValue;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@AutoConfiguration
+@ConditionalOnProperty(prefix = "spring.incognito", name = "enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "spring.incognito.onnx", name = "enabled", havingValue = "true")
+@ConditionalOnMissingBean(Detector.class)
+@EnableConfigurationProperties(OnnxAutoConfiguration.Settings.class)
+public class OnnxAutoConfiguration {
+
+    @ConfigurationProperties("spring.incognito.onnx")
+    public record Settings(Path directory, @DefaultValue("pii-br") String model,
+            @DefaultValue("1") int maxConcurrentInferences,
+            @DefaultValue("16") int maxPendingInferences,
+            @DefaultValue("1s") Duration queueTimeout,
+            @DefaultValue("false") boolean metricsEnabled) {
+        @ConstructorBinding
+        public Settings {
+            if (!"pii-br".equals(model) && !"pii-distilbert-en".equals(model)) {
+                throw new IllegalArgumentException("Set spring.incognito.onnx.model to pii-br or pii-distilbert-en");
+            }
+            if (maxConcurrentInferences < 1) {
+                throw new IllegalArgumentException("Set spring.incognito.onnx.max-concurrent-inferences to a positive integer");
+            }
+            if (maxPendingInferences < 0) {
+                throw new IllegalArgumentException("Set spring.incognito.onnx.max-pending-inferences to a nonnegative integer");
+            }
+            if (queueTimeout == null || queueTimeout.isNegative()) {
+                throw new IllegalArgumentException("Set spring.incognito.onnx.queue-timeout to a nonnegative duration");
+            }
+        }
+
+        public Settings(Path directory, String model, int maxConcurrentInferences) {
+            this(directory, model, maxConcurrentInferences, 16, Duration.ofSeconds(1), false);
+        }
+
+        public Settings(Path directory, String model) {
+            this(directory, model, 1);
+        }
+
+        public Settings(Path directory) {
+            this(directory, "pii-br");
+        }
+
+        Path requireDirectory(String modelDescription) {
+            if (directory == null || directory.toString().isBlank()) {
+                throw new IllegalStateException("Set spring.incognito.onnx.directory to a local " + modelDescription + " model directory");
+            }
+            return directory;
+        }
+    }
+
+    private record Monitoring(InferenceObserver observer, BiConsumer<IntSupplier, IntSupplier> gauges) {
+
+        static Monitoring none() {
+            return new Monitoring(InferenceObserver.NOOP, (active, pending) -> {});
+        }
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnClass({MeterRegistry.class, InferenceObserver.class})
+    @ConditionalOnProperty(prefix = "spring.incognito.onnx", name = "metrics-enabled", havingValue = "true")
+    static class Metrics {
+
+        @Bean
+        Monitoring incognitoOnnxMonitoring(Settings settings, ObjectProvider<MeterRegistry> registries) {
+            var registry = registries.getIfUnique();
+            if (registry == null) {
+                return Monitoring.none();
+            }
+            var metrics = new MicrometerInferenceObserver(registry, settings.model());
+            return new Monitoring(metrics, metrics::bindGauges);
+        }
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnClass(PtBrDetector.class)
+    @ConditionalOnProperty(prefix = "spring.incognito.onnx", name = "model", havingValue = "pii-br", matchIfMissing = true)
+    static class LocalPtBrDetector {
+
+        @Bean(destroyMethod = "close")
+        PtBrDetector ptBrDetector(Settings settings, ObjectProvider<Monitoring> monitoring) {
+            var metrics = monitoring.getIfAvailable(Monitoring::none);
+            var limits = new InferenceLimits(settings.maxConcurrentInferences(), settings.maxPendingInferences(), settings.queueTimeout());
+            var detector = new PtBrDetector(settings.requireDirectory("PT-BR"), limits, metrics.observer());
+            metrics.gauges().accept(detector::activeInferences, detector::pendingInferences);
+            return detector;
+        }
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnClass(EnglishDetector.class)
+    @ConditionalOnProperty(prefix = "spring.incognito.onnx", name = "model", havingValue = "pii-distilbert-en")
+    static class LocalEnglishDetector {
+
+        @Bean(destroyMethod = "close")
+        EnglishDetector englishDetector(Settings settings, ObjectProvider<Monitoring> monitoring) {
+            var metrics = monitoring.getIfAvailable(Monitoring::none);
+            var limits = new InferenceLimits(settings.maxConcurrentInferences(), settings.maxPendingInferences(), settings.queueTimeout());
+            var detector = new EnglishDetector(settings.requireDirectory("English"), limits, metrics.observer());
+            metrics.gauges().accept(detector::activeInferences, detector::pendingInferences);
+            return detector;
+        }
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnMissingClass("incognito.onnx.PtBrDetector")
+    @ConditionalOnProperty(prefix = "spring.incognito.onnx", name = "model", havingValue = "pii-br", matchIfMissing = true)
+    static class MissingPtBrModule {
+
+        @Bean
+        Detector missingDetector() {
+            throw new IllegalStateException("Add incognito-onnx before enabling spring.incognito.onnx");
+        }
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnMissingClass("incognito.onnx.EnglishDetector")
+    @ConditionalOnProperty(prefix = "spring.incognito.onnx", name = "model", havingValue = "pii-distilbert-en")
+    static class MissingEnglishModule {
+
+        @Bean
+        Detector missingDetector() {
+            throw new IllegalStateException("Add incognito-onnx before enabling spring.incognito.onnx");
+        }
+    }
+}
