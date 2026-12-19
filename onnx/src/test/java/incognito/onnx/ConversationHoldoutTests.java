@@ -3,7 +3,6 @@ package incognito.onnx;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
-import java.util.BitSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
@@ -74,7 +73,7 @@ class ConversationHoldoutTests {
         assertThat(results.fullyExposed).isOne();
         assertThat(results.fullWithExcess).isOne();
         assertThat(results.fullWithoutExcess).isOne();
-        assertThat(results.extraUnits).isEqualTo(4);
+        assertThat(results.accepted.excessUnits).isEqualTo(4);
         assertThat(results.falsePositiveTurns).isEqualTo(4);
     }
 
@@ -135,8 +134,6 @@ class ConversationHoldoutTests {
         int fullWithExcess;
         int fullWithoutExcess;
         int falsePositiveTurns;
-        int extraUnits;
-        int publicUnits;
 
         void refuse(Corpus.Example row) {
             if (row.expected().isEmpty()) {
@@ -150,37 +147,24 @@ class ConversationHoldoutTests {
 
         void accept(Corpus.Example row, List<Hit> hits) {
             int previousExact = accepted.exact;
-            accepted.add(row, hits, Boolean.getBoolean("incognito.trace"));
+            var mask = accepted.add(row, hits, Boolean.getBoolean("incognito.trace"));
             if (accepted.exact - previousExact < hits.size()) {
                 falsePositiveTurns++;
             }
-            var sensitive = covered(row.expected());
-            var extra = covered(hits);
-            var exposed = (BitSet) sensitive.clone();
-            exposed.andNot(extra);
-            extra.andNot(sensitive);
-            publicUnits += row.text().length() - sensitive.cardinality();
-            extraUnits += extra.cardinality();
-            if (sensitive.isEmpty()) {
+            if (mask.labeledUnits() == 0) {
                 return;
             }
-            if (exposed.equals(sensitive)) {
+            if (mask.exposedUnits() == mask.labeledUnits()) {
                 fullyExposed++;
             }
-            if (exposed.isEmpty()) {
-                if (extra.isEmpty()) {
+            if (mask.exposedUnits() == 0) {
+                if (mask.excessUnits() == 0) {
                     fullWithoutExcess++;
                 }
                 else {
                     fullWithExcess++;
                 }
             }
-        }
-
-        private BitSet covered(List<Hit> hits) {
-            var bits = new BitSet();
-            hits.forEach(hit -> bits.set(hit.start(), hit.end()));
-            return bits;
         }
 
         void report(DetectionProfile profile, boolean retain) {
@@ -197,10 +181,10 @@ class ConversationHoldoutTests {
             System.out.printf(Locale.ROOT,
                     "%s retained=%s acceptedOnly={%s} endToEndFN=%d endToEndF1=%.1f blockedSpans=%d "
                             + "refusedPositive=%d refusedNegative=%d fullyExposed=%d fullWithExcess=%d "
-                            + "fullWithoutExcess=%d falsePositiveTurns=%d excessUnits=%d/%d%n",
+                            + "fullWithoutExcess=%d falsePositiveTurns=%d%n",
                     profile, retain, accepted, gold - accepted.exact, 200.0 * accepted.exact / (gold + accepted.predicted),
                     blockedSpans, refusedPositive, refusedNegative, fullyExposed, fullWithExcess, fullWithoutExcess,
-                    falsePositiveTurns, extraUnits, publicUnits);
+                    falsePositiveTurns);
         }
     }
 }
