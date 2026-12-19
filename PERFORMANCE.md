@@ -2,19 +2,27 @@
 
 ## One hour of HTTP traffic alongside bilingual conversations
 
-On [the original Boot 3.5.14 build](examples/reference/runs/boot3/README.md) at `f76582b`,
-the service completed 107,998 of 108,000 regular HTTP and SSE requests at an
-offered rate of 30/s. Two reached the 100 ms admission deadline. During a
-separate burst of 32 simultaneous chat requests, 28 were refused. Both
-endpoints recovered immediately on their next probes. The highest p95 in
-any 30-second steady window was 40.42 ms. The service used a real PT-BR
-detector and a fixed in-process chat response.
+Each build received 108,000 regular requests at 30/s, alternating HTTP chat
+and SSE on JDK 25. The app used a local PT-BR detector with a 100 ms queue
+deadline. A second JVM on JDK 21 exercised 42 synthetic messages in Portuguese
+and English. Both used in-process chat models. Each build ran once on a shared
+cloud host with a four-CPU quota. The figures cannot isolate the effect of any
+individual change.
 
-A second JVM ran 98,217 attempts on 42 synthetic PT-BR and English messages
-during the same hour. All 1,093 review denials came from the same Portuguese
-postal code. The [model qualification](CONTRIBUTING.md#add-or-review-detection-evidence)
-now checks every template on both calls and streams. A repeatable denial can
-pass a stability test while failing the template check.
+| Application | Regular successes | Regular 503 | Median p95 (ms) | Highest p95 (ms) | Burst 503 / 32 | Mixed denials / attempts |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Boot 3.5.14 · original](examples/reference/runs/boot3/README.md) | 107,998 | 2 | 18.71 | 40.42 | 28 | 1,093 / 98,217 |
+| [Boot 3.5.14 · corrected](examples/reference/runs/boot3-fixed/README.md) | 107,991 | 9 | 18.66 | 40.05 | 27 | 0 / 98,385 |
+
+The p95 columns summarize successful responses in each regular 30-second
+window. The burst was separate. Both endpoints passed their next probes after
+each burst. Every measured phase ended with an empty queue.
+
+All 1,093 original review denials came from a mislabeled Portuguese postal
+code. The correction preserved the CEP type on all 1,100 repetitions of that
+turn in the second Boot 3 run. These are repeated fixtures. A repeatable
+denial can pass the stability test, so [model qualification](CONTRIBUTING.md#add-or-review-detection-evidence)
+also checks every template on calls and streams.
 
 For one hour of concurrent PT-BR and English conversations under Linux CPU and memory limits, see the [bilingual stability test](examples/reference/MIXED.md).
 
