@@ -12,12 +12,12 @@ public final class EnglishDetector extends WordPieceDetector {
 
     private static final Pattern ADDRESS_CUE = Pattern.compile(
             "(?i)\\b(?:address|street|road|houses?|apartments?|apts?|unit|units(?=\\h+\\d)|suites?|floors?|flats?|zip|postcode)\\b");
-    private static final Pattern SPLIT_STATUS = Pattern.compile(
+    private static final Pattern HTTP_STATUS = Pattern.compile(
             "\\b(HTTP)\\h+([1-5]\\d{2})(?=[.!?](?:\\s|$)|$)");
     private static final List<Pattern> COUNTS_AND_STATUS = List.of(
             Pattern.compile("(?i)\\bqueue\\h+(?:shows|has|contains)\\h+(\\d{1,3})\\h+(?-i:jobs?)(?=\\h+and\\b|[.!?]?$)"),
             Pattern.compile("(?i)\\b(?:http(?: status)?|(?:failed with|returned|received) status)"
-                    + "(?: code)?(?: is|[:=])?\\h+([1-5]\\d{2})(?=\\h+(?:after|before|during|while)\\b|[.!?]?$)"),
+                    + "(?: code)?(?: is|[:=])?\\h+([1-5]\\d{2})(?=\\h+(?:after|before|during|while)\\b|[.!?](?:\\s|$)|$)"),
             Pattern.compile("(?i)\\b(?:and|have|has|are|with)\\h+(\\d{1,3})\\h+(?-i:pending|remaining|available|left)[.!?]?$"),
             Pattern.compile("(?i)\\b(?:serves?|feeds?|(?:recipe|ingredients?|servings?)\\b[^\\r\\n]{0,120}\\bfor)"
                     + "\\h+(\\d{1,3})\\h+(?-i:people|guests|portions|servings|muffins|cookies|cupcakes|pancakes)[.!?]?$"));
@@ -53,19 +53,27 @@ public final class EnglishDetector extends WordPieceDetector {
         if (hits.size() != 2 || ADDRESS_CUE.matcher(text).find()) {
             return false;
         }
-        var status = SPLIT_STATUS.matcher(text);
-        return status.find() && hits.getFirst().equals(new Hit("ADDRESS", status.start(1), status.end(1)))
+        var status = HTTP_STATUS.matcher(text);
+        return status.find(hits.getFirst().start())
+                && hits.getFirst().equals(new Hit("ADDRESS", status.start(1), status.end(1)))
                 && hits.getLast().equals(new Hit("ADDRESS", status.start(2), status.end(2)));
     }
 
     static boolean isCountOrStatus(String text, Hit hit) {
-        if (!hit.type().equals("ADDRESS") || hit.end() - hit.start() > 3 || ADDRESS_CUE.matcher(text).find()) {
+        if (!hit.type().equals("ADDRESS") || ADDRESS_CUE.matcher(text).find()) {
             return false;
+        }
+        // The English model can label the entire HTTP status or just its digits.
+        if (hit.end() - hit.start() > 3) {
+            var status = HTTP_STATUS.matcher(text);
+            return status.find(hit.start()) && status.start() == hit.start() && status.end() == hit.end();
         }
         for (var pattern : COUNTS_AND_STATUS) {
             var match = pattern.matcher(text);
-            if (match.find() && match.start(1) == hit.start() && match.end(1) == hit.end()) {
-                return true;
+            while (match.find() && match.start(1) <= hit.start()) {
+                if (match.start(1) == hit.start() && match.end(1) == hit.end()) {
+                    return true;
+                }
             }
         }
         return false;
