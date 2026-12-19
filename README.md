@@ -4,9 +4,9 @@ Spring Incognito is a Java library that **replaces sensitive details about peopl
 
 Use the Java core on its own, call Spring AI with explicitly labeled fields, or guard a Spring Boot `ChatClient`. Detection runs in the same JVM. Optional local models support Brazilian Portuguese and English without a separate inference service.
 
-**Experimental** · Java 21 bytecode · Tested on JDK 21 and 25 · Spring Boot 3.5.14 · Spring AI 1.1.8 · [Apache-2.0](LICENSE)
+**Pre-release · Local snapshots only** · Java 21 bytecode · Tested on JDK 21 and 25 · Spring Boot 3.5.14 · Spring AI 1.1.8 · [Apache-2.0](LICENSE)
 
-[Try the starter](STARTER.md) · [Migrate a client](examples/boot/README.md) · [Run the service](examples/reference/README.md) · [Explore conversations](CONVERSATIONS.md) · [Read the measurements](PERFORMANCE.md)
+[Gradle](examples/gradle/README.md) · [Maven](STARTER.md) · [Quarkus JVM](examples/quarkus/README.md) · [Migrate a client](examples/boot/README.md) · [Run the service](examples/reference/README.md) · [Explore conversations](CONVERSATIONS.md) · [Read the measurements](PERFORMANCE.md)
 
 ## What does the provider see?
 
@@ -130,11 +130,9 @@ The [runnable service](examples/reference/README.md) uses the default `balanced`
 
 ## Verify both languages
 
-Provision each missing model once, outside the checkout. Review the [model terms](THIRD-PARTY.md) first. The installer requires Python 3.9+ and network access. The application never downloads weights on startup.
+[Select the model during the build](ONNX.md#provision-once) with `-Pincognito.model=pii-br` in Gradle or `-Dincognito.model=pii-distilbert-en` in Maven. Both examples support both languages. The optional Java tool verifies the files before installation. Application startup works offline. No Python or model service is required. Review [the terms](THIRD-PARTY.md) and provision both directories before running the full evaluation.
 
 ```sh
-python3 onnx/setup.py ../models/pii-br
-python3 onnx/setup.py ../models/pii-en pii-distilbert-en
 ./mvnw clean verify -Dincognito.ptbr.directory="$PWD/../models/pii-br" \
   -Dincognito.en.directory="$PWD/../models/pii-en" -Dincognito.holdout=true
 ```
@@ -143,6 +141,6 @@ With dependencies cached, add `-o` to Maven. Open [the offline replay](demo/READ
 
 ## Contributing
 
-Start with the [backlog](BACKLOG.md) and [test conventions](SPRING-PRACTICES.md). Include a minimal synthetic example, the expected protected spans and a regression test. Never submit real prompts, originals, token mappings, credentials, model weights or production logs.
+See [Contributing](CONTRIBUTING.md) for focused tests and a minimal report. Try [adding a language rule](examples/plain/LANGUAGES.md) or start with the [backlog](BACKLOG.md) and [test conventions](SPRING-PRACTICES.md). Include a minimal synthetic example, the expected protected spans and a regression test. Never submit real prompts, originals, token mappings, credentials, model weights or production logs.
 
 Spring Incognito is independent and unaffiliated with the Spring team. The code is licensed under [Apache-2.0](LICENSE). Models and dependencies have [separate terms](THIRD-PARTY.md).

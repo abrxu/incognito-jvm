@@ -5,15 +5,14 @@ cache=${MAVEN_REPO_LOCAL:-$HOME/.m2/repository}
 version=0.1.0-SNAPSHOT
 
 usage() {
-    printf 'Usage: sh examples/verify.sh [reference [-o]]\n' >&2
+    printf 'Usage: sh examples/verify.sh [models | reference [-o]]\n' >&2
     exit 2
 }
 
-if [ "$#" -gt 0 ]; then
-    [ "$1" = reference ] || usage
-    [ "$#" -le 2 ] || usage
-    [ "$#" -eq 1 ] || [ "$2" = -o ] || usage
-fi
+case "$#:${1:-}:${2:-}" in
+    0::|1:reference:|1:models:|2:reference:-o) ;;
+    *) usage ;;
+esac
 
 stage() {
     artifact=incognito-$1
@@ -23,7 +22,7 @@ stage() {
     if [ "$2" != . ]; then
         jar="$root/$2/target/$artifact-$version.jar"
         if [ ! -f "$jar" ]; then
-            printf 'Missing %s. Run ./mvnw -pl starter -am package first.\n' "$jar" >&2
+            printf 'Missing %s. Run ./mvnw -pl starter,model-setup -am package first.\n' "$jar" >&2
             exit 1
         fi
         cp "$jar" "$destination/"
@@ -34,6 +33,12 @@ stage parent .
 stage core core
 stage spring-ai spring-ai
 stage spring-boot-starter starter
+
+if [ "${1:-}" = models ]; then
+    stage model-setup model-setup
+    stage onnx onnx
+    exit 0
+fi
 
 if [ "${1:-}" = reference ]; then
     shift

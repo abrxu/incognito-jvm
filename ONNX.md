@@ -13,17 +13,40 @@ The optional `incognito-onnx` module runs two CPU token classifiers through Micr
 
 ## Provision once
 
-Use JDK 21. The optional installer requires Python 3.9+ and curl. Choose an empty folder per model outside source control. For a single language, run only its provisioning command and use only its Maven model property. Skip the install for existing models. Network access is needed to provision uncached upstream artifacts. Transfer verified files to read-only folders for offline deployments.
+Choose one model at build time. The [Java setup tool](model-setup/src/main/java/incognito/setup/ModelSetup.java) downloads pinned files from Hugging Face on a cache miss. It verifies both SHA-256 digests even on a cache hit. Use a separate empty directory for each model. A corrupt cache fails the build. A new install needs a writable parent on a filesystem supporting atomic directory moves. Review the [model terms](THIRD-PARTY.md) first.
+
+From the repository root, stage the unpublished snapshots once with JDK 21 or 25. This does not install them in your global Maven repository.
 
 ```sh
-python3 onnx/setup.py ../models/pii-br
-python3 onnx/setup.py ../models/pii-en pii-distilbert-en
+./mvnw -pl starter,model-setup -am package
+sh examples/verify.sh models
+```
+
+**Gradle Kotlin DSL**. Pick a language in the [Gradle example](examples/gradle/build.gradle.kts). The `test` task provisions the model, adds ONNX Runtime and starts Boot with the selected local detector. Use `processResources` to provision only.
+
+```sh
+gradle -p examples/gradle -Pincognito.model=pii-br -Pincognito.modelDirectory="$PWD/../models/pii-br" test
+```
+
+**Maven**. The [reference POM](examples/reference/pom.xml) activates the `incognito-model` profile when you set `incognito.model`. The setup tool runs as a plugin dependency during `generate-resources`. Use `package` instead to build the service too.
+
+```sh
+./mvnw -f examples/reference/pom.xml "-Dmaven.repo.local=$PWD/examples/target/repository" \
+  "-Dmaven.repo.local.tail=$HOME/.m2/repository" -Dincognito.model=pii-distilbert-en \
+  "-Dincognito.modelDirectory=$PWD/../models/pii-en" generate-resources
+```
+
+Both builds support both model keys. Without a directory override they use `models/<model key>` relative to the consumer project. Without a model key they skip provisioning. Once build dependencies and model files are cached, use `--offline` with Gradle or `-o` with Maven. A missing model fails offline before any download. The PT-BR vocabulary is derived from tokenizer.json in token-ID order. English uses the upstream vocabulary directly.
+
+**Deploy**. For an external project install snapshots with `./mvnw install` and use the example's build configuration with your local repository. Keep `incognito-model-setup` on the build classpath only. Copy the verified directory into the image or mount it read-only, add `incognito-onnx` to the application and configure [the starter](STARTER.md#optional-local-inference) with the same key and runtime directory. The application verifies both files on startup, never downloads them and does not bundle them in the JAR. Enable the guarded builder and provide a review policy separately.
+
+To run the detector tests after provisioning both directories above, use
+
+```sh
 ./mvnw -pl onnx -am test -Dincognito.holdout=true \
   -Dincognito.ptbr.directory="$PWD/../models/pii-br" \
   -Dincognito.en.directory="$PWD/../models/pii-en"
 ```
-
-With Maven dependencies already cached, use `./mvnw -o`. The installer pins revisions and checks SHA-256. The PT-BR vocabulary is derived from tokenizer.json in token-ID order. The English vocabulary comes directly from the pinned model. Each detector verifies both local files on construction. Neither class downloads anything at runtime. The weights and vocabularies are excluded from the source archive and library JARs. Check [third-party provenance](THIRD-PARTY.md) before redistribution.
 
 ## Java usage
 

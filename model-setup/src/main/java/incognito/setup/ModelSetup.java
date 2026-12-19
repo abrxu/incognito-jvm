@@ -23,18 +23,28 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 public final class ModelSetup {
 
-    private static final String USAGE = "Usage: ModelSetup DIRECTORY [pii-br|pii-distilbert-en]";
+    private static final String USAGE = "Usage: ModelSetup DIRECTORY pii-br|pii-distilbert-en --offline=true|false";
     private static final String VOCAB = "vocab.txt";
     private static final String ENGLISH_VOCAB_HASH = "eeaa9875b23b04b4c54ef759d03db9d1ba1554838f8fb26c5d96fa551df93d02";
 
     private ModelSetup() {}
 
     public static void main(String[] args) throws Exception {
-        if (args.length < 1 || args.length > 2 || args[0].isBlank()) {
+        if (args.length != 3 || args[0].isBlank()) {
             throw new IllegalArgumentException(USAGE);
         }
-        var name = args.length == 1 ? "pii-br" : args[1];
-        install(Path.of(args[0]), model(name), ModelSetup::download);
+        var name = args[1];
+        var directory = Path.of(args[0]).toAbsolutePath().normalize();
+        var spec = model(name);
+        switch (args[2]) {
+            case "--offline=false" -> install(directory, spec, ModelSetup::download);
+            case "--offline=true" -> {
+                if (!cached(directory, spec)) {
+                    throw new IOException("Model missing in offline mode");
+                }
+            }
+            default -> throw new IllegalArgumentException(USAGE);
+        }
         System.out.println("Verified " + name + " weights and vocabulary.");
     }
 
@@ -123,9 +133,6 @@ public final class ModelSetup {
     }
 
     private static void download(URI source, Path target) throws IOException, InterruptedException {
-        if (Boolean.getBoolean("incognito.setup.offline")) {
-            throw new IOException("Model missing in offline mode");
-        }
         System.out.println("Downloading " + target.getFileName());
         var request = HttpRequest.newBuilder(source).timeout(Duration.ofMinutes(10)).build();
         try (var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30))

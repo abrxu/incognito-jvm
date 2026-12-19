@@ -10,8 +10,6 @@ import java.util.HexFormat;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.api.parallel.Resources;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -144,27 +142,24 @@ class ModelSetupTests {
     }
 
     @Test
-    @ResourceLock(Resources.SYSTEM_PROPERTIES)
     void declinesAMissingModelInOfflineMode() {
-        var previous = System.setProperty("incognito.setup.offline", "true");
-        try {
-            assertThatThrownBy(() -> ModelSetup.main(new String[]{root.resolve("br").toString()}))
-                    .isInstanceOf(IOException.class).hasMessageContaining("offline");
-            assertThat(root).isEmptyDirectory();
-        }
-        finally {
-            if (previous == null) {
-                System.clearProperty("incognito.setup.offline");
-            }
-            else {
-                System.setProperty("incognito.setup.offline", previous);
-            }
-        }
+        var args = new String[]{root.resolve("untouched/br").toString(), "pii-br", "--offline=true"};
+        assertThatThrownBy(() -> ModelSetup.main(args))
+                .isInstanceOf(IOException.class).hasMessageContaining("offline");
+        assertThat(root).isEmptyDirectory();
+    }
+
+    @Test
+    void refusesAnUnresolvedBuildFlagBeforeAnyDownload() {
+        var args = new String[]{root.resolve("br").toString(), "pii-br", "--offline=unknown"};
+        assertThatThrownBy(() -> ModelSetup.main(args))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Usage");
+        assertThat(root).isEmptyDirectory();
     }
 
     @Test
     void rejectsUnknownModelsAndMissingDirectory() {
-        assertThatThrownBy(() -> ModelSetup.main(new String[]{root.toString(), "other"}))
+        assertThatThrownBy(() -> ModelSetup.main(new String[]{root.toString(), "other", "--offline=false"}))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Usage");
         assertThatThrownBy(() -> ModelSetup.main(new String[0]))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Usage");

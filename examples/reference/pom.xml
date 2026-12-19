@@ -51,4 +51,47 @@
             </plugin>
         </plugins>
     </build>
+    <profiles>
+        <profile>
+            <id>incognito-model</id>
+            <activation>
+                <property><name>incognito.model</name></property>
+            </activation>
+            <properties>
+                <incognito.modelDirectory>${project.basedir}/models/${incognito.model}</incognito.modelDirectory>
+            </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>exec-maven-plugin</artifactId>
+                        <version>3.6.3</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>dev.incognito</groupId>
+                                <artifactId>incognito-model-setup</artifactId>
+                                <version>${incognito.version}</version>
+                            </dependency>
+                        </dependencies>
+                        <executions>
+                            <execution>
+                                <phase>generate-resources</phase>
+                                <goals><goal>java</goal></goals>
+                                <configuration>
+                                    <mainClass>incognito.setup.ModelSetup</mainClass>
+                                    <includeProjectDependencies>false</includeProjectDependencies>
+                                    <includePluginDependencies>true</includePluginDependencies>
+                                    <arguments>
+                                        <argument>${incognito.modelDirectory}</argument>
+                                        <argument>${incognito.model}</argument>
+                                        <argument>--offline=${session.offline}</argument>
+                                    </arguments>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>
