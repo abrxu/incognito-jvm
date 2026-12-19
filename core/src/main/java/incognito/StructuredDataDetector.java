@@ -85,8 +85,7 @@ final class StructuredDataDetector implements Detector {
 
     private static Detector match(String type, String expression) {
         var pattern = Pattern.compile(expression, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
-        return text -> pattern.matcher(text).results()
-                .map(match -> new Hit(type, match.start(1), match.end(1))).toList();
+        return new RegexDetector(type, pattern, 1);
     }
 
     @Override

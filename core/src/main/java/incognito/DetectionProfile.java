@@ -55,8 +55,7 @@ public enum DetectionProfile {
 
     private static Detector labeled(String type, String names, String value) {
         var pattern = Pattern.compile("(?iu)\\b(?:" + names + ")\\b[\\s\"':=/]{1,10}(?:em\\s+)?(" + value + ")(?!\\d)");
-        return text -> pattern.matcher(text).results()
-                .map(match -> new Detector.Hit(type, match.start(1), match.end(1))).toList();
+        return new RegexDetector(type, pattern, 1);
     }
 
     private static Detector rule(String type, String expression) {

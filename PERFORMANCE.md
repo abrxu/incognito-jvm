@@ -2,7 +2,46 @@
 
 For one hour of concurrent PT-BR and English conversations under Linux CPU and memory limits, see the [bilingual stability test](examples/reference/MIXED.md).
 
-The two experiments below ran on a different machine. The first measures how local detection changes with message length. The second drives a packaged Spring Boot application over loopback HTTP with short synthetic messages. Both use the [pinned model files](ONNX.md), the `balanced` profile and a local CPU on an Apple M4 with 10 cores, 16 GiB of RAM, macOS arm64, Microsoft JDK 21.0.10 and ONNX Runtime 1.22.0. No container quota was applied. See [container measurements](OPERATIONS.md) for constrained environments.
+The long-input and HTTP experiments ran on a different machine. The first measures how local detection changes with message length. The second drives a packaged Spring Boot application over loopback HTTP with short synthetic messages. Both use the [pinned model files](ONNX.md), the `balanced` profile and a local CPU on an Apple M4 with 10 cores, 16 GiB of RAM, macOS arm64, Microsoft JDK 21.0.10 and ONNX Runtime 1.22.0. No container quota was applied. See [container measurements](OPERATIONS.md) for constrained environments.
+
+## How much memory do the rules allocate?
+
+For the 42 [synthetic bilingual turns](examples/reference/MIXED.md), collecting offsets directly from regex matchers and reusing a compiled label check reduced allocated bytes per call by **75% for `Detector.baseline()`** and **34% for `DetectionProfile.PERFORMANCE`**. The latter still spent about 0.49 ms at the median. These results isolate rule evaluation before any changes to the rules themselves.
+
+| Detector | Revision | Allocated bytes/call | p50 (µs) | p95 (µs) |
+| --- | --- | ---: | ---: | ---: |
+| Baseline | `f76582b` | 3,861 | 14.24 | 39.01 |
+| Baseline | `367aaf7` | 952 | 11.30 | 35.01 |
+| Performance | `f76582b` | 83,345 | 490.88 | 1,522.87 |
+| Performance | `367aaf7` | 55,239 | 492.04 | 1,546.11 |
+
+Each cell reports the median across three fresh JVMs on shared Linux x86-64 (AMD EPYC 9V74, Temurin 21.0.13.1, Serial GC, one logical CPU). Scheduling affected tail latency. For example, the three performance-profile p95s at `367aaf7` ranged from 1.49 to 2.23 ms. Use this microbenchmark to investigate allocation changes. It does not establish a latency budget for a Spring application.
+
+[RulesBenchmark](core/src/test/java/incognito/RulesBenchmark.java) strips annotations, runs 100 warm-up cycles and then times 200 cycles of 21 PT-BR and 21 English messages each (8,400 samples per JVM). Nearest-rank latency covers `detect` only. The Java thread allocation counter covers the entire measured loop including equality checks against each input's first output. This checks repeatability. Use [labeled evaluation](onnx/CHALLENGE.md) for accuracy. No ONNX, token creation or provider calls run here.
+
+From the repository root with JDK 21 and both commits available, use the same driver and fixtures for both builds. To measure a current build, substitute `HEAD` for the candidate revision in the first loop and adjust the run order accordingly.
+
+```sh
+bench=core/target/rules
+mkdir -p "$bench"
+git archive 367aaf7 core/src/test/java/incognito/RulesBenchmark.java examples/reference/src/test/resources/mixed |
+  tar -x -C "$bench"
+for rev in f76582b 367aaf7; do
+  mkdir -p "$bench/$rev/classes"
+  git archive "$rev" core/src/main/java | tar -x -C "$bench/$rev"
+  javac --release 21 -d "$bench/$rev/classes" "$bench/$rev"/core/src/main/java/incognito/*.java \
+    "$bench/core/src/test/java/incognito/RulesBenchmark.java"
+done
+for rev in f76582b 367aaf7 367aaf7 f76582b f76582b 367aaf7; do
+  echo "$rev"
+  for profile in baseline performance; do
+    java -XX:ActiveProcessorCount=1 -XX:+UseSerialGC -Xms128m -Xmx128m -cp "$bench/$rev/classes" \
+      incognito.RulesBenchmark "$bench/examples/reference/src/test/resources/mixed" "$profile" 200
+  done
+done
+```
+
+The recorded run also used `nice -n 10 taskset -c 4` before each Java command. Choose an available logical CPU on your host if using Linux affinity. Allocation counters require a compatible JDK.
 
 ## How much does a long prompt cost?
 
