@@ -4,18 +4,27 @@ Spring Incognito is an independent project. Its own code uses [Apache-2.0](LICEN
 
 ## What the build references
 
-The following inventory uses the reactor and example POMs and the corresponding cached Maven Central POMs and JARs. The inspected core, Spring AI, starter and ONNX JARs carry the project license in META-INF and contain no nested JARs, model weights or vocabulary. Core declares no third-party runtime dependency.
+This inventory covers the Maven reactor and selected example dependencies. It uses their build files, cached Maven Central POMs and JARs, and the packaged reference application. The inspected core, Spring AI adapter, starter, ONNX, model setup and demo JARs carry `META-INF/LICENSE` and contain no nested JARs, model weights or vocabulary. Core declares no third-party runtime dependency.
 
 | Component | Use | Declared license and notice evidence |
 |---|---|---|
-| Spring AI 1.1.8 | Chat client, model API and chat client auto-configuration. OpenAI is optional in the adapter and explicit in the demo. | Apache-2.0 in the four dependency POMs. |
-| Spring Boot 3.5.14 | Auto-configuration and test support | Apache-2.0. Both JARs include META-INF/LICENSE.txt and META-INF/NOTICE.txt. |
-| Micrometer Core 1.15.12 | Optional ONNX metrics in the starter | Apache-2.0 in the cached dependency POM. |
-| Microsoft ONNX Runtime Java 1.22.0 | Native inference via incognito-onnx, optional for starter consumers | [MIT](https://github.com/microsoft/onnxruntime/blob/v1.22.0/LICENSE). The runtime JAR contains native binaries and ThirdPartyNotices.txt. Preserve that file when repackaging. |
-| Jackson Databind 2.21.4 | Demo and isolated model setup dependency | Apache-2.0 in META-INF/LICENSE. The JAR also contains META-INF/NOTICE. |
-| JUnit Jupiter 5.13.4 and AssertJ Core 3.27.7 | Tests only | EPL-2.0 and Apache-2.0 respectively, per published POMs. |
+| Spring AI 2.1.1 | Chat client, model API, chat client and tool auto-configuration, OpenAI integration | Apache-2.0 in all five dependency POMs. |
+| Spring Boot 4.2.1 | Auto-configuration and test support | Apache-2.0. The `spring-boot-autoconfigure` and `spring-boot-test` JARs include `META-INF/LICENSE` and `META-INF/NOTICE`. |
+| OpenAI Java Core 4.101.0 and OkHttp 4.12.0 | SDK and HTTP transport pulled in by `spring-ai-openai` | Apache-2.0 in both POMs. OkHttp also carries `okhttp3/internal/publicsuffix/NOTICE` for the Public Suffix List data under MPL-2.0. |
+| Micrometer Core 1.18.1 | Optional ONNX metrics in the starter | Apache-2.0. The JAR includes `META-INF/LICENSE` and `META-INF/NOTICE`. |
+| Microsoft ONNX Runtime Java 1.22.0 | Native inference via `incognito-onnx`, optional for starter consumers | [MIT](https://github.com/microsoft/onnxruntime/blob/v1.22.0/LICENSE). The runtime JAR contains native binaries and `ThirdPartyNotices.txt`. Preserve that file when repackaging. |
+| Jackson Databind 3.1.9, 2.21.9 and 2.21.4 | `tools.jackson.core` 3.1.9 for Spring AI. `com.fasterxml.jackson.core` 2.21.9 for the SDK and demo. The [standalone model setup tool](model-setup/pom.xml) pins 2.21.4. | Apache-2.0. All three JARs include `META-INF/LICENSE` and `META-INF/NOTICE`. |
+| SnakeYAML 2.7 | Starter tests and standalone Boot and Gradle YAML examples | Apache-2.0 in the dependency POM. |
+| Kotlin 2.4.21 | Standard library, reflection and Maven plugin in the [Kotlin consumer](examples/kotlin/pom.xml) | Apache-2.0 in the runtime POMs and the plugin's `kotlin-project` parent POM. |
+| JUnit Jupiter 6.1.3 and AssertJ Core 3.27.7 | Reactor tests | EPL-2.0 and Apache-2.0 respectively. Jupiter includes `META-INF/LICENSE.md` and `META-INF/LICENSE-notice.md`. |
 
-The separate [reference application](examples/reference/pom.xml) uses the Spring Boot 3.5.14 parent, Web, Actuator, test starter and packaging plugin. Its executable JAR includes nested dependencies, including Micrometer Core and its Prometheus registry at 1.15.11, Jackson Databind 2.21.2 and Tomcat 10.1.54 as managed by Boot. These application dependencies stay outside the library modules. The source archive excludes the executable JAR.
+## Provider and packaging boundaries
+
+The [Spring AI adapter](spring-ai/pom.xml) declares [`spring-ai-openai`](https://repo.maven.apache.org/maven2/org/springframework/ai/spring-ai-openai/2.1.1/spring-ai-openai-2.1.1.pom) as optional. The [demo](demo/pom.xml) depends on it explicitly. The adapter, starter and demo import [Boot's dependency management](https://repo.maven.apache.org/maven2/org/springframework/boot/spring-boot-dependencies/4.2.1/spring-boot-dependencies-4.2.1.pom), which selects the Jackson 3.1.9 and 2.21.9 BOMs plus `kotlin-stdlib` and `kotlin-reflect` 2.4.21. Check the consuming application's resolved graph before redistribution.
+
+The [loopback demo](demo/src/main/java/incognito/demo/LoopbackProvider.java) supplies dedicated synchronous and asynchronous SDK clients with retries set to zero. When integrating a provider, audit transport headers, interceptors, logging and retries on the SDK clients. The advisor checks exposed model options and cannot inspect private client configuration.
+
+The [reference application](examples/reference/pom.xml) uses the Boot 4.2.1 parent, Web MVC, Actuator and the Boot packaging plugin. Its inspected executable JAR contains 75 nested JARs under `BOOT-INF/lib`, including four Incognito modules, ONNX Runtime, Spring Framework 7.1.1, Micrometer Core and its Prometheus registry 1.18.1, `tools.jackson.core` Databind 3.1.9 and Tomcat 11.0.30. It uses a local model stub and contains neither the OpenAI integration nor the SDK. The Jackson 3 Databind, Prometheus registry and embedded Tomcat Core JARs each include `META-INF/LICENSE` and `META-INF/NOTICE`.
 
 ## Separately provisioned PT-BR assets
 
@@ -30,4 +39,4 @@ The [pinned DistilBERT v5 model card](https://huggingface.co/ChadTollison/pii-di
 ## Open release checks
 
 - Keep model caches out of source archives and release images by default. The pinned PII-BR tree has no standalone LICENSE file. Before redistributing weights or the derived vocabulary, confirm the applicable copyright and permission texts, including tokenizer provenance, with upstream and include them. The installer currently verifies bytes only.
-- For each actual release format, inventory the resolved transitive graph and native components, including demo dependencies if distributed. Inspect the final archive or container for embedded assets and preserve applicable license, attribution and notice files. This direct dependency inventory does not establish clearance for the full graph.
+- For each actual release format, inventory the resolved transitive graph and native components, including demo dependencies if distributed. Inspect the final archive or container for embedded assets and preserve applicable license, attribution and notice files. The inspected Spring AI and OpenAI SDK JARs omit standalone license files. Check their upstream texts when assembling a distribution. This selected inventory does not establish clearance for the full graph.

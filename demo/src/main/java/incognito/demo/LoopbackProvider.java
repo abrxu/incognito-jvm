@@ -2,6 +2,7 @@ package incognito.demo;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -11,8 +12,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import io.micrometer.observation.ObservationRegistry;
 import org.springframework.ai.openai.OpenAiChatModel;
-import org.springframework.ai.openai.api.OpenAiApi;
+import org.springframework.ai.openai.setup.OpenAiSetup;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 
@@ -30,9 +32,10 @@ final class LoopbackProvider implements AutoCloseable {
     }
 
     OpenAiChatModel model() {
-        var api = OpenAiApi.builder().baseUrl("http://127.0.0.1:" + server.getAddress().getPort())
-                .apiKey("local-demo-only").build();
-        return OpenAiChatModel.builder().openAiApi(api).build();
+        var client = OpenAiSetup.setupSyncClient("http://127.0.0.1:" + server.getAddress().getPort() + "/v1",
+                "loopback-only", null, null, null, null, false, false, null, Duration.ofSeconds(5),
+                0, null, null, ObservationRegistry.NOOP, null, List.of());
+        return OpenAiChatModel.builder().openAiClient(client).openAiClientAsync(client.async()).build();
     }
 
     List<JsonNode> drain(int expected) {

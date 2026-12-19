@@ -6,9 +6,17 @@
         <version>0.1.0-SNAPSHOT</version>
     </parent>
     <artifactId>incognito-spring-ai</artifactId>
-    <properties>
-        <spring-ai.version>1.1.8</spring-ai.version>
-    </properties>
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-dependencies</artifactId>
+                <version>${spring-boot.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
     <dependencies>
         <dependency>
             <groupId>dev.incognito</groupId>

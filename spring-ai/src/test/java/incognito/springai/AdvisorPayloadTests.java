@@ -2,14 +2,14 @@ package incognito.springai;
 
 import java.net.InetSocketAddress;
 import java.time.Duration;
+import java.util.Map;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
 import incognito.Detector;
 import org.junit.jupiter.api.Test;
-import org.springframework.ai.openai.OpenAiChatModel;
-import org.springframework.ai.openai.api.OpenAiApi;
+import org.springframework.ai.openai.OpenAiChatOptions;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -44,9 +44,7 @@ class AdvisorPayloadTests {
         });
         server.start();
         try {
-            var api = OpenAiApi.builder().baseUrl("http://127.0.0.1:" + server.getAddress().getPort())
-                    .apiKey("loopback-only").build();
-            var model = OpenAiChatModel.builder().openAiApi(api).build();
+            var model = LoopbackModel.create(server);
             var shape = "Contato: <EMAIL:[0-9a-f]{32}>";
             var client = IncognitoAdvisor.builder(model, Detector.baseline(), text -> text.matches(shape)).build();
             var raw = "Contato: sintético@example.org";
@@ -63,6 +61,13 @@ class AdvisorPayloadTests {
             assertThat(bodies).hasSize(2);
             assertThatThrownBy(() -> client.prompt().system("private").user(raw).stream().content()
                     .blockLast(Duration.ofSeconds(10))).isInstanceOf(RuntimeException.class);
+            assertThat(bodies).hasSize(2);
+            assertThatThrownBy(() -> client.prompt().user(raw)
+                    .options(OpenAiChatOptions.builder().customHeaders(Map.of("X-Trace", "private")))
+                    .call().content()).isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> client.prompt().user(raw)
+                    .options(OpenAiChatOptions.builder().baseUrl("http://127.0.0.1:1/v1").apiKey("private"))
+                    .stream().content().blockLast(Duration.ofSeconds(10))).isInstanceOf(IllegalStateException.class);
             assertThat(bodies).hasSize(2);
             var prompts = new java.util.HashSet<String>();
             for (String body : bodies) {

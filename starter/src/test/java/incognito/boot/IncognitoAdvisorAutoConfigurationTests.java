@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.client.ChatClientCustomizer;
+import org.springframework.ai.chat.client.ChatClientBuilderCustomizer;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
@@ -346,7 +346,7 @@ class IncognitoAdvisorAutoConfigurationTests {
         });
         enabled.withPropertyValues("spring.incognito.profile=performance")
                 .withBean(ObservationRegistry.class, () -> registry)
-                .withBean(ChatClientCustomizer.class, () -> builder -> {
+                .withBean(ChatClientBuilderCustomizer.class, () -> builder -> {
                     throw new AssertionError("Unsafe customizer invoked");
                 })
                 .withBean(DispatchReview.class, () -> text -> text.matches("<EMAIL:[0-9a-f]{32}>"))

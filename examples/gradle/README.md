@@ -1,6 +1,6 @@
 # Use the Spring Boot starter from Gradle
 
-This standalone project uses Gradle Kotlin DSL and Java 21. The [build](build.gradle.kts) consumes the packaged starter and its transitive dependencies. The [test](src/test/java/example/ReceiptClientTest.java) starts Spring Boot with a local recording model. It needs no credentials, Python or model weights.
+This standalone project uses Gradle Kotlin DSL to build a Java 21 consumer. The [build](build.gradle.kts) consumes the packaged starter for Spring Boot 4.2.1 and Spring AI 2.1.1. The [test](src/test/java/example/ReceiptClientTest.java) starts Boot with a local recording model. It needs no provider SDK, credentials, Python or model weights. For Kotlin application code, see the [Kotlin consumer](../kotlin/README.md).
 
 ## Run from this checkout
 
@@ -24,14 +24,17 @@ dependencies {
 }
 ```
 
-Enable the advisor in [application.yml](src/test/resources/application.yml), supply a local `DispatchReview` and use the Boot-managed `ChatClient.Builder`. The [migration guide](../boot/README.md) covers clients that bypass the advisor.
+Enable the advisor in [application.yml](src/test/resources/application.yml), supply a local `DispatchReview` and use the Boot-managed `ChatClient.Builder`. This standalone build includes `runtimeOnly("org.yaml:snakeyaml")` to load YAML with the version selected by the Boot platform. If your application already supplies SnakeYAML or uses `application.properties`, you can omit that extra dependency.
+
+Spring AI 2 lets an advisor own the tool-call loop. Incognito takes that role for the guarded builder. Keep additional advisors and automatic tool callbacks off this client. The [migration guide](../boot/README.md) covers clients that bypass the guard.
 
 The default example uses rules only. [Select a model at build time](../../ONNX.md#provision-once) to test the same guard with local inference. The review allows one receipt template. The model gets a single message containing an email token for `desk1234@example.org`. Adding unexpected text triggers `REVIEW_DENIED` before the model receives a call. Adjust the review and the [detector profile](../../STARTER.md) for your own message formats.
 
-## Check the resolved Boot version
+## Check the resolved versions
 
-The standalone Gradle build selects `spring-boot-autoconfigure` 3.5.15 through Spring AI 1.1.8. The Maven consumer selects 3.5.14 from the starter. Both passed the advisor checks. If your application manages dependency versions, inspect its own runtime classpath. For this sample, use
+The starter targets `spring-boot-autoconfigure` 4.2.1 and `spring-ai-client-chat` 2.1.1. A platform or a dependency constraint in a consuming application can change the selected versions. Inspect the test runtime classpath from the repository root.
 
 ```sh
 gradle -p examples/gradle dependencyInsight --configuration testRuntimeClasspath --dependency spring-boot-autoconfigure
+gradle -p examples/gradle dependencyInsight --configuration testRuntimeClasspath --dependency spring-ai-client-chat
 ```

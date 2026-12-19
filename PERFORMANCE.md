@@ -13,16 +13,29 @@ individual change.
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Boot 3.5.14 · original](examples/reference/runs/boot3/README.md) | 107,998 | 2 | 18.71 | 40.42 | 28 | 1,093 / 98,217 |
 | [Boot 3.5.14 · corrected](examples/reference/runs/boot3-fixed/README.md) | 107,991 | 9 | 18.66 | 40.05 | 27 | 0 / 98,385 |
+| [Boot 4.2.1 · migration](examples/reference/runs/boot4/README.md) | 107,931 | 69 | 18.90 | 80.08 | 27 | 0 / 97,923 |
 
 The p95 columns summarize successful responses in each regular 30-second
 window. The burst was separate. Both endpoints passed their next probes after
 each burst. Every measured phase ended with an empty queue.
 
+Of the 69 refusals on Boot 4, 60 hit the admission deadline and 9 found the
+queue full. Three consecutive windows accounted for 39 of them. The worst
+window had 29 refusals in 900 requests. All 18,000 regular requests in the
+last ten minutes succeeded. The two corrected builds use the same detector
+rules. The runs took place at different times and cannot establish the cost
+of the framework upgrade.
+
 The original detector assigned the wrong type to a Portuguese postal code,
 causing all 1,093 review denials. The fix kept the CEP type on all 1,100 repeats
-of that turn in the second Boot 3 run. These are repeated fixtures. A repeatable
+of that turn on the corrected Boot 3 build and 1,090 on Boot 4. A repeatable
 denial can pass the stability test, so [model qualification](CONTRIBUTING.md#add-or-review-detection-evidence)
 also checks every template on calls and streams.
+
+In a separate [Boot 4 comparison of one and two ONNX threads](examples/reference/runs/boot4/threads/README.md),
+using one thread in the service reduced mean CPU use across the two JVMs
+and drivers from 3.39 to 2.60 cores. The median window p50 rose from 14.1 to
+18.7 ms. Each setting ran twice for five minutes on the same short HTTP inputs.
 
 For one hour of concurrent PT-BR and English conversations under Linux CPU and memory limits, see the [bilingual stability test](examples/reference/MIXED.md).
 

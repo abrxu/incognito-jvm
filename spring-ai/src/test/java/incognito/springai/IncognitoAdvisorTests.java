@@ -30,6 +30,11 @@ class IncognitoAdvisorTests {
 
     private final ChatModel model = new ChatModel() {
         @Override
+        public OpenAiChatOptions getOptions() {
+            return OpenAiChatOptions.builder().build();
+        }
+
+        @Override
         public ChatResponse call(Prompt prompt) {
             requests.add(prompt);
             return new ChatResponse(List.of(new Generation(new AssistantMessage("ok"))));
@@ -53,7 +58,7 @@ class IncognitoAdvisorTests {
         assertThat(requests).singleElement().satisfies(prompt -> {
             assertThat(prompt.getContents()).matches("Contact <EMAIL:[0-9a-f]{32}>");
             assertThat(approved).containsExactly(prompt.getContents());
-            assertThat(ToolCallingChatOptions.isInternalToolExecutionEnabled(prompt.getOptions())).isFalse();
+            assertThat(((ToolCallingChatOptions) prompt.getOptions()).getToolContext()).isNullOrEmpty();
         });
     }
 
@@ -93,11 +98,11 @@ class IncognitoAdvisorTests {
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> chat.prompt().user(text).advisors(new SimpleLoggerAdvisor()).call().content())
                 .isInstanceOf(IllegalStateException.class);
-        var options = ToolCallingChatOptions.builder().toolNames("lookup").build();
+        var options = ToolCallingChatOptions.builder().toolContext("key", "private");
         assertThatThrownBy(() -> chat.prompt().user(text).options(options).call().content())
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> chat.prompt().user(text).options(OpenAiChatOptions.builder()
-                .toolChoice("auto").build()).call().content()).isInstanceOf(IllegalStateException.class);
+                .toolChoice("auto")).call().content()).isInstanceOf(IllegalStateException.class);
         assertThat(requests).isEmpty();
     }
 

@@ -12,6 +12,8 @@ import incognito.Conversation;
 import incognito.Scope;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
+import org.springframework.ai.chat.messages.part.StreamingParts;
+import org.springframework.ai.chat.messages.part.ToolCallPart;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
@@ -128,13 +130,35 @@ public final class ProtectedTools {
 
     private Flux<ChatResponse> validatedTurn(Flux<ChatResponse> chunks) {
         var completed = new AtomicBoolean();
-        return chunks.doOnNext(chunk -> checkActive()).filter(chunk -> !chunk.getResults().isEmpty()).doOnNext(chunk -> {
+        var awaitingCall = new AtomicBoolean();
+        return chunks.doOnNext(chunk -> checkActive()).filter(chunk -> !chunk.getResults().isEmpty()).filter(chunk -> {
             if (completed.get()) {
                 throw new IllegalStateException("Unexpected generation after completed turn");
             }
             var reason = chunk.getResult().getMetadata().getFinishReason();
+            var message = singleMessage(chunk);
+            // Spring AI 2 emits argument fragments before the assembled call. They
+            // are absent from getToolCalls() and must never reach a subscriber.
+            var parts = message.getParts();
+            long fragments = parts.stream().filter(ToolCallPart.class::isInstance)
+                    .filter(StreamingParts::isPartial).count();
+            if (fragments > 0) {
+                if (fragments != parts.size() || (reason != null && !reason.isBlank())) {
+                    throw new IllegalStateException("Unexpected mixed tool fragment");
+                }
+                awaitingCall.set(true);
+                return false;
+            }
+            if (awaitingCall.getAndSet(false) && !message.hasToolCalls()) {
+                throw new IllegalStateException("Missing assembled tool call");
+            }
             if (reason != null && !reason.isBlank()) {
                 completed.set(true);
+            }
+            return true;
+        }).doOnComplete(() -> {
+            if (awaitingCall.get()) {
+                throw new IllegalStateException("Incomplete tool call");
             }
         });
     }
@@ -146,7 +170,7 @@ public final class ProtectedTools {
         var definition = ToolDefinition.builder().name(name)
                 .description("Read the authorized record for this request. Takes no arguments.")
                 .inputSchema("{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}").build();
-        var options = ToolCallingChatOptions.builder().internalToolExecutionEnabled(false)
+        var options = ToolCallingChatOptions.builder()
                 .toolCallbacks(new Declaration(definition)).build();
         return new Prompt(List.copyOf(source.getInstructions()), options);
     }
@@ -184,7 +208,7 @@ public final class ProtectedTools {
         var request = AssistantMessage.builder().content("").toolCalls(List.of(call)).build();
         var result = new ToolResponseMessage.ToolResponse(call.id(), call.name(), protectedResult);
         var reply = ToolResponseMessage.builder().responses(List.of(result)).build();
-        var finalOptions = ToolCallingChatOptions.builder().internalToolExecutionEnabled(false).build();
+        var finalOptions = ToolCallingChatOptions.builder().build();
         var messages = new ArrayList<>(source.getInstructions());
         messages.add(request);
         messages.add(reply);

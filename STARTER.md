@@ -1,6 +1,6 @@
 # Spring Incognito for Spring Boot
 
-The starter targets Java 21, Spring Boot 3.5.14 and Spring AI 1.1.8. Try the [isolated Boot consumer](examples/README.md) without installing snapshots. For use in another project, run `./mvnw install` from this project root to install the local snapshots. Add the following dependency to your Boot application.
+The starter targets Java 21, Spring Boot 4.2.1 and Spring AI 2.1.1. Try the [isolated Boot consumer](examples/README.md) without installing snapshots. For use in another project, run `./mvnw install` from this project root to install the local snapshots. Add the following dependency to your Boot application.
 
 ```xml
 <dependency>

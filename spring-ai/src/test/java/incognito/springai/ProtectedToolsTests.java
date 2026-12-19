@@ -13,8 +13,6 @@ import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.metadata.ChatGenerationMetadata;
-import org.springframework.ai.openai.OpenAiChatModel;
-import org.springframework.ai.openai.api.OpenAiApi;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -101,9 +99,7 @@ class ProtectedToolsTests {
         });
         server.start();
         try (var scope = new Scope()) {
-            var api = OpenAiApi.builder().baseUrl("http://127.0.0.1:" + server.getAddress().getPort())
-                    .apiKey("local-test-only").build();
-            var tools = new ProtectedTools(OpenAiChatModel.builder().openAiApi(api).build());
+            var tools = new ProtectedTools(LoopbackModel.create(server));
             var reads = new AtomicInteger();
             var answer = tools.call(scope, new Request("Alice"), "status", () -> {
                 reads.incrementAndGet();

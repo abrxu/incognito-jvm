@@ -1,6 +1,6 @@
 # Add the starter to an existing Spring AI client
 
-The clinic already has a `ChatModel`, a `ChatClient` bean and a `ChatClientCustomizer` that adds a fixed system instruction. [ExistingClinicTest](src/test/java/example/ExistingClinicTest.java) starts the same application with the advisor disabled and enabled. An in-process model captures the actual messages. All inputs are synthetic.
+The clinic already has a `ChatModel`, a `ChatClient` bean and a `ChatClientBuilderCustomizer` that adds a fixed system instruction. [ExistingClinicTest](src/test/java/example/ExistingClinicTest.java) starts the same application with the advisor disabled and enabled. An in-process model captures the actual messages. All inputs are synthetic.
 
 ## Check how the application creates clients
 
@@ -39,7 +39,7 @@ The test starts with `Send to demo@example.org.` and checks the messages receive
 | Advisor enabled | None | `Send to <EMAIL:…>.` |
 | Advisor enabled with the fixed instruction restored | `Confirm the appointment.` | `Send to <EMAIL:…>.` |
 
-The guarded builder skips `ChatClientCustomizer` beans. To preserve the public instruction, set `spring.incognito.advisor.trusted-system-prompt` to `Confirm the appointment.` and supply that exact text with `.system("Confirm the appointment.")` on each request or `.defaultSystem("Confirm the appointment.")` on the injected builder. If the property is set and the instruction is missing, dispatch fails locally. Review [the advisor limitations](../../ADVISOR.md) before migrating a client that also configures tools, advisors or request options.
+The guarded builder skips `ChatClientBuilderCustomizer` beans. To preserve the public instruction, set `spring.incognito.advisor.trusted-system-prompt` to `Confirm the appointment.` and supply that exact text with `.system("Confirm the appointment.")` on each request or `.defaultSystem("Confirm the appointment.")` on the injected builder. If the property is set and the instruction is missing, dispatch fails locally. Review [the advisor limitations](../../ADVISOR.md) before migrating a client that also configures tools, advisors or request options.
 
 ## Check streaming after migration
 

@@ -17,8 +17,10 @@ import org.springframework.ai.chat.metadata.ChatGenerationMetadata;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
+import org.springframework.ai.tool.function.FunctionToolCallback;
 import reactor.core.publisher.Flux;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -50,6 +52,11 @@ class AdvisorToolTests {
 
     private final ChatModel model = new ChatModel() {
         @Override
+        public ChatOptions getOptions() {
+            return ChatOptions.builder().model("dedicated").temperature(0.2).maxTokens(37).build();
+        }
+
+        @Override
         public ChatResponse call(Prompt prompt) {
             return respond(prompt);
         }
@@ -74,7 +81,7 @@ class AdvisorToolTests {
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void keepsTheSystemLiteralAndOnlyProtectedValuesAcrossBothTurns(boolean streaming) {
-        var request = approved();
+        var request = approved().options(ChatOptions.builder().model("ignored").temperature(0.9).maxTokens(100));
         String answer = streaming ? request.stream().content().blockLast(TIMEOUT) : request.call().content();
         assertThat(answer).isEqualTo("Active");
         assertThat(reads.get()).isOne();
@@ -83,7 +90,10 @@ class AdvisorToolTests {
             assertThat(prompt.getSystemMessage().getText()).isEqualTo(SYSTEM);
             assertThat(prompt.getUserMessage().getText()).matches("<EMAIL:[a-f0-9]{32}>");
             assertThat(prompt.getContents()).doesNotContain("example.org", "Ignored text");
-            assertThat(ToolCallingChatOptions.isInternalToolExecutionEnabled(prompt.getOptions())).isFalse();
+            assertThat(prompt.getOptions().getModel()).isEqualTo("dedicated");
+            assertThat(prompt.getOptions().getTemperature()).isEqualTo(0.2);
+            assertThat(prompt.getOptions().getMaxTokens()).isEqualTo(37);
+            assertThat(((ToolCallingChatOptions) prompt.getOptions()).getToolContext()).isNullOrEmpty();
         }
         var initial = outbound.getFirst();
         var followUp = outbound.getLast();
@@ -93,7 +103,7 @@ class AdvisorToolTests {
         var options = (ToolCallingChatOptions) initial.getOptions();
         assertThat(options.getToolCallbacks()).singleElement().satisfies(callback ->
                 assertThat(callback.getToolDefinition().name()).isEqualTo("status"));
-        assertThat(((ToolCallingChatOptions) followUp.getOptions()).getToolCallbacks()).isEmpty();
+        assertThat(((ToolCallingChatOptions) followUp.getOptions()).getToolCallbacks()).isNullOrEmpty();
         var result = (ToolResponseMessage) followUp.getInstructions().getLast();
         assertThat(result.getResponses()).singleElement().satisfies(response ->
                 assertThat(response.responseData()).matches("Active[.] Contact <EMAIL:[a-f0-9]{32}>[.]"));
@@ -121,9 +131,12 @@ class AdvisorToolTests {
 
     @Test
     void disallowsExtraAdvisorParametersToolsAndChangedSystemTextBeforeDispatch() {
+        var extra = FunctionToolCallback.builder("extra", () -> "private").build();
+        assertThatThrownBy(() -> approved().tools(extra).call().content())
+                .isInstanceOf(IllegalStateException.class).hasMessage("Unsupported media, tools or chat options");
         assertThatThrownBy(() -> approved().advisors(spec -> spec.param("extra", "private")).call().content())
                 .isInstanceOf(RuntimeException.class);
-        assertThatThrownBy(() -> approved().toolNames("restore").stream().content().blockLast(TIMEOUT))
+        assertThatThrownBy(() -> approved().toolContext(java.util.Map.of("action", "restore")).stream().content().blockLast(TIMEOUT))
                 .isInstanceOf(RuntimeException.class);
         assertThatThrownBy(() -> approved().system("Changed").call().content())
                 .isInstanceOf(RuntimeException.class);

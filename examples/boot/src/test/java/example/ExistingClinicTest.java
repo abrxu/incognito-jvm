@@ -7,7 +7,7 @@ import example.ClinicConsumerTest.LocalModel;
 import incognito.springai.DispatchRejectedException;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.client.ChatClientCustomizer;
+import org.springframework.ai.chat.client.ChatClientBuilderCustomizer;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.boot.Banner;
@@ -33,7 +33,7 @@ class ExistingClinicTest {
         }
 
         @Bean
-        ChatClientCustomizer appointmentInstruction() {
+        ChatClientBuilderCustomizer appointmentInstruction() {
             return builder -> builder.defaultSystem(SYSTEM);
         }
     }

@@ -13,6 +13,7 @@ import soak_status
 EXPECTED_DENIALS = {
     "boot3": {("pt", 18): "long"},
     "boot3-fixed": {},
+    "boot4": {},
 }
 
 

@@ -8,8 +8,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
 import incognito.Scope;
 import org.junit.jupiter.api.Test;
-import org.springframework.ai.openai.OpenAiChatModel;
-import org.springframework.ai.openai.api.OpenAiApi;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -37,9 +35,7 @@ class StreamPayloadTests {
         });
         server.start();
         try (var scope = new Scope()) {
-            var api = OpenAiApi.builder().baseUrl("http://127.0.0.1:" + server.getAddress().getPort())
-                    .apiKey("local-test-only").build();
-            var model = OpenAiChatModel.builder().openAiApi(api).build();
+            var model = LoopbackModel.create(server);
             var text = new ProtectedChat(model).stream(scope, new Contact("joao@example.org"))
                     .mapNotNull(chunk -> chunk.getResult().getOutput().getText())
                     .reduce("", String::concat).block(Duration.ofSeconds(10));

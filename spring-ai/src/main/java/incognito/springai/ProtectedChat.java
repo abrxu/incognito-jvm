@@ -120,7 +120,7 @@ public final class ProtectedChat {
     }
 
     static ToolCallingChatOptions protectedOptions() {
-        return ToolCallingChatOptions.builder().internalToolExecutionEnabled(false).build();
+        return ToolCallingChatOptions.builder().build();
     }
 
     private static Template inspect(Class<?> type) {
