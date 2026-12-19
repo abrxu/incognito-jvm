@@ -25,12 +25,21 @@ final class DedicatedChatModel implements ChatModel {
     }
 
     @Override
-    public ChatOptions getOptions() {
+    public ToolCallingChatOptions getOptions() {
         var defaults = delegate.getOptions();
         if (!supported(defaults)) {
             throw new IllegalStateException("Unsupported model defaults");
         }
-        return defaults;
+        if (defaults instanceof ToolCallingChatOptions tools) {
+            return tools;
+        }
+        // A plain builder would silently discard caller-supplied callbacks
+        // before the advisor could reject them. Keep the validated settings.
+        var options = ToolCallingChatOptions.builder();
+        if (defaults != null) {
+            options.combineWith(defaults.mutate());
+        }
+        return options.build();
     }
 
     @Override
@@ -44,15 +53,11 @@ final class DedicatedChatModel implements ChatModel {
     }
 
     private Prompt forProvider(Prompt prompt) {
-        var defaults = getOptions();
         // Spring AI 2 expects fully resolved provider options. Only carry the
         // declaration created by ProtectedTools across the review boundary.
-        if (defaults instanceof ToolCallingChatOptions tools) {
-            var approved = (ToolCallingChatOptions) prompt.getOptions();
-            var options = tools.mutate().toolCallbacks(approved.getToolCallbacks()).build();
-            return new Prompt(prompt.getInstructions(), options);
-        }
-        return prompt;
+        var approved = (ToolCallingChatOptions) prompt.getOptions();
+        var options = getOptions().mutate().toolCallbacks(approved.getToolCallbacks()).build();
+        return new Prompt(prompt.getInstructions(), options);
     }
 
     static boolean supported(ChatOptions options) {

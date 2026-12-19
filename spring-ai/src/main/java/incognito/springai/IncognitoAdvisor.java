@@ -27,7 +27,6 @@ import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
-import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
 import org.springframework.core.Ordered;
@@ -203,19 +202,15 @@ public final class IncognitoAdvisor implements CallAdvisor, StreamAdvisor, ToolA
     }
 
     private final class GuardedModel implements ChatModel {
-        private final ChatModel delegate;
+        private final DedicatedChatModel delegate;
 
         private GuardedModel(ChatModel delegate) {
             this.delegate = DedicatedChatModel.wrap(delegate);
         }
 
         @Override
-        public ChatOptions getOptions() {
-            // A plain builder would silently discard caller-supplied tool callbacks
-            // before we could reject them in the advisor.
-            var options = delegate.getOptions();
-            return options instanceof ToolCallingChatOptions
-                    ? options : ProtectedChat.protectedOptions();
+        public ToolCallingChatOptions getOptions() {
+            return delegate.getOptions();
         }
 
         @Override
