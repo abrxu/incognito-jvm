@@ -63,7 +63,7 @@ try (var scope = new Scope()) {
 | Profile | Detection policy |
 | --- | --- |
 | `performance` | Built-in rules and any additional rules. Skips local model inference. |
-| `balanced` (default) | Also runs the single or primary local `Detector` bean supplied by ONNX or the application. |
+| `balanced` (default) | Also runs a named model provider or a local `Detector` bean supplied by ONNX or the application. |
 | `strict` | Adds broader heuristics to `balanced`. Measure false positives on representative inputs. |
 
 The local bean is opt-in. An application-provided `Pseudonymizer` takes over local calls and owns its own policy. The guarded builder always uses the configured profile and rules independently of any custom `Pseudonymizer`. Setting `spring.incognito.enabled=false` disables all starter auto-configuration.
@@ -82,7 +82,7 @@ Provide a dedicated ChatModel without default tools, history or context injectio
 
 The [existing application example](examples/boot/README.md) checks the actual messages delivered before and after enabling the guard, including what happens to a pre-existing system instruction. Check every client creation path before adopting the starter.
 
-Set `spring.incognito.advisor.enabled=true` and provide a local `DispatchReview` bean to opt in. The default `balanced` profile and `strict` need a local Detector. The `performance` profile uses only rules. The guarded builder replaces the standard Spring AI builder for this context, requires exclusive ownership and skips ChatClient customizers and client observation hooks. Use the [Advisor guide](ADVISOR.md) for examples, restrictions and streaming tool calls. The explicit adapters remain available separately.
+Set `spring.incognito.advisor.enabled=true` and provide a local `DispatchReview` bean to opt in. The default `balanced` profile and `strict` need a local detector or a named provider. The `performance` profile uses only rules. The guarded builder replaces the standard Spring AI builder for this context, requires exclusive ownership and skips ChatClient customizers and client observation hooks. Use the [Advisor guide](ADVISOR.md) for examples, restrictions and streaming tool calls. The explicit adapters remain available separately.
 
 ### Add language or domain rules
 
@@ -102,7 +102,7 @@ DetectionRule inventoryLots() {
 
 The starter runs the profile detector first, then configured patterns in list order, then `DetectionRule` beans on the same original text. Use Spring's `@Order` on the bean methods to control their sequence. Keep rules local and thread-safe, and avoid logging sensitive text. `Detector.combine` merges overlapping spans and uses `SENSITIVE` when their types differ. A rule failure blocks dispatch before `DispatchReview`.
 
-The `performance` profile uses built-in and contributed rules without invoking a local model. The `balanced` and `strict` profiles still require a local `Detector` from ONNX or the application. Registering a `DetectionRule` leaves ONNX auto-configuration active when enabled. Registering a standalone `Detector` selects a custom local detector instead. Injecting the raw `Detector` bypasses this composition.
+The `performance` profile uses built-in and contributed rules without invoking a local model. The `balanced` and `strict` profiles require a local detector from ONNX, a named provider or the application. Registering a `DetectionRule` leaves ONNX auto-configuration active when enabled. Registering a standalone `Detector` selects a custom local detector instead. Injecting the raw `Detector` bypasses this composition.
 
 ## Measure detection
 
@@ -110,12 +110,23 @@ Set `spring.incognito.metrics.enabled=true` with a Micrometer registry to time t
 
 ## Optional local inference
 
-Add `dev.incognito:incognito-onnx:0.1.0-SNAPSHOT` as a separate application dependency and provision the files in [ONNX.md](ONNX.md). The starter never fetches weights. Configure the model folder in application.yml.
+Add `dev.incognito:incognito-onnx:0.1.0-SNAPSHOT` and review the [model terms](THIRD-PARTY.md). For a local pseudonymizer with automatic installation of the recommended PT-BR model, use these properties.
+
+```properties
+spring.incognito.pseudonymization.enabled=true
+spring.incognito.profile=balanced
+spring.incognito.onnx.enabled=true
+spring.incognito.onnx.download-mode=auto
+```
+
+Set `spring.incognito.onnx.model=pii-distilbert-en` to download English instead. The starter reuses the [setup cache](ONNX.md#provision-once). To deploy offline, run `./setup-models pii-br` in the library checkout and omit `download-mode`. Use the same OS user or specify the exact directory where you mounted the files. The following YAML shows an offline deployment.
 
 ```yaml
 spring:
   incognito:
-    enabled: true
+    pseudonymization:
+      enabled: true
+    profile: balanced
     onnx:
       enabled: true
       model: pii-br
@@ -135,7 +146,7 @@ The example shows the defaults for CPU threads, admission and metrics. To try on
 
 `max-concurrent-inferences` independently sets the positive limit on active detector calls. The pending limit and queue timeout must be nonnegative. Zero for either requests immediate admission or rejection. A full queue or expired wait blocks dispatch. To enable Micrometer, set `metrics-enabled: true` and provide a single or primary `MeterRegistry`. The starter creates no registry or exporter. Custom `Detector` beans manage their own limits and metrics.
 
-**Upgrading from `f76582b`** — The existing queue defaults remain 16 waiting requests and a one-second admission timeout. The starter settings record and `InferenceLimits` each append an `intraOpThreads` component. All previous constructors remain available and use two intra-op threads. Update record patterns for the new component. See [overload handling, Micrometer and container sizing](OPERATIONS.md).
+**Upgrading from `f76582b`** — The existing queue defaults remain 16 waiting requests and a one-second admission timeout. The starter settings and `InferenceLimits` both expose `intraOpThreads`. All previous constructors remain available and use two intra-op threads. Update record patterns for the new component. See [overload handling, Micrometer and container sizing](OPERATIONS.md).
 
 The `Detector` bean works without a `ChatModel`. Its selection is independent of the downstream Spring AI `ChatModel`, which the application configures through its chosen Spring AI provider. The host can inject the detector for local detection. Enabling the detector does not automatically scan outgoing traffic.
 
@@ -167,6 +178,19 @@ class PiiModels {
 ```
 
 Import `incognito.Detector`, `incognito.onnx.PtBrDetector`, `incognito.onnx.EnglishDetector`, `java.nio.file.Path` and the Spring configuration annotations. The custom detector beans take precedence over ONNX auto-configuration. The advisor uses the primary detector for `balanced` and `strict`.
+
+### Select a named model
+
+For a custom model, register a Spring bean implementing [`ModelProvider`](core/src/main/java/incognito/ModelProvider.java). Give it a unique `name()`. Its `detector(String model)` method receives the configured identifier and returns a thread-safe local detector. The provider owns loading, validation and shutdown. Reject unsupported names. See the [working Boot example](examples/local/src/test/java/example/LocalProtectionTest.java).
+
+```properties
+spring.incognito.pseudonymization.enabled=true
+spring.incognito.profile=balanced
+spring.incognito.model.provider=company
+spring.incognito.model.name=pii-v2
+```
+
+This selects a registered provider for the local pseudonymizer and guarded builder. Use it instead of a standalone `Detector` bean or managed ONNX. The identifier is passed to your code. It never triggers an arbitrary model download by the library. A custom engine sees the original text, so keep it inside your approved environment.
 
 ### Application-provided local detection
 
@@ -210,7 +234,7 @@ The examples stage each checkout in its own Maven repository. Keep the Spring Bo
 
 For clients built against `f76582b`, check these changes when recompiling.
 
-- The existing constructors of `InferenceLimits` and `OnnxAutoConfiguration.Settings` still use two intra-op threads. If you destructure either record with a Java record pattern, add `int intraOpThreads` as the last component. Check any reflection or serialization code that depends on component count.
+- Existing constructors of `InferenceLimits` and `OnnxAutoConfiguration.Settings` still use two intra-op threads. Record patterns must account for `int intraOpThreads` and, in the starter settings, a final `String downloadMode`. Older constructors default to offline.
 - The starter still binds `IncognitoAdvisorAutoConfiguration.Settings` under `spring.incognito`. Existing applications may keep explicitly registering that type. New applications can rely on auto-configuration.
 - `@Sensitive` now also targets fields for [Kotlin JVM records](examples/kotlin/README.md). The structured adapter reads record components. A field annotation alone does not authorize a call.
 - A review callback can no longer look up the current candidate's tentative mappings in its scope. Approval publishes the batch. Previously committed mappings remain available. See [reviewed calls](USAGE.md) for the dispatch boundary.

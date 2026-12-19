@@ -66,7 +66,7 @@ quarkus.incognito.rules[0].pattern=\\bTKT-[0-9]{4}\\b
 | Profile | Local detection |
 | --- | --- |
 | `performance` (default) | Built-in rules. Works without weights. Free-text names can pass through. |
-| `balanced` | Built-in rules plus one application detector or a local ONNX model. |
+| `balanced` | Built-in rules plus a named provider, application detector or local ONNX model. |
 | `strict` | Balanced detection plus broader rules. Check false positives against your domain. |
 
 Configured rules apply to every profile. Use a trusted Java regex and an uppercase token type matching `[A-Z][A-Z0-9_]{0,47}`. Invalid patterns and patterns that match empty input fail at startup. Use `true` or `false` for switches.
@@ -75,9 +75,29 @@ Configured rules apply to every profile. Use a trusted Java regex and an upperca
 - To supply local inference, provide one unqualified `incognito.Detector` bean for `balanced` or `strict`. Multiple competing beans or a missing detector fail startup. The application controls its detector's lifecycle.
 - To own the whole policy, provide an unqualified [Pseudonymizer](quarkus/runtime/src/main/java/incognito/quarkus/Pseudonymizer.java) bean. It replaces the default producer, including the producer's rule composition and instrumentation.
 
+## Select a named model
+
+Register a CDI bean implementing [`ModelProvider`](core/src/main/java/incognito/ModelProvider.java). The [example provider](examples/quarkus-extension/src/main/java/example/CompanyModels.java) accepts a single model name. Its [consumer test](examples/quarkus-extension/src/test/java/example/CompanyModelTest.java) exercises this configuration.
+
+```properties
+quarkus.incognito.profile=balanced
+quarkus.incognito.model.provider=company
+quarkus.incognito.model.name=pii-v2
+```
+
+The extension selects a unique provider by `name()` and calls `detector("pii-v2")` once at startup. Supply a thread-safe detector, reject unknown model names and close resources when the CDI bean shuts down. The provider receives unredacted text through its detector. Use a trusted local implementation. Combining this configuration with managed ONNX or a default `Detector` bean fails startup.
+
 ## Enable a local model
 
-Add `dev.incognito:incognito-onnx` at the same version. Review [model terms](THIRD-PARTY.md) and [provision the files](ONNX.md#provision-once) separately. The extension opens a verified local model at startup and closes it on shutdown.
+Add `dev.incognito:incognito-onnx` at the same version and review the [model terms](THIRD-PARTY.md). To install the recommended PT-BR model on first startup, use these properties.
+
+```properties
+quarkus.incognito.profile=balanced
+quarkus.incognito.onnx.enabled=true
+quarkus.incognito.onnx.download-mode=auto
+```
+
+For offline startup, omit `download-mode` and [run setup](ONNX.md#provision-once) as the application user. The extension reads the same cache, verifies the files at startup and closes the detector on shutdown. If you mount a model directory instead, specify its path.
 
 ```properties
 quarkus.incognito.profile=balanced
@@ -86,7 +106,7 @@ quarkus.incognito.onnx.model=pii-br
 quarkus.incognito.onnx.directory=/data/models/pii-br
 ```
 
-For English, set the model to `pii-distilbert-en` and point the directory at the English weights and vocabulary. Select one model per configured service. Enabling ONNX with `performance` or with an application detector fails startup.
+For English, set the model to `pii-distilbert-en` and omit the directory or point it at the English weights and vocabulary. Select one model per configured service. Enabling ONNX with `performance` or with an application detector fails startup.
 
 The defaults below match the Spring starter. The timeout covers waiting for a slot. Run blocking inference on a worker thread. Handle overload locally and never retry by sending the original text. See [admission and overload](OPERATIONS.md#handle-saturation) and [the bilingual workload](PERFORMANCE.md#choosing-onnx-concurrency-for-longer-messages) before changing limits.
 

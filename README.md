@@ -102,6 +102,12 @@ try (var scope = new Scope()) {
 
 Review the entire result locally. A missed value remains in the text. Closing the scope discards its mappings. See [YAML, custom rules and bean overrides](STARTER.md#local-pseudonymization) or the [Kotlin example](examples/kotlin/README.md).
 
+## Choose a local model
+
+For [Spring Boot](STARTER.md#optional-local-inference) or [Quarkus](QUARKUS.md#enable-a-local-model), add `dev.incognito:incognito-onnx` and use the `balanced` profile. After reviewing the [model terms](THIRD-PARTY.md), run `./setup-models` from the library checkout to cache both recommended models. To install only the PT-BR model, run `./setup-models pii-br`.
+
+Startup reads local files by default. You can also [install one model at startup](ONNX.md#install-at-startup) with `onnx.download-mode=auto` under your framework's prefix. For another model format, register a [ModelProvider](core/src/main/java/incognito/ModelProvider.java) and select it by name in [Spring Boot](STARTER.md#select-a-named-model) or [Quarkus](QUARKUS.md#select-a-named-model).
+
 ## Bring it to Spring AI
 
 Already have an application? Follow the [migration example](examples/boot/README.md) to check builder injection, customizers and direct model calls.
@@ -155,11 +161,12 @@ The [80-message intake evaluation](onnx/evaluation/intake/README.md) distinguish
 
 For one command that provisions both pinned models and checks for skipped suites, see [model qualification](CONTRIBUTING.md#add-or-review-detection-evidence).
 
-[Select the model during the build](ONNX.md#provision-once) with `-Pincognito.model=pii-br` in Gradle or `-Dincognito.model=pii-distilbert-en` in Maven. Both examples support both languages. The optional Java tool verifies the files before installation. Application startup works offline. No Python or model service is required. Review [the terms](THIRD-PARTY.md) and provision both directories before running the full evaluation.
+[Select the model during the build](ONNX.md#provision-during-a-build) with `-Pincognito.model=pii-br` in Gradle or `-Dincognito.model=pii-distilbert-en` in Maven. Both examples support both languages. To run the full evaluation with the default setup cache, use the following commands.
 
 ```sh
-./mvnw clean verify -Dincognito.ptbr.directory="$PWD/../models/pii-br" \
-  -Dincognito.en.directory="$PWD/../models/pii-en" -Dincognito.holdout=true
+./setup-models
+./mvnw clean verify -Dincognito.ptbr.directory="$HOME/.cache/incognito/models/pii-br" \
+  -Dincognito.en.directory="$HOME/.cache/incognito/models/pii-distilbert-en" -Dincognito.holdout=true
 ```
 
 With dependencies cached, add `-o` to Maven. Open [the offline replay](demo/README.md) at `demo/target/spring-incognito.html` after the full build. Select **Conversation** to inspect the provider JSON before and after a clarification, or **Blocked** to see a rejected dispatch.

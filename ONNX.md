@@ -6,14 +6,40 @@ See [the long-input measurements](PERFORMANCE.md) for the cost of 32 to 510 cont
 
 The optional `incognito-onnx` module runs two CPU token classifiers through Microsoft ONNX Runtime Java 1.22.0. Brazilian Portuguese is the default. The application selects a detector. No text is sent to a language identification service. [Starter configuration](STARTER.md) also shows how to combine the models or plug in an application-owned local engine.
 
-| Boot model key | Class | Upstream | Files | Weight bytes |
+| Model key | Class | Upstream | Files | Weight bytes |
 |---|---|---|---|---:|
 | `pii-br` | `incognito.onnx.PtBrDetector` | [PII-BR](https://huggingface.co/brennocm/PII-BR/tree/42f9202e1431c0daf8f1a8e7ab98db9097a3c280) | `model_int8.onnx` and `vocab.txt` | 194,075,589 |
 | `pii-distilbert-en` | `incognito.onnx.EnglishDetector` | [PII DistilBERT v5](https://huggingface.co/ChadTollison/pii-distilbert-v5/tree/65dff25ab51fd09349796ef93223d0f88e9a8951) | `model_quantized.onnx` and `vocab.txt` | 65,848,774 |
 
 ## Provision once
 
-Choose one model at build time. The [Java setup tool](model-setup/src/main/java/incognito/setup/ModelSetup.java) downloads pinned files from Hugging Face on a cache miss. It verifies both SHA-256 digests even on a cache hit. Use a separate empty directory for each model. A corrupt cache fails the build. A new install needs a writable parent on a filesystem supporting atomic directory moves. Review the [model terms](THIRD-PARTY.md) first.
+Review the [model terms](THIRD-PARTY.md) before downloading. From a checkout with JDK 21 or 25, run one of these commands.
+
+```sh
+./setup-models                        # Install the recommended PT-BR and English models
+./setup-models pii-br                 # Only Brazilian Portuguese
+./setup-models pii-distilbert-en      # Only English
+./setup-models --offline              # Verify both cached models without a network request
+```
+
+The [setup tool](model-setup/src/main/java/incognito/setup/ModelSetup.java) and both frameworks share `~/.cache/incognito/models/<model>` under the JVM user's home. Setup verifies the weights and vocabulary, including on cache hits. The first online run also caches the Maven distribution and build dependencies required by the offline command. Installing both models takes about 248 MiB for weights. Each managed detector opens **one** model. Installing both does not select a language automatically.
+
+## Install at startup
+
+Add `dev.incognito:incognito-onnx` at the same version as your [Spring Boot starter](STARTER.md#optional-local-inference) or [Quarkus extension](QUARKUS.md#enable-a-local-model). This dependency brings the runtime and installer. Model files stay outside the JAR. The default model is `pii-br`. Set `onnx.model=pii-distilbert-en` under your framework's prefix to use English.
+
+| Setting under `spring.incognito` or `quarkus.incognito` | Behavior |
+| --- | --- |
+| `onnx.enabled=true` | Open the selected local model. Use the `balanced` or `strict` profile for inference. |
+| `onnx.download-mode=offline` (default) | Read the cache or the configured directory. A missing model stops initialization. |
+| `onnx.download-mode=auto` | On first use of a missing or empty directory, fetch just the selected model from Hugging Face. |
+| `onnx.directory=/data/models/pii-br` | Use this exact directory instead of the home cache. Use a separate directory per model. |
+
+The installer only requests the pinned files above. No application text goes to the download host. Allow up to ten minutes per file. Automatic installation needs a writable parent directory and atomic directory moves. A failed download stops initialization. The detector verifies both SHA-256 digests before inference. A partial or corrupt cache stops startup and is left untouched. Check the directory and provision a fresh one if needed.
+
+For containers and multiple replicas, provision once during the build, mount the verified directory read-only and keep startup offline. Concurrent cold starts can each transfer the same files. A build user and a runtime user may have different home directories.
+
+## Provision during a build
 
 From the repository root, stage the unpublished snapshots once with JDK 21 or 25. This does not install them in your global Maven repository.
 
@@ -38,7 +64,7 @@ gradle -p examples/gradle -Pincognito.model=pii-br -Pincognito.modelDirectory="$
 
 Both builds support both model keys. Without a directory override they use `models/<model key>` relative to the consumer project. Without a model key they skip provisioning. Once build dependencies and model files are cached, use `--offline` with Gradle or `-o` with Maven. A missing model fails offline before any download. The PT-BR vocabulary is derived from tokenizer.json in token-ID order. English uses the upstream vocabulary directly.
 
-**Deploy**. For an external project install snapshots with `./mvnw install` and use the example's build configuration with your local repository. Keep `incognito-model-setup` on the build classpath only. Copy the verified directory into the image or mount it read-only, add `incognito-onnx` to the application and configure [the starter](STARTER.md#optional-local-inference) with the same key and runtime directory. The application verifies both files on startup, never downloads them and does not bundle them in the JAR. Enable the guarded builder and provide a review policy separately.
+For external projects install snapshots with `./mvnw install` and use the [Maven](examples/reference/pom.xml) or [Gradle](examples/gradle/build.gradle.kts) configuration. These examples write to a project-specific directory. Set the runtime `onnx.directory` to the deployed path. Enable the guarded builder and provide a review policy separately.
 
 To run the detector tests after provisioning both directories above, use
 

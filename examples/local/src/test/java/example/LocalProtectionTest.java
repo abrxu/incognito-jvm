@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 import incognito.Detector;
+import incognito.ModelProvider;
 import incognito.Scope;
 import incognito.boot.DetectionRule;
 import incognito.boot.Pseudonymizer;
@@ -23,13 +24,45 @@ class LocalProtectionTest {
         return new DetectionRule(Detector.pattern("LOT", Pattern.compile("\\bLOT-[A-Z]{3}\\b")));
     }
 
+    @Bean
+    ModelProvider companyModels() {
+        return new ModelProvider() {
+            @Override
+            public String name() {
+                return "company";
+            }
+
+            @Override
+            public Detector detector(String model) {
+                if (!"pii-v2".equals(model)) {
+                    throw new IllegalArgumentException("Unknown company model");
+                }
+                // A deterministic stand-in for the company's local inference engine.
+                return Detector.pattern("CONTRACTOR", Pattern.compile("\\bCTR-[0-9]{4}\\b"));
+            }
+        };
+    }
+
+    @Test
+    void selectsACompanyModelAlongsideTheExistingRules() {
+        try (var app = SpringApplication.run(LocalProtectionTest.class,
+                "--spring.incognito.profile=balanced",
+                "--spring.incognito.model.provider=company",
+                "--spring.incognito.model.name=pii-v2"); var scope = new Scope()) {
+            var service = app.getBean(Pseudonymizer.class);
+            var candidate = service.protect(scope, "CTR-4821, EMP-1234, demo@example.org, LOT-ABC.");
+            assertTrue(candidate.text().matches(
+                    "<CONTRACTOR:[0-9a-f]{32}>, <BADGE:[0-9a-f]{32}>, <EMAIL:[0-9a-f]{32}>, <LOT:[0-9a-f]{32}>[.]"));
+        }
+    }
+
     @Test
     void combinesPropertiesBuiltInRulesAndAnApplicationBean() {
         try (var app = SpringApplication.run(LocalProtectionTest.class); var scope = new Scope()) {
             var service = app.getBean(Pseudonymizer.class);
-            var candidate = service.protect(scope, "EMP-1234, demo@example.org, LOT-ABC.");
+            var candidate = service.protect(scope, "CTR-4821, EMP-1234, demo@example.org, LOT-ABC.");
             assertTrue(candidate.text().matches(
-                    "<BADGE:[0-9a-f]{32}>, <EMAIL:[0-9a-f]{32}>, <LOT:[0-9a-f]{32}>[.]"));
+                    "CTR-4821, <BADGE:[0-9a-f]{32}>, <EMAIL:[0-9a-f]{32}>, <LOT:[0-9a-f]{32}>[.]"));
         }
     }
 
@@ -40,7 +73,7 @@ class LocalProtectionTest {
                 "org.springframework.ai.chat.model.ChatModel", "org.springframework.ai.chat.client.ChatClient",
                 "org.springframework.ai.model.chat.client.autoconfigure.ChatClientAutoConfiguration",
                 "org.springframework.ai.model.tool.autoconfigure.ToolCallingAutoConfiguration",
-                "incognito.onnx.PtBrDetector", "ai.onnxruntime.OrtEnvironment",
+                "incognito.onnx.PtBrDetector", "incognito.setup.ModelSetup", "ai.onnxruntime.OrtEnvironment",
                 "io.micrometer.core.instrument.MeterRegistry")) {
             assertNull(loader.getResource(type.replace('.', '/') + ".class"), type);
         }
