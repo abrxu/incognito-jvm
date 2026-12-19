@@ -64,6 +64,14 @@ class OnnxAutoConfigurationTests {
     }
 
     @Test
+    void additionalRulesKeepOnnxAutoConfigurationActive() {
+        runner.withPropertyValues("spring.incognito.onnx.enabled=true")
+                .withBean(DetectionRule.class, () -> new DetectionRule(Detector.baseline()))
+                .run(context -> assertThat(context.getStartupFailure())
+                        .hasRootCauseMessage("Set spring.incognito.onnx.directory to a local PT-BR model directory"));
+    }
+
+    @Test
     void metricsDoNotRequireARegistryOrMicrometerOnTheClasspath() {
         var enabled = runner.withPropertyValues("spring.incognito.onnx.enabled=true", "spring.incognito.onnx.metrics-enabled=true");
         for (var configuration : List.of(enabled, enabled.withClassLoader(new FilteredClassLoader("io.micrometer.core")))) {
