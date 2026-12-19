@@ -58,7 +58,7 @@ sh examples/verify.sh kotlin
 3. [LocalEvaluation](onnx/LOCAL-EVALUATION.md) reads one independent message per line, e.g. `Envie para ⟦EMAIL:demo@example.org⟧.`. The smaller `make evaluate DATA=samples.txt` uses [square brackets](samples.txt) and scores only `Detector.baseline()`. Use [turn fixtures](onnx/TURNS.md) to test identity across messages.
 4. Record the first result on an unseen batch before tuning. Once examples inform a change, describe subsequent runs as regression checks. Compare the same revisions of the data and models on both sides. Report exact type and span precision, recall and F1, fully covered labels, partial and missed labels, controls flagged and excess masking with denominators. A wrong type can still cover every character.
 
-For model-dependent changes, review [third-party terms](THIRD-PARTY.md) and use JDK 21 or 25 with Python 3. The following command [provisions](ONNX.md#provision-once) and verifies both pinned models, runs all reactor tests including the holdout batches and fails on missing reports or skips in ONNX, starter and demo. It uses `pii-br` and `pii-en` under the directory you supply.
+For model-dependent changes, review [third-party terms](THIRD-PARTY.md) and use JDK 21 or 25 with Python 3. The following command [provisions](ONNX.md#provision-once) and verifies both pinned models, runs all reactor tests including the holdout batches and fails on missing reports or skips in ONNX, starter and demo. It uses `pii-br` and `pii-en` under the directory you supply. Keep the cache outside all build output directories because Maven cleans them before verification.
 
 ```sh
 sh examples/verify-models.sh "$PWD/../models"
