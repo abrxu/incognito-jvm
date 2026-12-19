@@ -1,49 +1,78 @@
 # Contributing to Spring Incognito
 
-A short example of a missed email or a public reference number masked by mistake can be enough to start a fix. You can also improve a guide, add a regression test or pick a problem from the [backlog](BACKLOG.md). For a new integration, describe the use case and what the provider would receive.
+A missed email, an overmasked reference or a failing consumer build makes a useful first issue. You can also [add a language rule](examples/plain/LANGUAGES.md), improve a guide or pick a problem from the [backlog](BACKLOG.md).
+
+**Use invented examples only**, even in private issues and tests. Leave out real prompts, transcripts, production logs, credentials, token mappings and model files. Check staged changes and screenshots before sharing them. A pseudonymized transcript can still identify someone.
 
 ## Report a problem
 
-Use the [synthetic reproduction template](.github/ISSUE_TEMPLATE/synthetic-reproduction.md). Invent the example from scratch, even in a private issue. Leave out real prompts, transcripts, token mappings, production logs, credentials and model files.
-
-For detection, show the smallest input that triggers the problem, the expected match and what actually happened. This pair of examples shows what `Detector.baseline()` should match.
+Use the [synthetic reproduction template](.github/ISSUE_TEMPLATE/synthetic-reproduction.md). For detection, pair the smallest failing input with a nearby case that should stay visible. For example, these two cases specify the behavior of `Detector.baseline()`.
 
 | Synthetic input | Expected result |
 | --- | --- |
 | `Email demo@example.org.` | One `EMAIL` match at `[6, 22)`. The period stays visible. |
 | `Email the team.` | No matches. |
 
-Offsets use Java `String` indices in UTF-16, including the start and excluding the end. For a conversation, include only the turns needed to reproduce the problem and say which references should stay distinct. For a rejected request, say whether the model received a call.
+Use Java `String` indices in UTF-16, including the start and excluding the end. For a conversation, include only necessary turns and say which references must stay distinct. For a rejected request, say whether the provider received a call. Use the [evaluation template](.github/ISSUE_TEMPLATE/evaluation.md) for a disputed label, scoring error or new batch of examples.
 
 ## Run a focused test
 
-Use JDK 21 or 25 and a Unix shell at the repository root. The wrapper needs `curl`, `unzip` and either `sha256sum` or `shasum`. The first build downloads Maven and dependencies.
+Use a full JDK 21 or 25 and a Unix shell at the repository root. The wrapper needs `curl`, `unzip` and either `sha256sum` or `shasum`. The first build downloads Maven and dependencies. Check `javac -version` and `./mvnw -v` if compilation fails.
 
 ```sh
 ./mvnw -pl core -Dtest=DetectionProfileTests test
+./mvnw -pl starter -am test
 ```
 
-Pick the smallest test that can observe your change. Use JUnit Jupiter and AssertJ for regressions.
+The second command also tests the starter's dependencies in this checkout. Add a JUnit Jupiter test with AssertJ under the module's `src/test/java`, following the `*Tests.java` naming convention. Run it before and after the fix. Check the class appears in the Surefire report, especially when filtering by `-Dtest`.
 
-| Change | Where to start | What to check |
+| Change | Test to extend | What to check |
 | --- | --- | --- |
-| Rule or custom detector | [DetectionProfileTests](core/src/test/java/incognito/DetectionProfileTests.java) | Assert the full span and type. Include nearby text that should stay visible. |
-| Spring AI call or stream | [AdvisorPayloadTests](spring-ai/src/test/java/incognito/springai/AdvisorPayloadTests.java) | Inspect the local provider request. A refusal before dispatch must make zero calls. |
-| Boot configuration | [IncognitoAdvisorAutoConfigurationTests](starter/src/test/java/incognito/boot/IncognitoAdvisorAutoConfigurationTests.java) | Exercise the default, opt-in and application-supplied bean paths. |
-| Local inference | [ONNX guide](ONNX.md) and [evaluation](onnx/CHALLENGE.md) | Add new synthetic cases separately. Keep the frozen evaluation sets unchanged. |
+| Rule or detector | [DetectionProfileTests](core/src/test/java/incognito/DetectionProfileTests.java) | Assert exact type and offsets, surrounding punctuation, a control and overlaps with existing rules. |
+| Restoration or conversation | [CoreTest](core/src/test/java/incognito/CoreTest.java), [ConversationIsolationTests](core/src/test/java/incognito/ConversationIsolationTests.java) | Restore only authorized values, reject foreign tokens and discard failed turns. |
+| Annotated fields or guarded calls | [ProtectedChatTests](spring-ai/src/test/java/incognito/springai/ProtectedChatTests.java), [AdvisorPayloadTests](spring-ai/src/test/java/incognito/springai/AdvisorPayloadTests.java) | Inspect what reaches the local model or HTTP stub, including streams. Expect zero calls on pre-dispatch rejection. |
+| Retry, cancellation or tools | [AdvisorRetryTests](spring-ai/src/test/java/incognito/springai/AdvisorRetryTests.java), [AdvisorToolTests](spring-ai/src/test/java/incognito/springai/AdvisorToolTests.java) | Count dispatches and lookups. Check that approval cannot be reused. |
+| Boot configuration | [Starter tests](starter/src/test/java/incognito/boot) | Cover defaults, opt-in, invalid properties, missing optional classes and application beans. Exercise property binding and a packaged consumer. |
+| Model setup or evaluation | [ModelSetupTests](model-setup/src/test/java/incognito/setup/ModelSetupTests.java), [EvaluationTests](onnx/src/test/java/incognito/onnx/EvaluationTests.java) | Check corrupt files, fixture integrity and hand-calculated scores separately from inference. |
 
 ## Check the packaged library
 
-The [CI workflow](.github/workflows/verify.yml) builds the modules, tests the Java and Boot consumers against the resulting JARs, then verifies the reference HTTP service. These tests need permission to open local sockets. They run without provider keys or model weights.
+The [Verify workflow](.github/workflows/verify.yml) runs these checks on JDK 21 and 25. They use local stubs and loopback sockets without provider keys or model weights.
 
 ```sh
 ./mvnw clean verify
 sh examples/verify.sh
 sh examples/verify.sh reference
+sh examples/verify.sh kotlin
 ```
 
-Model-dependent tests are skipped without the corresponding local files. If you change inference, follow the [model setup and test instructions](ONNX.md) and report which models you tested.
+- Maven tests the reactor modules, including scoring logic and fixture checks. It skips tests that require model paths, including real inference, model-backed starter streaming and the demo replay.
+- The first script invocation stages the snapshot JARs and POMs and tests the [plain Java and Boot consumers](examples/README.md). Rebuild and stage again after changes. The second runs the [reference service tests](examples/reference/src/test/java/example/reference), including HTTP, streams, overload recovery and metrics. The third verifies the [Kotlin JVM consumer](examples/kotlin/README.md).
+- The JDK 21 job also tests the load monitors using `python3 -m unittest discover -s examples/reference -p 'test_*.py'`. This reads synthetic CSVs and starts no services.
+- [Gradle](.github/workflows/gradle.yml) and the [path-filtered Quarkus JVM job](.github/workflows/quarkus.yml) run separately. The [load tests](PERFORMANCE.md) and [bilingual soak](examples/reference/MIXED.md) are separate experiments. For performance changes, report the input mix, CPU and memory limits, warmup, throughput, latency percentiles and refusals before and after.
+
+## Add or review detection evidence
+
+1. Start with a focused test. For a new batch, record who generated the synthetic cases, how they were constructed, language, domain, expected types and number of unmarked controls. Keep PT-BR and English results separate. Include lookalikes such as an order code next to a document number.
+2. Review the labels before running a detector. Check exact boundaries, omitted labels, duplicate messages and repeated templates across splits. Keep each conversation together. Give each new batch its own file and a test that loads it, checks counts and scores the intended profile. Leave frozen fixtures and their digests intact. Report suspected annotation errors by file and line.
+3. [LocalEvaluation](onnx/LOCAL-EVALUATION.md) reads one independent message per line, e.g. `Envie para ⟦EMAIL:demo@example.org⟧.`. The smaller `make evaluate DATA=samples.txt` uses [square brackets](samples.txt) and scores only `Detector.baseline()`. Use [turn fixtures](onnx/TURNS.md) to test identity across messages.
+4. Record the first result on an unseen batch before tuning. Once examples inform a change, describe subsequent runs as regression checks. Compare the same revisions of the data and models on both sides. Report exact type and span precision, recall and F1, fully covered labels, partial and missed labels, controls flagged and excess masking with denominators. A wrong type can still cover every character.
+
+For model-dependent changes, review [third-party terms](THIRD-PARTY.md) and use JDK 21 or 25 with Python 3. The following command [provisions](ONNX.md#provision-once) and verifies both pinned models, runs all reactor tests including the holdout batches and fails on missing reports or skips in ONNX, starter and demo. It uses `pii-br` and `pii-en` under the directory you supply.
+
+```sh
+sh examples/verify-models.sh "$PWD/../models"
+```
+
+The manual **Verify** workflow offers the same check on JDK 21 when you select **models**. Regular pull requests do not download weights. For a direct run with already provisioned models use
+
+```sh
+./mvnw clean verify -Dincognito.ptbr.directory="$PWD/../models/pii-br" \
+  -Dincognito.en.directory="$PWD/../models/pii-en" -Dincognito.holdout=true
+```
+
+Check each module's `target/surefire-reports` for executed and skipped tests. In [ChallengeTests](onnx/CHALLENGE.md), the reserve, acceptance and audit batches run inside the language tests only when `incognito.holdout=true`. Check for those batches in the output even if the language tests report zero skips.
 
 ## Open a pull request
 
-Explain the behavior before and after the change. Link the regression test or show how to repeat your check. Mention any commands you skipped and update the relevant guide if an API or default changed.
+Link any related issue and list the checks you ran or skipped. For behavior changes, describe the difference and link the regression test. Update the affected guide and any relevant consumer example when an API or default changes. Report aggregate metrics and explain trade-offs such as increased masking of public codes.

@@ -10,6 +10,64 @@ The starter targets Java 21, Spring Boot 3.5.14 and Spring AI 1.1.8. Try the [is
 </dependency>
 ```
 
+## Local pseudonymization
+
+For local text processing, enable the `Pseudonymizer` bean and select a profile. The first two settings below are enough for built-in rules without a `ChatModel`, ONNX files or any additional beans. The remaining settings add two optional domain rules.
+
+**application.properties**
+
+```properties
+spring.incognito.pseudonymization.enabled=true
+spring.incognito.profile=performance
+spring.incognito.rules[0].type=BADGE
+spring.incognito.rules[0].pattern=\\bEMP-[0-9]{4}\\b
+spring.incognito.rules[1].type=LOT
+spring.incognito.rules[1].pattern=\\bLOT-[A-Z]{3}\\b
+```
+
+**application.yml**
+
+```yaml
+spring:
+  incognito:
+    pseudonymization:
+      enabled: true
+    profile: performance
+    rules:
+      - type: BADGE
+        pattern: '\bEMP-[0-9]{4}\b'
+      - type: LOT
+        pattern: '\bLOT-[A-Z]{3}\b'
+```
+
+Inject `incognito.boot.Pseudonymizer` and create a fresh `incognito.Scope` for each request. The service retains the detection policy. Only the scope keeps the mappings. A successful local call adds them immediately, before any application review. Close the scope to discard them.
+
+```java
+try (var scope = new Scope()) {
+    var candidate = pseudonymizer.protect(scope, "ID EMP-1234, demo@example.org, LOT-ABC.");
+    // ID <BADGE:…>, <EMAIL:…>, <LOT:…>.
+    // Review candidate.text() locally before using it.
+}
+```
+
+`protect` returns a `Scope.ProtectedText` with the candidate text and the issued tokens. It never sends data or authorizes disclosure. **Unmatched text stays visible.** If nothing matches, the candidate contains the entire original input and an empty token list. Check the complete candidate even when a rule matched. Keep originals, candidates and mappings out of logs. Closing the scope discards the mappings.
+
+| Profile | Detection policy |
+| --- | --- |
+| `performance` | Built-in rules and any additional rules. Skips local model inference. |
+| `balanced` (default) | Also runs the single or primary local `Detector` bean supplied by ONNX or the application. |
+| `strict` | Adds broader heuristics to `balanced`. Measure false positives on representative inputs. |
+
+The local bean is opt-in. An application-provided `Pseudonymizer` takes over local calls and owns its own policy. The guarded builder always uses the configured profile and rules independently of any custom `Pseudonymizer`. Setting `spring.incognito.enabled=false` disables all starter auto-configuration.
+
+### Configure rules
+
+Each `spring.incognito.rules` item requires a `type` matching `[A-Z][A-Z0-9_]{0,47}` and a Java regular expression in `pattern`. The entire match is protected. Double backslashes in properties files and use single-quoted YAML strings, as in the [tested properties](starter/src/test/resources/local/application.properties) and [YAML](starter/src/test/resources/local/application.yml) examples. Keep the list complete in each Spring profile that overrides it. Spring Boot replaces lists across configuration sources.
+
+Rules are additive and apply when the starter creates the local bean or the guarded builder. Bad labels, missing values, invalid syntax and expressions matching empty input fail startup. A zero-length match at runtime fails detection. Use trusted, bounded expressions, limit input sizes and test worst-case inputs. Java regular expressions can backtrack extensively. Never take patterns from request data or embed real personal data in configuration.
+
+## Spring AI adapters
+
 Provide a dedicated ChatModel without default tools, history or context injection. Spring Boot discovers ProtectedChat and ProtectedTools when there is one candidate or one primary candidate. Inject these beans explicitly. Existing user-defined adapters take precedence. By default the ordinary ChatClient and direct ChatModel calls bypass these adapters. Enable the [guarded builder](ADVISOR.md) to integrate protection into ordinary ChatClient calls and streams. Keep each Scope local to a request or authenticated conversation and close it at the end.
 
 ## Guarded builder
@@ -20,7 +78,7 @@ Set `spring.incognito.advisor.enabled=true` and provide a local `DispatchReview`
 
 ### Add language or domain rules
 
-With the guarded builder enabled, each module can contribute one or more `incognito.boot.DetectionRule` beans. For example, add these methods to a Spring configuration class using `incognito.Detector`, `java.util.regex.Pattern` and Spring's `@Bean` annotation.
+For the local bean and guarded builder, each module can contribute one or more `incognito.boot.DetectionRule` beans. For example, add these methods to a Spring configuration class using `incognito.Detector`, `java.util.regex.Pattern` and Spring's `@Bean` annotation.
 
 ```java
 @Bean
@@ -34,9 +92,9 @@ DetectionRule inventoryLots() {
 }
 ```
 
-The guarded builder runs the profile detector first, then each rule on the same original text. Use Spring's `@Order` on the bean methods to control the sequence. Keep rules local and thread-safe, and avoid logging sensitive text. `Detector.combine` merges overlapping spans and uses `SENSITIVE` when their types differ. A rule failure blocks dispatch before `DispatchReview`.
+The starter runs the profile detector first, then configured patterns in list order, then `DetectionRule` beans on the same original text. Use Spring's `@Order` on the bean methods to control their sequence. Keep rules local and thread-safe, and avoid logging sensitive text. `Detector.combine` merges overlapping spans and uses `SENSITIVE` when their types differ. A rule failure blocks dispatch before `DispatchReview`.
 
-The `performance` profile uses built-in and contributed rules without invoking a local model. The `balanced` and `strict` profiles still require a local `Detector` from ONNX or the application. Registering a `DetectionRule` leaves ONNX auto-configuration active when enabled. Registering a standalone `Detector` selects a custom local detector instead. Only the guarded builder assembles these rules.
+The `performance` profile uses built-in and contributed rules without invoking a local model. The `balanced` and `strict` profiles still require a local `Detector` from ONNX or the application. Registering a `DetectionRule` leaves ONNX auto-configuration active when enabled. Registering a standalone `Detector` selects a custom local detector instead. Injecting the raw `Detector` bypasses this composition.
 
 ## Optional local inference
 

@@ -26,6 +26,17 @@ public class InvoicePromptTests {
             @Sensitive("DOCUMENT") String contract) {}
 
     @Test
+    void retainsTheSameClassificationOnRecordComponentsAndBackingFields() throws NoSuchFieldException {
+        var components = BillingRequest.class.getRecordComponents();
+        assertThat(components).extracting(component -> component.getAnnotation(Sensitive.class).value())
+                .containsExactly("PERSON", "EMAIL", "ORGANIZATION", "CNPJ", "DOCUMENT");
+        for (var component : components) {
+            var field = BillingRequest.class.getDeclaredField(component.getName());
+            assertThat(field.getAnnotation(Sensitive.class)).isEqualTo(component.getAnnotation(Sensitive.class));
+        }
+    }
+
+    @Test
     void sendsOnlyFiveTypedTokensToTheModel() {
         var calls = new ArrayList<Prompt>();
         ChatModel model = prompt -> {

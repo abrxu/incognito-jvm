@@ -22,7 +22,7 @@ public enum DetectionProfile {
             labeled("DATE_OF_BIRTH", "nascimento|nascido|nascida|data_nasc|birthdate", "\\d{4}-\\d{2}-\\d{2}|\\d{2}/\\d{2}/\\d{4}"),
             labeled("CEP", "cep|zipcode", "\\d{5}-?\\d{3}"));
 
-    private static final String NAME_WORD = "\\p{Lu}[\\p{Ll}\\p{M}]{1,48}";
+    private static final String NAME_WORD = "(?!" + ObfuscationDetector.NAME_LABEL + ")\\p{Lu}[\\p{Ll}\\p{M}]{1,48}";
 
     private static final Detector BROAD = Detector.combine(
             rule("PERSON", "(?<![\\p{L}\\p{M}])(?!(?:Text|Call|Email|Contact|Put|For|Leave)(?:\\h{1,4}" + NAME_WORD + "){2}(?![\\p{L}\\p{M}]))"
@@ -55,8 +55,7 @@ public enum DetectionProfile {
 
     private static Detector labeled(String type, String names, String value) {
         var pattern = Pattern.compile("(?iu)\\b(?:" + names + ")\\b[\\s\"':=/]{1,10}(?:em\\s+)?(" + value + ")(?!\\d)");
-        return text -> pattern.matcher(text).results()
-                .map(match -> new Detector.Hit(type, match.start(1), match.end(1))).toList();
+        return new RegexDetector(type, pattern, 1);
     }
 
     private static Detector rule(String type, String expression) {

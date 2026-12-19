@@ -12,6 +12,44 @@ class NameDisclosureTests {
     private final Detector rules = DetectionProfile.PERFORMANCE.detector(null);
 
     @Test
+    void protectsSelfIntroductionsAndExplicitPersonalNameFields() {
+        assertPerson("👤 Meu nome é ", "Eli\u0301sa dos Reis", " e tenho uma dúvida.");
+        assertPerson("Me chamo ", "Bento D'Ávila", ", bom dia.");
+        assertPerson("My name is ", "Zoë van der Arden", " and I need a receipt.");
+        assertPerson("Full name: ", "Liam J. O’Reilly", " on my ticket.");
+        assertPerson("Nome do cliente: ", "Iara Mota", " CPF: 000.000.000-00.");
+        assertPerson("Nome completo = ", "JOA\u0303O DA LUZ", " na ficha.");
+        assertPerson("Chamo-me ", "A. d’Ávila", ".");
+        assertPerson("My full name is ", "Clare de la Croix", ".");
+        assertPerson("{\"nomeCompleto\":\"", "Noé Fer\u200breira", "\"}");
+        assertPerson("{\"first_name\":\"", "Uma", "\"}");
+        assertPerson("Patient name: ", "Ada-Lou Fraser", ", next in line.");
+    }
+
+    @Test
+    void preservesTitleCaseLabelsAndSeparatesAdjacentFieldsInAllProfiles() {
+        for (var profile : DetectionProfile.values()) {
+            var detector = profile.detector(ignored -> List.of());
+            assertThat(detector.detect("First Name: Dana Last Name: Zane")).as(profile.name())
+                    .containsExactly(new Detector.Hit("PERSON", 12, 16), new Detector.Hit("PERSON", 28, 32));
+            assertThat(detector.detect("Nome Completo: Lia Viana")).as(profile.name())
+                    .containsExactly(new Detector.Hit("PERSON", 15, 24));
+        }
+    }
+
+    @Test
+    void leavesInstructionsPlaceholdersAndUnrelatedNameFieldsVisible() {
+        for (var text : List.of("Product name: Blue River.", "My user name is Sky.", "O nome da empresa é Rio Azul.",
+                "O nome completo do produto é Lua Cheia.", "Nome completo: Não informado.", "Full name: Not provided.",
+                "First name field is required.", "Meu nome é o mesmo do cadastro.", "Nome do cliente: Em branco.",
+                "Nome completo: CADASTRO PENDENTE.", "Full name: TBD.")) {
+            assertThat(rules.detect(text)).as(text).isEmpty();
+        }
+        var email = "Full name: Arden@example.org";
+        assertThat(rules.detect(email)).containsExactly(new Detector.Hit("EMAIL", 11, email.length()));
+    }
+
+    @Test
     void coversUnfamiliarSurnamesWithSpeechOrTranscriptionCues() {
         assertPerson("The surname entered as ", "L a n c h", ", please.");
         assertPerson("Surname pronounced over a crackly radio as ", "F l i n t e l l", ".");
