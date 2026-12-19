@@ -12,6 +12,7 @@ import soak_status
 # Each expected rejection identifies the fixture language, line and message size.
 EXPECTED_DENIALS = {
     "boot3": {("pt", 18): "long"},
+    "boot3-fixed": {},
     "boot4": {},
 }
 

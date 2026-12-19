@@ -52,7 +52,9 @@ python3 examples/reference/mixed_status.py ../load-hour/mixed.csv
 
 A zero launcher exit requires both drivers to exit successfully and both monitors to pass with `--complete` for the requested duration. The HTTP monitor checks counters and queue drain. The mixed monitor checks each language and requires the final drain marker in `mixed.log`. Inspect HTTP 503s and review denials separately. Expected refusals can occur in a successful run.
 
-The [Boot 3 baseline](runs/boot3/README.md) includes the raw windows, a plot of latency and overload, and a separate account of the interrupted attempt. The archive checks compare each language's denial count with its warm-up outcomes. The [model regression test](MIXED.md) independently requires successful review of every annotated message.
+Compare the [Boot 3 baseline](runs/boot3/README.md) with the [corrected Boot 3 build](runs/boot3-fixed/README.md). Both include numeric windows, a latency plot, launch and finish times, exit codes and the JAR digest. The baseline also describes an interrupted attempt excluded from the totals.
+
+The [archive checks](test_hour_archives.py) verify 120 regular windows of 900 requests, a 32-request burst, recovery, the final probes and 60 windows per language. They check warm-up outcomes by line and timed denials by language and message size. The [model regression test](MIXED.md) independently requires successful review of every annotated message.
 
 The [Boot 4 run](runs/boot4/README.md) uses the same 30/s workload and CPU placement. Its 69 steady refusals include a 90-second interval with 39 refusals. Inspect individual windows when setting a latency or availability budget.
 
