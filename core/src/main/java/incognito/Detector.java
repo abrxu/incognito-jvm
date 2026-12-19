@@ -44,9 +44,7 @@ public interface Detector {
     }
 
     static Detector baseline() {
-        String local = "[\\p{L}\\p{M}0-9._%+-]";
-        var email = pattern("EMAIL", Pattern.compile("(?<!" + local + ")" + local
-                + "++@[\\p{L}\\p{M}0-9.-]+[.][\\p{L}\\p{M}]{2,}"));
+        var email = new RegexDetector("EMAIL", EmailPatterns.PLAIN, 1);
         var cpf = pattern("CPF", Pattern.compile("(?<![0-9])[0-9]{3}[.]?[0-9]{3}[.]?[0-9]{3}-?[0-9]{2}(?![0-9])"));
         return combine(email, cpf);
     }

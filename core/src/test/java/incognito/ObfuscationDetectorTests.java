@@ -62,6 +62,30 @@ class ObfuscationDetectorTests {
     }
 
     @Test
+    void masksInternalApostrophesWithoutEatingSurroundingQuotes() {
+        var input = "✉️ Reply to 'eva.o'neil+ops@example.org' or ‘d’água@example.net’.";
+        var first = hit(input, "EMAIL", "eva.o'neil+ops@example.org");
+        var second = hit(input, "EMAIL", "d’água@example.net");
+        assertThat(Detector.baseline().detect(input)).containsExactly(first, second);
+        assertThat(detector.detect(input)).containsExactly(first, second);
+        for (var profile : DetectionProfile.values()) {
+            assertThat(profile.detector(ignored -> List.of()).detect(input)).containsExactly(first, second);
+        }
+        assertMatches("E-mail: d’água [arroba] example [ponto] org.", "EMAIL", "d’água [arroba] example [ponto] org");
+        assertMatches("E-mail: Ｄ＇Ávila＠example．org.", "EMAIL", "Ｄ＇Ávila＠example．org");
+        assertMatches("Use ''d'angelo@example.org''.", "EMAIL", "d'angelo@example.org");
+        assertThat(detector.detect("She's at example.org.")).isEmpty();
+    }
+
+    @Test
+    void handlesAnUnbrokenRunOfApostrophesAndLettersBeforeTheAddress() {
+        var prefix = "a'".repeat(32000) + "b ";
+        var input = prefix + "eva.o'neil@example.org";
+        assertThat(Detector.baseline().detect(input))
+                .containsExactly(new Detector.Hit("EMAIL", prefix.length(), input.length()));
+    }
+
+    @Test
     void doesNotTreatUnrelatedWordsLettersOrNumbersAsObfuscation() {
         for (var text : List.of("A B C D", "H T T P", "R G B", "A-B-C-D", "vErSiOn", "normal\u200bword",
                 "meet at example.com", "1 2 3 4 5 6 7 8 9 10 11", "item 123 and 456 / 78",
