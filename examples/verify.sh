@@ -47,6 +47,7 @@ if [ "$#" -gt 0 ]; then
     app=$1
     shift
     if [ "$app" = reference ]; then
+        stage model-setup model-setup
         stage onnx onnx
     fi
     exec "$root/mvnw" -B -ntp "-Dmaven.repo.local=$repository" "-Dmaven.repo.local.tail=$cache" \

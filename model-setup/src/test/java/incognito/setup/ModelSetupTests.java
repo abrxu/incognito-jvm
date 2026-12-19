@@ -1,15 +1,27 @@
 package incognito.setup;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
+import com.sun.net.httpserver.HttpServer;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.parallel.Resources;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -164,6 +176,128 @@ class ModelSetupTests {
         assertThatThrownBy(() -> ModelSetup.main(new String[0]))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Usage");
         assertThat(root).isEmptyDirectory();
+    }
+
+    @Test
+    @ResourceLock(Resources.SYSTEM_PROPERTIES)
+    void setupAndStartupShareSeparatePerModelDirectories() throws Exception {
+        var previous = System.setProperty("user.home", root.toString());
+        try {
+            var models = root.resolve(".cache/incognito/models");
+            assertThatThrownBy(() -> ModelSetup.main(new String[]{"--recommended", "--offline=true"}))
+                    .isInstanceOf(IOException.class).hasMessageContaining(models.resolve("pii-br").toString());
+            var english = models.resolve("pii-distilbert-en");
+            assertThatThrownBy(() -> ModelSetup.main(new String[]{"--model=pii-distilbert-en", "--offline=true"}))
+                    .isInstanceOf(IOException.class).hasMessageContaining(english.toString());
+            assertThat(root).isEmptyDirectory();
+
+            Files.createDirectories(english);
+            Files.writeString(english.resolve("model_quantized.onnx"), WEIGHTS);
+            Files.writeString(english.resolve("vocab.txt"), VOCAB);
+            // Startup delegates the digest check to the detector. Standalone setup must still check it.
+            assertThat(ModelSetup.resolve("pii-distilbert-en", null, "auto", NO_NETWORK)).isEqualTo(english);
+            assertThatThrownBy(() -> ModelSetup.provision("pii-distilbert-en", null, true))
+                    .isInstanceOf(IOException.class).hasMessageContaining("SHA-256");
+        }
+        finally {
+            System.setProperty("user.home", previous);
+        }
+    }
+
+    @Test
+    void offlineIsTheDefaultAndTyposNeverEnableDownloads() {
+        var target = root.resolve("missing");
+        assertThatThrownBy(() -> ModelSetup.resolve("pii-br", target, null, NO_NETWORK))
+                .isInstanceOf(UncheckedIOException.class).hasMessageContaining("offline");
+        assertThatThrownBy(() -> ModelSetup.resolve("pii-br", target, "offline", NO_NETWORK))
+                .isInstanceOf(UncheckedIOException.class).hasMessageContaining("offline");
+        assertThatThrownBy(() -> ModelSetup.resolve("pii-br", target, "automatic", NO_NETWORK))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("download-mode");
+        assertThatThrownBy(() -> ModelSetup.resolve("../untrusted", null, "auto", NO_NETWORK))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> ModelSetup.main(new String[]{"--recommended", "--offline=typo"}))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(root).isEmptyDirectory();
+    }
+
+    @Test
+    void startupDownloadsOnlyPinnedArtifactsAndPublishesNothingOnFailure() {
+        var requests = new ArrayList<String>();
+        assertThatThrownBy(() -> ModelSetup.resolve("pii-br", root.resolve("model"), "auto", (source, file) -> {
+            requests.add(source.toString());
+            Files.writeString(file, WEIGHTS);
+        })).isInstanceOf(UncheckedIOException.class).hasMessageContaining("SHA-256");
+        assertThat(requests).containsExactly(ModelSetup.model("pii-br").resolve("onnx/model_int8.onnx").toString());
+        assertThat(root).isEmptyDirectory();
+    }
+
+    @Test
+    @Timeout(8)
+    void cancelsAStalledBodyAfterTheHeadersAndDiscardsStaging() throws IOException {
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        var sent = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        server.createContext("/", exchange -> {
+            try (exchange) {
+                exchange.sendResponseHeaders(200, 100);
+                exchange.getResponseBody().write(1);
+                exchange.getResponseBody().flush();
+                sent.countDown();
+                release.await(10, TimeUnit.SECONDS);
+            }
+            catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        server.start();
+        try {
+            var uri = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/");
+            assertThatThrownBy(() -> ModelSetup.resolve("pii-br", root.resolve("model"), "auto",
+                    (source, file) -> ModelSetup.download(uri, file, Duration.ofSeconds(1))))
+                    .isInstanceOf(UncheckedIOException.class).hasCauseInstanceOf(HttpTimeoutException.class);
+            assertThat(sent.getCount()).isZero();
+            assertThat(root).isEmptyDirectory();
+        }
+        finally {
+            release.countDown();
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void startupRestoresTheInterruptAndDiscardsPartialFiles() {
+        try {
+            assertThatThrownBy(() -> ModelSetup.resolve("pii-br", root.resolve("model"), "auto", (source, file) -> {
+                Files.writeString(file, WEIGHTS);
+                throw new InterruptedException();
+            })).isInstanceOf(IllegalStateException.class).hasCauseInstanceOf(InterruptedException.class);
+            assertThat(Thread.currentThread().isInterrupted()).isTrue();
+        }
+        finally {
+            Thread.interrupted();
+        }
+        assertThat(root).isEmptyDirectory();
+    }
+
+    @Test
+    void autoNeverRepairsAnIncompleteCache() throws IOException {
+        var weights = Files.writeString(root.resolve("model_int8.onnx"), WEIGHTS);
+        assertThatThrownBy(() -> ModelSetup.resolve("pii-br", root, "auto", NO_NETWORK))
+                .isInstanceOf(UncheckedIOException.class).hasMessageContaining("vocab.txt");
+        assertThat(Files.readString(weights)).isEqualTo(WEIGHTS);
+    }
+
+    @Test
+    void rejectsSymlinksInTheCache() throws IOException {
+        var directory = Files.createDirectory(root.resolve("model"));
+        var link = Files.createSymbolicLink(root.resolve("alias"), directory);
+        assertThatThrownBy(() -> ModelSetup.resolve("pii-br", link, "auto", NO_NETWORK))
+                .isInstanceOf(UncheckedIOException.class).hasMessageContaining("Expected a model directory");
+        var weights = Files.writeString(root.resolve("weights"), WEIGHTS);
+        Files.createSymbolicLink(directory.resolve("model_int8.onnx"), weights);
+        Files.writeString(directory.resolve("vocab.txt"), VOCAB);
+        assertThatThrownBy(() -> ModelSetup.resolve("pii-br", directory, "auto", NO_NETWORK))
+                .isInstanceOf(UncheckedIOException.class).hasMessageContaining("model_int8.onnx");
     }
 
     private static ModelSetup.Model fixture(String name, String tokenizer, String vocabulary) throws Exception {
