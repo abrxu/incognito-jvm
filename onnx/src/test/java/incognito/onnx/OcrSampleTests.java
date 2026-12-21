@@ -146,7 +146,41 @@ class OcrSampleTests {
         runProfile(language, DetectionProfile.STRICT, model, rows);
     }
 
-    private static void runProfile(String language, DetectionProfile profile, Detector model,
+    @Test
+    void rulesOnlyProfileKeepsTheFirstRunFloor() throws IOException {
+        check("portuguese", DetectionProfile.PERFORMANCE, null, 60, 8, 825, new ScoreLimits(8, 7, 3, 55));
+        check("english", DetectionProfile.PERFORMANCE, null, 44, 7, 619, new ScoreLimits(7, 7, 4, 44));
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "incognito.ptbr.directory", matches = ".+")
+    void portugueseModelKeepsTheFirstRunFloor() throws IOException {
+        try (var model = new PtBrDetector(Path.of(System.getProperty("incognito.ptbr.directory")))) {
+            check("portuguese", DetectionProfile.BALANCED, model, 60, 43, 100, new ScoreLimits(29, 75, 7, 203));
+            check("portuguese", DetectionProfile.STRICT, model, 60, 43, 93, new ScoreLimits(27, 91, 10, 558));
+        }
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
+    void englishModelKeepsTheFirstRunFloor() throws IOException {
+        try (var model = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
+            check("english", DetectionProfile.BALANCED, model, 44, 30, 123, new ScoreLimits(22, 50, 9, 156));
+            check("english", DetectionProfile.STRICT, model, 44, 30, 123, new ScoreLimits(17, 139, 11, 1277));
+        }
+    }
+
+    private static void check(String language, DetectionProfile profile, Detector model, int expected,
+            int minCovered, int maxExposed, ScoreLimits limits) throws IOException {
+        var scores = runProfile(language, profile, model, Corpus.loadBracketed(ROOT, List.of(language)));
+        assertThat(scores.controls).isEqualTo(14);
+        assertThat(scores.expected).isEqualTo(expected);
+        limits.verify(language + " " + profile, scores);
+        assertThat(scores.full).as("%s %s covered", language, profile).isGreaterThanOrEqualTo(minCovered);
+        assertThat(scores.exposedUnits).as("%s %s exposed", language, profile).isLessThanOrEqualTo(maxExposed);
+    }
+
+    private static Corpus.Scores runProfile(String language, DetectionProfile profile, Detector model,
             List<Corpus.Example> rows) {
         var detector = profile.detector(model);
         var scores = new Corpus.Scores();
@@ -162,5 +196,6 @@ class OcrSampleTests {
                 incompleteWithHits);
         scores.byType.forEach((type, result) ->
                 System.out.printf("ocr %s %s %s %s%n", language, profile, type, result));
+        return scores;
     }
 }
