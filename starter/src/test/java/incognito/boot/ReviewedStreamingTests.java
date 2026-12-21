@@ -1,17 +1,24 @@
 package incognito.boot;
 
+import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
+import java.util.regex.Pattern;
 
 import incognito.Conversation;
 import incognito.Detector;
 import incognito.Scope;
+import incognito.onnx.EnglishDetector;
 import incognito.onnx.PtBrDetector;
+import incognito.springai.DispatchRejectedException;
 import incognito.springai.DispatchReview;
 import incognito.springai.IncognitoAdvisor;
 import incognito.springai.ProtectedChat;
@@ -29,14 +36,131 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import reactor.core.publisher.Flux;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ReviewedStreamingTests {
 
     private static final String MESSAGE = "João Silva e Maria Souza entraram na sala.";
     private static final String REVIEWED = "<PERSON:[0-9a-f]{32}> e <PERSON:[0-9a-f]{32}> entraram na sala[.]";
 
+    private static final String VALUE = "last@example.org";
+    private static final int LIMIT = 510;
+    private static final Pattern PRIOR = Pattern.compile("Mail <EMAIL:[0-9a-f]{32}> today[.]");
+
     @EnableAutoConfiguration
     static class Consumer {}
+
+    private record Boundary(String model, String directoryProperty, Class<? extends Detector> detector,
+            String sentence, String closing) {}
+
+    private static final Boundary PT_BR = new Boundary("pii-br", "incognito.ptbr.directory", PtBrDetector.class,
+            "A reunião foi revisada e nada mudou no calendário. ", "Responda para " + VALUE);
+    private static final Boundary ENGLISH = new Boundary("pii-distilbert-en", "incognito.en.directory",
+            EnglishDetector.class, "The meeting was reviewed and nothing changed on the calendar. ",
+            "Reply to " + VALUE);
+
+    private static final class RecordingModel implements ChatModel {
+        final List<String> received = new CopyOnWriteArrayList<>();
+
+        @Override
+        public ChatResponse call(Prompt prompt) {
+            received.add(prompt.getContents());
+            return reply();
+        }
+
+        @Override
+        public Flux<ChatResponse> stream(Prompt prompt) {
+            received.add(prompt.getContents());
+            return Flux.just(reply());
+        }
+
+        private static ChatResponse reply() {
+            var stop = ChatGenerationMetadata.builder().finishReason("STOP").build();
+            return new ChatResponse(List.of(new Generation(new AssistantMessage("ok"), stop)));
+        }
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "incognito.ptbr.directory", matches = ".+")
+    void brazilianModelRejectsFiveHundredElevenPiecesAndAcceptsFiveHundredTenOnCallsAndStreams() throws Exception {
+        verifyBoundary(PT_BR);
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
+    void englishModelRejectsFiveHundredElevenPiecesAndAcceptsFiveHundredTenOnCallsAndStreams() throws Exception {
+        verifyBoundary(ENGLISH);
+    }
+
+    private static Supplier<String> prepare(ChatClient client, Conversation conversation, boolean streamed, String text) {
+        var request = client.prompt().user(text).advisors(IncognitoAdvisor.conversation(conversation));
+        if (streamed) {
+            var content = request.stream().content();
+            return () -> content.blockLast(Duration.ofSeconds(30));
+        }
+        return () -> request.call().content();
+    }
+
+    private void verifyBoundary(Boundary language) throws Exception {
+        var directory = Path.of(System.getProperty(language.directoryProperty()));
+        var counter = new WordPieceCounter(directory.resolve("vocab.txt"));
+        var atLimit = counter.fill(language.sentence(), language.closing(), LIMIT);
+        var overLimit = counter.fill(language.sentence(), language.closing(), LIMIT + 1);
+        assertThat(counter.count(atLimit)).isEqualTo(LIMIT);
+        assertThat(counter.count(overLimit)).isEqualTo(LIMIT + 1);
+        assertThat(atLimit).endsWith(VALUE);
+        assertThat(overLimit).endsWith(VALUE);
+        var approvedPattern = Pattern.compile(Pattern.quote(atLimit.substring(0, atLimit.length() - VALUE.length()))
+                + "<EMAIL:[0-9a-f]{32}>");
+        for (boolean streamed : new boolean[] {false, true}) {
+            var model = new RecordingModel();
+            var reviewed = new ArrayList<String>();
+            new ApplicationContextRunner().withUserConfiguration(Consumer.class)
+                    .withBean(ChatModel.class, () -> model)
+                    .withBean(DispatchReview.class, () -> text -> {
+                        reviewed.add(text);
+                        return approvedPattern.matcher(text).matches() || PRIOR.matcher(text).matches();
+                    })
+                    .withPropertyValues("incognito.advisor.enabled=true", "incognito.onnx.enabled=true",
+                            "incognito.onnx.model=" + language.model(),
+                            "incognito.onnx.directory=" + directory)
+                    .run(context -> {
+                        assertThat(context).hasSingleBean(language.detector());
+                        var client = context.getBean(ChatClient.Builder.class).build();
+                        try (var conversation = new Conversation()) {
+                            var prior = prepare(client, conversation, streamed, "Mail first@example.org today.");
+                            assertThat(prior.get()).isEqualTo("ok");
+                            assertThat(model.received).hasSize(1);
+                            assertThat(reviewed).hasSize(1);
+                            var history = conversation.history();
+                            var graph = conversation.snapshot();
+                            var references = conversation.referencesFor("EMAIL", "first@example.org");
+                            assertThat(references).singleElement().satisfies(token ->
+                                    assertThat(history).containsExactly("Mail " + token + " today."));
+
+                            var rejected = prepare(client, conversation, streamed, overLimit);
+                            assertThatThrownBy(rejected::get)
+                                    .isInstanceOfSatisfying(DispatchRejectedException.class, failure ->
+                                            assertThat(failure.reason())
+                                                    .isEqualTo(DispatchRejectedException.Reason.DETECTION_FAILED));
+                            assertThat(reviewed).hasSize(1);
+                            assertThat(model.received).hasSize(1);
+                            assertThat(conversation.history()).isEqualTo(history);
+                            assertThat(conversation.snapshot()).isEqualTo(graph);
+                            assertThat(conversation.referencesFor("EMAIL", "first@example.org")).isEqualTo(references);
+                            assertThat(conversation.referencesFor("EMAIL", VALUE)).isEmpty();
+
+                            assertThat(prepare(client, conversation, streamed, atLimit).get()).isEqualTo("ok");
+                            assertThat(reviewed).hasSize(2);
+                            assertThat(model.received).hasSize(2).containsExactlyElementsOf(reviewed);
+                            assertThat(model.received.getLast()).matches(approvedPattern).doesNotContain(VALUE);
+                            assertThat(conversation.history()).containsExactlyElementsOf(model.received);
+                            assertThat(conversation.referencesFor("EMAIL", VALUE)).singleElement().satisfies(token ->
+                                    assertThat(model.received.getLast()).endsWith(token));
+                        }
+                    });
+        }
+    }
 
     @Test
     @EnabledIfSystemProperty(named = "incognito.ptbr.directory", matches = ".+")
