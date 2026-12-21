@@ -7,7 +7,6 @@
 
 ## Guarded calls and streams
 
-- **[Test the 510 WordPiece limit at dispatch](https://github.com/abrxu/incognito-jvm/issues/3).** The [bundled ONNX detectors](ONNX.md#model-and-rule-boundaries) reject longer inputs without splitting them. Verify that a 511-piece turn never reaches the chat model or enters history and that a reviewed 510-piece retry can succeed.
 - **[Measure HTTP 503s under sustained CPU pressure](https://github.com/abrxu/incognito-jvm/issues/4).** Repeat the [longer-message comparison](PERFORMANCE.md#choosing-onnx-concurrency-for-longer-messages) without draining the queues between measurement windows. Count full queues and admission timeouts separately, then check recovery on both HTTP and SSE.
 
 ## First contributions without model files
