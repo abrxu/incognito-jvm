@@ -6,17 +6,23 @@ url=$(sed -n 's/^distributionUrl=//p' "$properties")
 checksum=$(sed -n 's/^distributionSha256Sum=//p' "$properties")
 archive=${url##*/}
 name=${archive%-bin.zip}
-cache="${MAVEN_USER_HOME:-$HOME/.m2}/wrapper/dists/$name/$checksum"
+wrapper="${MAVEN_USER_HOME:-$HOME/.m2}/wrapper"
+cache="$wrapper/dists/$name/$checksum"
+archives="$wrapper/archives/$checksum"
 if [ ! -x "$cache/$name/bin/mvn" ]; then
-    for argument do
-        case "$argument" in
-            -o|--offline) echo "Maven distribution missing in offline mode: $name" >&2; exit 1 ;;
-        esac
-    done
+    if [ ! -f "$archives/$archive" ]; then
+        for argument do
+            case "$argument" in
+                -o|--offline) echo "Maven distribution missing in offline mode: $name" >&2; exit 1 ;;
+            esac
+        done
+    fi
     mkdir -p "$cache"
     temp=$(mktemp -d "$cache/download.XXXXXXXX")
     trap 'rm -rf "$temp"' EXIT
-    if ! curl -fsSL --retry 4 --retry-max-time 90 "$url" -o "$temp/$archive"; then
+    if [ -f "$archives/$archive" ]; then
+        cp "$archives/$archive" "$temp/$archive"
+    elif ! curl -fsSL --retry 4 --retry-max-time 90 "$url" -o "$temp/$archive"; then
         fallback=$(sed -n 's/^distributionFallbackUrl=//p' "$properties")
         test -n "$fallback"
         curl -fsSL --retry 2 --retry-max-time 60 "$fallback" -o "$temp/$archive"
@@ -31,6 +37,10 @@ if [ ! -x "$cache/$name/bin/mvn" ]; then
         unzip -q "$archive"
         mv "$name" "$cache/"
     )
+    if [ ! -f "$archives/$archive" ]; then
+        mkdir -p "$archives"
+        mv "$temp/$archive" "$archives/$archive"
+    fi
     rm -rf "$temp"
     trap - EXIT
 fi
