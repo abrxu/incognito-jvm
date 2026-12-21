@@ -11,6 +11,9 @@ public final class EnglishDetector extends WordPieceDetector {
             "PERSON", "EMAIL", "PHONE", "SSN", "CREDIT_CARD", "IP_ADDRESS", "PASSPORT", "DRIVER_LICENSE",
             "API_KEY", "IBAN", "ADDRESS", "DOCUMENT", "DATE_OF_BIRTH", "USERNAME", "PASSWORD");
 
+    private static final Pattern AUDIO_CONNECTOR_LABEL = Pattern.compile(
+            "(?i:\\b(?:option|setting|button|menu item)\\h{1,4}labell?ed\\h{1,4}(?:headphone|audio|microphone))"
+                    + "\\h{1,4}(Jack)\\b(?!['’\\p{Pd}])", Pattern.UNICODE_CHARACTER_CLASS);
     private static final Pattern ADDRESS_CUE = Pattern.compile(
             "(?i)\\b(?:address|street|road|houses?|apartments?|apts?|unit|units(?=\\h+\\d)|suites?|floors?|flats?|zip|postcode"
                     + "|(?:lives?\\h+at|(?:deliver|mail)\\h+to|(?:room|dorm|office|building|delivery\\h+location)"
@@ -65,7 +68,22 @@ public final class EnglishDetector extends WordPieceDetector {
 
     @Override
     List<Hit> filter(String text, List<Hit> hits) {
-        return addRoleNames(text, isCountOrStatus(text, hits) ? List.of() : hits);
+        boolean ignored = isCountOrStatus(text, hits) || isAudioConnectorLabel(text, hits);
+        return addRoleNames(text, ignored ? List.of() : hits);
+    }
+
+    static boolean isAudioConnectorLabel(String text, List<Hit> hits) {
+        if (hits.size() != 1 || !hits.getFirst().type().equals("PERSON")) {
+            return false;
+        }
+        var hit = hits.getFirst();
+        var label = AUDIO_CONNECTOR_LABEL.matcher(text);
+        while (label.find() && label.start(1) <= hit.start()) {
+            if (label.start(1) == hit.start() && label.end(1) == hit.end()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // Preserve existing predictions, including longer names. Both inputs are in reading order.
