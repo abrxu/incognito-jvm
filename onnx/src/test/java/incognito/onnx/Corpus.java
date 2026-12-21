@@ -19,6 +19,7 @@ final class Corpus {
 
     private static final Pattern TYPE = Pattern.compile("[A-Z][A-Z0-9_]{0,47}");
     private static final Pattern MARK = Pattern.compile("⟦(" + TYPE.pattern() + "):([^⟦⟧]+)⟧");
+    private static final Pattern BRACKETED = Pattern.compile("\\[(" + TYPE.pattern() + ")\\|([^\\[\\]]+)\\]");
 
     // Reserve the markup used by the baseline CLI and English conversation fixtures.
     private static final Pattern OTHER_MARKUP =
@@ -46,11 +47,30 @@ final class Corpus {
         return List.copyOf(examples);
     }
 
+    static List<Example> loadBracketed(Path root, List<String> datasets) throws IOException {
+        var examples = new ArrayList<Example>();
+        for (String dataset : datasets) {
+            int line = 0;
+            for (String annotated : Files.readAllLines(root.resolve(dataset + ".txt"))) {
+                examples.add(parseBracketed(dataset, ++line, annotated));
+            }
+        }
+        return List.copyOf(examples);
+    }
+
     static Example parse(String dataset, int line, String annotated) {
         if (OTHER_MARKUP.matcher(annotated).find()) {
             throw new IllegalArgumentException("Unsupported annotation format on line " + line);
         }
-        var matcher = MARK.matcher(annotated);
+        return parse(dataset, line, annotated, MARK);
+    }
+
+    static Example parseBracketed(String dataset, int line, String annotated) {
+        return parse(dataset, line, annotated, BRACKETED);
+    }
+
+    private static Example parse(String dataset, int line, String annotated, Pattern mark) {
+        var matcher = mark.matcher(annotated);
         var input = new StringBuilder();
         var labels = new ArrayList<Hit>();
         int cursor = 0;
@@ -66,7 +86,9 @@ final class Corpus {
             cursor = matcher.end();
         }
         input.append(annotated, cursor, annotated.length());
-        if (input.codePoints().allMatch(Corpus::space) || input.indexOf("⟦") >= 0 || input.indexOf("⟧") >= 0) {
+        boolean stray = input.indexOf("⟦") >= 0 || input.indexOf("⟧") >= 0
+                || mark == BRACKETED && (input.indexOf("[") >= 0 || input.indexOf("]") >= 0);
+        if (input.codePoints().allMatch(Corpus::space) || stray) {
             throw new IllegalArgumentException("Malformed corpus annotation on line " + line);
         }
         return new Example(dataset, line, input.toString(), List.copyOf(labels));

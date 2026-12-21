@@ -156,7 +156,7 @@ The example shows the defaults for CPU threads, admission and metrics. To try on
 
 The `Detector` bean works without a `ChatModel`. Its selection is independent of the downstream Spring AI `ChatModel`, which the application configures through its chosen Spring AI provider. The host can inject the detector for local detection. Enabling the detector does not automatically scan outgoing traffic.
 
-To include the synthetic local model smoke tests, run `./mvnw -pl starter -am test -Dincognito.ptbr.directory=/opt/models/pii-br -Dincognito.en.directory=/opt/models/pii-en`. These tests verify wiring, local inference and shutdown. General detection quality requires separate evaluation.
+To include the synthetic local model smoke tests, run `./mvnw -pl starter -am test -Dincognito.ptbr.directory=/opt/models/pii-br -Dincognito.en.directory=/opt/models/pii-en`. These tests verify wiring, local inference and shutdown. General detection quality requires separate evaluation. They also check that a 511-WordPiece turn is rejected with `DETECTION_FAILED` before review and dispatch on a call and a stream, and that a 510-piece retry succeeds. See [the boundary check](ONNX.md#check-the-510-wordpiece-boundary-on-guarded-calls-and-streams).
 
 ### Both local models
 

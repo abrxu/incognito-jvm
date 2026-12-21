@@ -1,0 +1,20 @@
+Envie para ⟦EMAIL:demo@example.org⟧.
+Preciso do protocolo 2024-0317 e de 12 unidades do lote 220 até sexta-feira.
+Confirme o pedido 48213 com 3 caixas para a sala 204.
+A senha do wifi mudou, mas o código de rastreio BR482913 continua válido.
+Reservei 4 lugares no voo AZ 4512 para terça-feira.
+Anote a ocorrência 7731 e avise quando chegarem as 30 cadeiras.
+Meu nome é ⟦PERSON:Helena Marchetti⟧ e meu CPF é ⟦CPF:529.982.247-26⟧.
+Ligue para ⟦PHONE:415-555-0142⟧ depois das 18h.
+O passaporte de ⟦PERSON:Rodrigo Valente⟧ é ⟦DOCUMENT:YA482913⟧.
+Encaminhe a nota para ⟦EMAIL:financeiro.demo@example.org⟧.
+Pedido 48213: entregar 12 caixas para ⟦PERSON:Helena Marchetti⟧, CPF ⟦CPF:529.982.247-26⟧.
+Protocolo 2024-0317 aberto por ⟦PERSON:Rodrigo Valente⟧, passaporte ⟦DOCUMENT:YA482913⟧.
+O lote 220 tem 48 unidades; mande o aviso para ⟦EMAIL:estoque@example.org⟧.
+Cupom 5529982 e matrícula ⟦DOCUMENT:2024118833⟧ da aluna ⟦PERSON:Beatriz Almeida⟧.
+A sala 204 comporta 30 pessoas; reserve em nome de ⟦PERSON:Caio Ferraz⟧.
+Ticket 90417 resolvido; o contato do cliente é ⟦PHONE:415-555-0177⟧ e ⟦EMAIL:cliente.demo@example.org⟧.
+Cadastre o CNPJ ⟦CNPJ:12.345.678/0001-00⟧ para o pedido 48213 de 300 unidades.
+Entrega 7731 para ⟦PERSON:Marina Duarte⟧ às 14h com 2 volumes.
+Remessa BR482913 liberada; fale com ⟦PERSON:Otávio Brandão⟧ pelo e-mail ⟦EMAIL:otavio.brandao@example.org⟧.
+São 1200 itens no pedido 48213 e nenhum dado pessoal foi informado.

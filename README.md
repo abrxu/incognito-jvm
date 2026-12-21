@@ -179,6 +179,8 @@ The [intake benchmark](onnx/evaluation/intake/README.md) used 80 synthetic messa
 
 The first run missed an uppercase English name. These examples informed later rule changes, so only the first run tested unseen inputs. Models wrote and reviewed the labels without human adjudication. The sample uses invalid tax IDs and no Brazilian phone numbers. It cannot predict production coverage.
 
+The [OCR sample](onnx/evaluation/ocr/README.md) adds 96 synthetic rows from two independent authors, 48 per language, with broken labels, dropped spaces and letter-digit confusions. `balanced` fully covered 43/60 PT-BR and 30/44 English values on the first run, with 29 and 22 exact matches. It flagged 7/14 and 9/14 controls. Read the [first measurement](onnx/evaluation/ocr/README.md#first-measurement) before relying on these figures.
+
 ### Run the tests and offline demo
 
 Check the JVM modules and [packaged Java and Boot examples](examples/README.md) with local stubs and synthetic data. No model files or provider credentials are needed.

@@ -7,7 +7,7 @@ The optional `incognito-onnx` module runs a CPU token classifier through Microso
 | `pii-br` | `incognito.onnx.PtBrDetector` | [PII-BR](https://huggingface.co/brennocm/PII-BR/tree/42f9202e1431c0daf8f1a8e7ab98db9097a3c280) | `model_int8.onnx` and `vocab.txt` | 194,075,589 |
 | `pii-distilbert-en` | `incognito.onnx.EnglishDetector` | [PII DistilBERT v5](https://huggingface.co/ChadTollison/pii-distilbert-v5/tree/65dff25ab51fd09349796ef93223d0f88e9a8951) | `model_quantized.onnx` and `vocab.txt` | 65,848,774 |
 
-In an independent Spring Boot application using `balanced`, each model masked only the email in the [example for its language](#java-usage). When given `Envie para demo@example.org.`, the English model also masked the verb `Envie` as `PERSON`. [Combining both detectors](STARTER.md#both-local-models) runs both on every input and can retain that false positive.
+In an independent Spring Boot application using `balanced`, each model masked only the email in the [example for its language](#java-usage). When given `Envie para demo@example.org.`, the English model also masked the verb `Envie` as `PERSON`. [Combining both detectors](STARTER.md#both-local-models) runs both on every input and can retain that false positive. The [cross-language diagnostic](onnx/evaluation/cross-language/README.md) measures this on invented PT-BR, English and mixed messages.
 
 ## Compare profiles on your messages
 
@@ -149,6 +149,22 @@ The Java tokenizer targets ordinary prose. Spans use Java UTF-16 offsets and exp
 The bundled English detector ignores a lone one-to-three-digit `ADDRESS` prediction in selected quantity and HTTP status contexts. It can also ignore a complete status such as `HTTP 503` at a sentence boundary when the model labels it as one or two `ADDRESS` spans. An address cue anywhere in the input or a detection outside the status or count preserves the prediction. Review [the regression examples](onnx/CHALLENGE.md) before relying on any profile.
 
 The [bilingual challenge](onnx/CHALLENGE.md) covers additional attacks on names, addresses, birth dates, grouped identifiers, spoken numbers, IPv4 and IPv6. Structured and spoken-number detectors check invisible separators both as gaps and as interruptions inside a value. Rules recognize common PT-BR and English cues, including some JSON and XML field names. They do not parse arbitrary schemas. An unfamiliar key or a mixed-language transcription can still expose a value.
+
+### Check the 510 WordPiece boundary on guarded calls and streams
+
+[ReviewedStreamingTests](starter/src/test/java/incognito/boot/ReviewedStreamingTests.java) builds a synthetic message of exactly 510 content WordPieces and another of 511 for each pinned vocabulary. Both end in an email address. A [test counter](starter/src/test/java/incognito/boot/WordPieceCounter.java) reads each `vocab.txt` and pads with periods, so the count does not depend on character or word totals. [LongInputBenchmark](onnx/src/test/java/incognito/onnx/LongInputBenchmark.java) separately checks rejection and recovery at the detector.
+
+For a call and for a subscribed stream, the 511-piece message fails with `DETECTION_FAILED`. The review and the recording chat model receive nothing, and the conversation history, mappings and graph stay unchanged. A retry with 510 pieces in the same conversation sends only the approved text with the trailing email protected. Input is never truncated, split or sent to a fallback.
+
+```sh
+./setup-models
+models="$HOME/.cache/incognito/models"
+./mvnw -pl starter -am test -Dtest=ReviewedStreamingTests -Dsurefire.failIfNoSpecifiedTests=false \
+  -Dincognito.ptbr.directory="$models/pii-br" \
+  -Dincognito.en.directory="$models/pii-distilbert-en"
+```
+
+Each directory enables its own test, so one model can be checked alone. Check the Surefire report for `brazilianModelRejectsFiveHundredElevenPiecesAndAcceptsFiveHundredTenOnCallsAndStreams` and `englishModelRejectsFiveHundredElevenPiecesAndAcceptsFiveHundredTenOnCallsAndStreams`. Without the properties they are skipped.
 
 ## JVM memory and latency
 
