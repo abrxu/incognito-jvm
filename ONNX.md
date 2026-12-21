@@ -150,6 +150,22 @@ The bundled English detector ignores a lone one-to-three-digit `ADDRESS` predict
 
 The [bilingual challenge](onnx/CHALLENGE.md) covers additional attacks on names, addresses, birth dates, grouped identifiers, spoken numbers, IPv4 and IPv6. Structured and spoken-number detectors check invisible separators both as gaps and as interruptions inside a value. Rules recognize common PT-BR and English cues, including some JSON and XML field names. They do not parse arbitrary schemas. An unfamiliar key or a mixed-language transcription can still expose a value.
 
+### Check the 510 WordPiece boundary on guarded calls and streams
+
+[ReviewedStreamingTests](starter/src/test/java/incognito/boot/ReviewedStreamingTests.java) builds a synthetic message of exactly 510 content WordPieces and another of 511 for each pinned vocabulary. Both end in an email address. A [test counter](starter/src/test/java/incognito/boot/WordPieceCounter.java) reads each `vocab.txt` and pads with periods, so the count does not depend on character or word totals. [LongInputBenchmark](onnx/src/test/java/incognito/onnx/LongInputBenchmark.java) separately checks rejection and recovery at the detector.
+
+For a call and for a subscribed stream, the 511-piece message fails with `DETECTION_FAILED`. The review and the recording chat model receive nothing, and the conversation history, mappings and graph stay unchanged. A retry with 510 pieces in the same conversation sends only the approved text with the trailing email protected. Input is never truncated, split or sent to a fallback.
+
+```sh
+./setup-models
+models="$HOME/.cache/incognito/models"
+./mvnw -o -pl starter -am test -Dtest=ReviewedStreamingTests -Dsurefire.failIfNoSpecifiedTests=false \
+  -Dincognito.ptbr.directory="$models/pii-br" \
+  -Dincognito.en.directory="$models/pii-distilbert-en"
+```
+
+Each directory enables its own test, so one model can be checked alone. Check the Surefire report for `brazilianModelRejectsFiveHundredElevenPiecesAndAcceptsFiveHundredTenOnCallsAndStreams` and `englishModelRejectsFiveHundredElevenPiecesAndAcceptsFiveHundredTenOnCallsAndStreams`. Without the properties they are skipped.
+
 ## JVM memory and latency
 
 Model file size is not a RAM budget. The Java process also holds a native runtime, inference buffers and the heap. Native allocations count toward the container memory limit even when `-Xmx` is unchanged. Measure under the intended workload and limit. The following observations are from separate local processes, without a Spring web server or a container limit. RSS snapshots are neither peak usage nor incremental memory requirements.
