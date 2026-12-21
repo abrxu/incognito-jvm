@@ -9,12 +9,14 @@ It involves no scans, customer records or detector changes.
 
 | Role | Does | Must not |
 | --- | --- | --- |
-| Author, one per language | Invents the rows, annotates the values and writes provenance | Read detector rules, source, results, documentation, feedback or existing examples, or the other author's files |
-| Reviewer, independent of both authors | Checks every label, boundary, type and control. Writes `review.md` | Run a detector, or edit an author's rows |
+| Author, one per language | Invents the rows, annotates the values and writes provenance | Read detector rules, source, results, documentation, detector feedback or existing examples, or the other author's files |
+| Reviewer, independent of both authors | Checks every label, boundary, type and control. Writes `review.md` | Run a detector, or edit the final rows |
 | Integrator | Builds the loader and tests, freezes digests, runs once and records the result | Read labels before the authors finish, change labels after submission, or run inference before review and freeze |
 
-Rows that the reviewer disputes are corrected or removed by the original author, or removed by the integrator
-with the reason recorded in `review.md`. Nobody tunes a row to a detector.
+The reviewer corrected labels and synthetic values in the initial 24-row drafts. Both authors read the
+shared review, retained those corrections and expanded their own files to 48 rows. The reviewer then
+checked the final rows and edited only two provenance entries. See [review.md](review.md) for the changes
+and before/after hashes. All three agents used Claude Sonnet 5.5. Blindness refers to detector access.
 
 ## Files
 
@@ -25,7 +27,7 @@ with the reason recorded in `review.md`. Nobody tunes a row to a detector.
 | `review.md` | Reviewer, what was read, what changed, remaining disagreements |
 | `SHA256SUMS` | Digests of the five files above, written at freeze |
 
-The files keep the authors' bytes. The loader reads the authors' own markup, so there is no conversion step that
+The files keep the reviewed bytes. The loader reads the authors' own markup, so there is no conversion step that
 could alter a label.
 
 ## Annotation convention
@@ -49,8 +51,7 @@ brackets and leftover brackets. `OcrSampleTests` also rejects unknown types and 
 
 Emails use reserved domains. Phone numbers use fictional ranges. Tax IDs, passports and other ID numbers are
 invented and fail validity checks before corruption or sit in non-issuable ranges. Names, addresses and
-companies are invented. The sample cannot estimate production performance and has no human adjudication
-beyond the second reviewer.
+companies are invented. The sample cannot estimate production performance and has no human adjudication.
 
 ## Order of work
 
@@ -96,6 +97,6 @@ JAVA_TOOL_OPTIONS=-XX:ActiveProcessorCount=2 ./mvnw -pl onnx -am test \
 | `falseAlarms=x/y` | Controls with at least one detection out of all controls |
 | `exposedUnits=a/b` | Labeled UTF-16 units left unmasked out of all labeled units |
 | `excessUnits=a/b` | Masked units outside every label out of all unlabeled units |
-| `incompleteRows`, `incompleteWithHits` | Rows with any exposed unit, and the subset that also had another detection |
+| `incompleteRows`, `incompleteWithHits` | Rows with any exposed unit, and the subset that also had at least one detection |
 
 The report always prints one line per type. Add `-Dincognito.trace=true` to list per-row misses.

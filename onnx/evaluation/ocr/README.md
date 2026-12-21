@@ -1,11 +1,11 @@
 # Synthetic forms with OCR errors
 
 How often do the detectors miss a value when a scanned form breaks a label, drops a space or confuses a letter
-and a digit? Two language models authored one sample each, in Brazilian Portuguese and English, without access
+and a digit? Two agents using Claude Sonnet 5.5 authored one sample each, in Brazilian Portuguese and English, without access
 to detector rules, source, results or existing examples. A third, independent reviewer checked every label and
 control without running a detector. See the [protocol](PROTOCOL.md), the [review](review.md) and the author
 provenance files [`portuguese.md`](portuguese.md) and [`english.md`](english.md). The text is invented. It
-contains no scans, customer records or real identifiers.
+uses no scans or customer records. Some cities and public postal codes are real.
 
 Each UTF-8 line is one row of OCR output. `[TYPE|value]` encloses only the sensitive value, copied as it appears
 in the row including every corruption. Rows without markup are controls.
@@ -21,7 +21,9 @@ birth dates, and labels without a value.
 
 ## Limits of this sample
 
-- Models wrote the rows and labels. One second model reviewed them. There is no human adjudication.
+- Both authors and the reviewer used the same model in separate sessions. Both authors saw a shared
+  review summary. The reviewer edited the initial drafts, then checked the expanded samples and changed
+  only two metadata entries. There was no human adjudication.
 - The sample is small. A single span changes a recall by 1.7 points in PT-BR and 2.3 points in English.
 - Tax IDs fail their checksums before corruption, SSNs use non-issuable areas and phones use fictional ranges.
   The sample says nothing about valid identifiers.
@@ -34,8 +36,10 @@ birth dates, and labels without a value.
 
 ## First measurement
 
-The files were frozen in commit `b37087b` before any detector ran on them. The first run used that commit,
-Microsoft OpenJDK 25.0.3+9-LTS with two processors, and both [pinned models](../../../ONNX.md). The report printed
+The files were frozen in commit [`b37087b`](https://github.com/abrxu/incognito-jvm/commit/b37087bd8de6385112b11617f27964600beee3ff) before any detector ran on them. The first run used that commit,
+Microsoft OpenJDK 25.0.3+9-LTS with two processors, and the [pinned models](../../../ONNX.md)
+PII-BR at `42f9202e1431c0daf8f1a8e7ab98db9097a3c280` and PII DistilBERT v5 at
+`65dff25ab51fd09349796ef93223d0f88e9a8951`. The report printed
 these weight digests: PT-BR `model_int8.onnx` `70ddf90720a1275fe66be7c9122ec5fc6163e769d3335e08b28e5af0abf71b63`
 and English `model_quantized.onnx` `d4b83e05c192ef949fb84889afbbf9b321d0ca580e9b82f509c913867f3755ac`.
 The intake study ran on JDK 21, so the two runs differ in JDK. A true positive requires the exact span and type. **Covered** ignores the type and requires every labeled UTF-16 unit to be
@@ -50,9 +54,10 @@ masked. **Excess** counts masked units outside all labels. Controls flagged coun
 | EN | Balanced | 22 / 50 / 22 | 30.6% | 50.0% | 37.9% | 30/44 | 7 / 7 | 9/14 | 123/813 | 156/3013 |
 | EN | Strict | 17 / 139 / 27 | 10.9% | 38.6% | 17.0% | 30/44 | 7 / 7 | 11/14 | 123/813 | 1277/3013 |
 
-Rows with at least one exposed unit, and how many of them already had another detection:
+The denominator below includes all 48 rows per language, including 14 controls. Only the 34 positive rows
+can expose a labeled unit. A hit can be a partial match on the exposed value itself.
 
-| Language | Profile | Rows with exposed units | Of those, with another detection |
+| Language | Profile | Rows with exposed units | Of those, with any detection |
 | --- | --- | ---: | ---: |
 | PT-BR | Performance | 31/48 | 7 |
 | PT-BR | Balanced | 14/48 | 14 |
@@ -63,7 +68,7 @@ Rows with at least one exposed unit, and how many of them already had another de
 
 - Neither model-backed profile fully covered every labeled value in either language. Balanced and Strict fully
   covered the same number of values in each language, so they differ mainly in false alarms and excess masking.
-- Every row with an exposed unit under Balanced in PT-BR and 9 of 14 in English also contained some other
+- Every row with an exposed unit under Balanced in PT-BR and 9 of 14 in English also contained at least one
   detection. Rejecting only empty hit lists would still send those rows.
 - Exact matches are much lower than coverage, which ignores the type and the boundaries. For example, PT-BR
   Balanced covered 6/8 phones and 2/5 postal codes but matched none of either exactly. The per-type table
