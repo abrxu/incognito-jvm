@@ -2,7 +2,7 @@ name: Quarkus JVM consumer
 on:
   push:
     branches: [main]
-    paths: &consumer-paths
+    paths:
       - '.github/workflows/quarkus.yml'
       - '.mvn/wrapper/**'
       - 'mvnw'
@@ -17,7 +17,6 @@ on:
       - 'examples/quarkus-extension/**'
       - 'examples/quarkus-onnx/**'
   pull_request:
-    paths: *consumer-paths
 permissions:
   contents: read
 jobs:

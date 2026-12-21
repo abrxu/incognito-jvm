@@ -7,15 +7,6 @@ on:
       - '**/pom.xml'
       - '.github/workflows/dependency-review.yml'
   pull_request:
-    paths:
-      - '**/pom.xml'
-      - '**/*.gradle'
-      - '**/*.gradle.kts'
-      - '**/gradle.properties'
-      - '**/gradle.lockfile'
-      - '**/*.versions.toml'
-      - '.github/workflows/*.yml'
-      - '.github/workflows/*.yaml'
 permissions:
   contents: read
 jobs:

@@ -16,7 +16,11 @@ if [ ! -x "$cache/$name/bin/mvn" ]; then
     mkdir -p "$cache"
     temp=$(mktemp -d "$cache/download.XXXXXXXX")
     trap 'rm -rf "$temp"' EXIT
-    curl -fsSL --retry 4 --retry-max-time 90 "$url" -o "$temp/$archive"
+    if ! curl -fsSL --retry 4 --retry-max-time 90 "$url" -o "$temp/$archive"; then
+        fallback=$(sed -n 's/^distributionFallbackUrl=//p' "$properties")
+        test -n "$fallback"
+        curl -fsSL --retry 2 --retry-max-time 60 "$fallback" -o "$temp/$archive"
+    fi
     (
         cd "$temp"
         if command -v sha256sum >/dev/null; then
