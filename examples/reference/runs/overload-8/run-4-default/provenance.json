@@ -1,0 +1,63 @@
+{
+  "configuration": "default",
+  "settings": {
+    "max-pending-inferences": 16,
+    "queue-timeout": "1s",
+    "intra-op-threads": 2,
+    "max-concurrent-inferences": 1
+  },
+  "phases": "60:2,60:4,90:6,150:8,120:2",
+  "window_s": 30,
+  "cpus": 2,
+  "memory_mib": 3072,
+  "started_utc": "2026-12-21T03:04:18.277964+00:00",
+  "finished_utc": "2026-12-21T03:12:34.894355+00:00",
+  "jar_sha256": "c1920e77e2e3d1c321dc4aa4cd7eb9333c84977209fc6eff62bc945e0711754b",
+  "fixtures_sha256": {
+    "pt": "2c93146f28ad43c2f928e88db1b15e45acc521178bdb41570cac5583d969d565",
+    "en": "a2a4c2843deb520dead3130763964a7496bfc0d5b517a3598335c4a5b7a65ffc"
+  },
+  "model_sha256": {
+    "pt": "70ddf90720a1275fe66be7c9122ec5fc6163e769d3335e08b28e5af0abf71b63",
+    "en": "d4b83e05c192ef949fb84889afbbf9b321d0ca580e9b82f509c913867f3755ac"
+  },
+  "image": "eclipse-temurin:25-jre",
+  "image_id": "sha256:daac5882d913911e9e6a8636545b89fa774963a97a2f18f57825d288246ff15a",
+  "java": [
+    "openjdk version \"25.0.5.1\" 2026-11-17 LTS",
+    "OpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)"
+  ],
+  "container_kernel": "Linux 7.2.12-orbstack-00394-gbecdd6130068 aarch64",
+  "cgroup_cpu_max": "200000 100000",
+  "cgroup_memory_max": "3221225472",
+  "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+  "host": {
+    "platform": "macOS-26.4-arm64-arm-64bit",
+    "cpu": "Apple M4",
+    "logical_cpus": 10
+  },
+  "docker_server": "29.8.2",
+  "host_before": {
+    "load_average": [
+      5.46,
+      6.2,
+      6.0
+    ],
+    "host_idle_percent": 77.89,
+    "other_containers": 4,
+    "other_containers_cpu_percent": 3.74
+  },
+  "host_after": {
+    "load_average": [
+      3.79,
+      5.07,
+      5.62
+    ],
+    "host_idle_percent": 82.6,
+    "other_containers": 5,
+    "other_containers_cpu_percent": 1.15
+  },
+  "driver": {
+    "python": "3.9.6"
+  }
+}

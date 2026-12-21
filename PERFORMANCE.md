@@ -20,7 +20,38 @@ We compared the two settings over one hour using four Boot 4.2.1 services on JDK
 
 Each p95 pools successful responses from scheduled start through the final byte. Recovery is separate. All 2,880 recovery calls succeeded. All 655 refusals were admission timeouts in Portuguese. No worker started a full arrival interval late. At 8/s, Portuguese had 300 timeouts in the first half and 354 in the second. Across 26,880 offers per setting, service CPU fell from 3,935 to 2,282 CPU-seconds with the adjustment.
 
-The test used a loopback fixture controller with the [medium and long messages](examples/reference/src/test/resources/mixed) from the bilingual workload, alternating HTTP chat and SSE. Each guarded client checked the expected protected template before an in-process model responded. Calls were independent and queues drained between one-minute windows. The [standard reference endpoint](examples/reference/README.md) accepts short emails and uses a shorter deadline. The crossover depends on input length, CPU contention and the model.
+The test used a loopback fixture controller with the [medium and long messages](examples/reference/src/test/resources/mixed) from the bilingual workload, alternating HTTP chat and SSE. Each guarded client checked the expected protected template before an in-process model responded. Calls were independent and queues drained between one-minute windows. The [continuous-arrival comparison](#continuous-arrivals-across-window-boundaries) below removes that pause. The [standard reference endpoint](examples/reference/README.md) accepts short emails and uses a shorter deadline. The crossover depends on input length, CPU contention and the model.
+
+### Continuous arrivals across window boundaries
+
+That comparison drained queues between one-minute windows, so it could not show how a backlog builds or clears when arrivals do not stop. We repeated it with arrivals that continue through every boundary, on an Apple M4 running Docker on macOS (Linux 7.2 guest, Temurin 25.0.5, Boot 4.2.1). One container per run held a PT-BR and an English service under a two-CPU quota. Both settings used 16 waiting places and a one-second deadline. A driver outside the quota offered 11 synthetic medium and long messages per language, alternating HTTP chat and SSE to an in-process model. Each setting ran twice in the order default, adjusted, adjusted, default. The [method and checks](examples/reference/OVERLOAD.md) describe the opt-in profile and driver, and the archives hold every window for the sequences [up to 8/s](examples/reference/runs/overload-8/README.md) and [up to 12/s](examples/reference/runs/overload-12/README.md).
+
+The 12/s sequence offered 2/s for 60 seconds, 6/s for 60, 12/s for 150 and 2/s for 120 more. Each p95 pools successful requests from both runs of a setting, from scheduled arrival through the final byte. The last column counts PT-BR requests that did not complete in the two runs combined. The [measured revision](examples/reference/OVERLOAD.md#recorded-results) predates later detector changes.
+
+| Requests/s per language | PT-BR p95 (ms), default → adjusted | English p95 (ms), default → adjusted | PT-BR not completed, default → adjusted |
+| ---: | ---: | ---: | ---: |
+| 2 | 156 → 235 | 53 → 61 | 0 → 0 |
+| 6 | 181 → 199 | 73 → 61 | 0 → 0 |
+| 12 | 1,178 → 642 | 122 → 103 | 766 → 0 |
+| 2 (recovery) | 151 → 236 | 51 → 64 | 0 → 0 |
+
+At 12/s the default setting kept the container at its two-CPU quota (every CFS period throttled, 2.00 cores) and timed out 397 and 369 of 1,800 PT-BR arrivals per run, 766 of 3,600 in total. The adjusted setting completed all 3,600 and was throttled in 76% of periods at 1.88 cores. English completed every request in all eight runs. All 766 refusals were admission timeouts and the queue never filled: the waiting gauge peaked at 13 places of 16 in the default runs, and median PT-BR latency during the phase was about one second, the deadline. Queue capacity did not limit admission here. The deadline did.
+
+The 8/s sequence reproduced the rates of the earlier comparison. It did not rank the settings.
+
+| Requests/s per language | PT-BR p95 (ms), default → adjusted | English p95 (ms), default → adjusted | PT-BR not completed, default → adjusted |
+| ---: | ---: | ---: | ---: |
+| 2 | 170 → 263 | 58 → 70 | 0 → 0 |
+| 4 | 670 → 582 | 177 → 197 | 0 → 0 |
+| 6 | 574 → 346 | 117 → 106 | 2 → 0 |
+| 8 | 936 → 1,467 | 141 → 371 | 63 → 328 |
+| 2 (recovery) | 207 → 262 | 67 → 74 | 0 → 0 |
+
+At 8/s the default runs timed out 59 and 4 PT-BR requests, and the adjusted runs 0 and 328. The 328 came from one run in which the container sat at its quota for four consecutive 30-second windows (2.00 cores, nearly every period throttled). The other adjusted run peaked at 1.55 cores in the same phase and completed everything. We did not find the reason. The host was shared (the host idle share before each run ranged from 77% to 91%) and the same setting used different amounts of CPU for the same offers. Of 2,400 PT-BR arrivals per setting at 8/s, 63 timed out with the default and 328 with the adjusted setting. The adjusted runs alone ranged from 0 to 328 timeouts per 1,200 offers. With two runs per setting we cannot isolate the effect of concurrency from that variation. They do not contradict the 12/s result. They also do not reproduce the 654 timeouts of the earlier machine. The adjusted setting again had the higher p95 at light load (263 against 170 ms at 2/s).
+
+Every run passed the same checks. The driver started no request a full arrival interval late, and the largest start lag was 94 ms. Every refusal was an HTTP 503 matched one for one by the server's queue-full and admission-timeout counters, with no other failure. Model dispatches equalled completed requests in all 16 service runs, so no refused request reached the model. Three consecutive idle readings took 0.53–0.56 seconds to confirm after the last response. The first 2/s window after the 12/s phase held a backlog of up to 10 waiting requests in the default runs but completed all 60 requests and later windows showed no waiting requests at sample times. The final probes of both endpoints, with all 11 messages per language, succeeded in every run. Both languages stayed healthy and recovered without a restart.
+
+These runs use a fixed-answer local model, one host and two runs per setting. The recorded arrivals and counts hold for this machine, quota and message mix. Repeat the [procedure](examples/reference/OVERLOAD.md) with your own CPU limit and message lengths before choosing a setting.
 
 ## One hour of HTTP traffic alongside bilingual conversations
 
