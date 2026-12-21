@@ -11,7 +11,9 @@ import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.regex.Pattern;
 
 import incognito.DetectionProfile;
@@ -21,7 +23,6 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class OcrSampleTests {
     static final Path ROOT = Path.of("evaluation/ocr");
@@ -32,12 +33,15 @@ class OcrSampleTests {
             "DOCUMENT", "CPF", "CNPJ", "CEP", "SSN", "CREDIT_CARD", "IBAN", "IP_ADDRESS");
     private static final Pattern SPACES = Pattern.compile("(?U)\\s+");
 
-    static boolean frozen() {
-        return Files.exists(ROOT.resolve("SHA256SUMS"));
-    }
+    private static final Map<String, Map<String, Integer>> SPANS = Map.of(
+            "portuguese", Map.of("PERSON", 17, "EMAIL", 5, "PHONE", 8, "ADDRESS", 6, "DATE_OF_BIRTH", 6,
+                    "DOCUMENT", 5, "CPF", 5, "CNPJ", 3, "CEP", 5),
+            "english", Map.of("PERSON", 9, "EMAIL", 5, "PHONE", 7, "ADDRESS", 7, "DATE_OF_BIRTH", 6,
+                    "DOCUMENT", 6, "SSN", 4));
+    private static final Map<String, Integer> CONTROLS = Map.of("portuguese", 14, "english", 14);
 
     static List<Corpus.Example> rows() throws IOException {
-        return frozen() ? Corpus.loadBracketed(ROOT, LANGUAGES) : List.of();
+        return Corpus.loadBracketed(ROOT, LANGUAGES);
     }
 
     @Test
@@ -63,8 +67,7 @@ class OcrSampleTests {
     }
 
     @Test
-    void verifiesFrozenFilesAndStructure() throws Exception {
-        assumeTrue(frozen(), "The OCR sample is not frozen yet");
+    void verifiesFrozenFilesAndCounts() throws Exception {
         var sums = Files.readAllLines(ROOT.resolve("SHA256SUMS"));
         var listed = new HashSet<String>();
         for (String sum : sums) {
@@ -92,15 +95,18 @@ class OcrSampleTests {
         }
         for (String language : LANGUAGES) {
             var rows = Corpus.loadBracketed(ROOT, List.of(language));
-            assertThat(rows.stream().filter(row -> row.expected().isEmpty()).count()).as(language).isPositive();
-            assertThat(rows.stream().anyMatch(row -> !row.expected().isEmpty())).as(language).isTrue();
+            assertThat(rows).as(language).hasSize(48);
+            assertThat(rows.stream().filter(row -> row.expected().isEmpty()).count())
+                    .as(language).isEqualTo(CONTROLS.get(language).longValue());
+            var counts = new TreeMap<String, Integer>();
+            rows.forEach(row -> row.expected().forEach(span -> counts.merge(span.type(), 1, Integer::sum)));
+            assertThat(counts).as(language).isEqualTo(new TreeMap<>(SPANS.get(language)));
         }
     }
 
     @Test
     @EnabledIfSystemProperty(named = "incognito.ocr.report", matches = "true")
     void reportsFirstRun() throws Exception {
-        assumeTrue(frozen(), "The OCR sample is not frozen yet");
         System.out.printf("ocr revision=%s java=%s%n", System.getProperty("incognito.revision", "unrecorded"),
                 System.getProperty("java.runtime.version"));
         for (String file : FROZEN_FILES) {

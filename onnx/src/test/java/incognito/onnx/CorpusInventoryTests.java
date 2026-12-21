@@ -42,9 +42,8 @@ class CorpusInventoryTests {
         for (var row : ocr) {
             inventory.add(row);
         }
-        int ocrFiles = ocr.isEmpty() ? 0 : OcrSampleTests.LANGUAGES.size();
         System.out.printf("corpus files=%d rows=%d controls=%d spans=%d uniqueRows=%d templates=%d%n",
-                files.size() + IntakeTests.LANGUAGES.size() + ocrFiles, inventory.rows, inventory.controls, inventory.spans,
+                files.size() + IntakeTests.LANGUAGES.size() + OcrSampleTests.LANGUAGES.size(), inventory.rows, inventory.controls, inventory.spans,
                 inventory.texts.size(), inventory.templates.size());
     }
 
