@@ -16,7 +16,7 @@ if [ ! -x "$cache/$name/bin/mvn" ]; then
     mkdir -p "$cache"
     temp=$(mktemp -d "$cache/download.XXXXXXXX")
     trap 'rm -rf "$temp"' EXIT
-    curl -fsSL "$url" -o "$temp/$archive"
+    curl -fsSL --retry 4 --retry-max-time 90 "$url" -o "$temp/$archive"
     (
         cd "$temp"
         if command -v sha256sum >/dev/null; then
