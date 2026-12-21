@@ -7,7 +7,7 @@ The optional `incognito-onnx` module runs a CPU token classifier through Microso
 | `pii-br` | `incognito.onnx.PtBrDetector` | [PII-BR](https://huggingface.co/brennocm/PII-BR/tree/42f9202e1431c0daf8f1a8e7ab98db9097a3c280) | `model_int8.onnx` and `vocab.txt` | 194,075,589 |
 | `pii-distilbert-en` | `incognito.onnx.EnglishDetector` | [PII DistilBERT v5](https://huggingface.co/ChadTollison/pii-distilbert-v5/tree/65dff25ab51fd09349796ef93223d0f88e9a8951) | `model_quantized.onnx` and `vocab.txt` | 65,848,774 |
 
-In an independent Spring Boot application using `balanced`, each model masked only the email in the [example for its language](#java-usage). When given `Envie para demo@example.org.`, the English model also masked the verb `Envie` as `PERSON`. [Combining both detectors](STARTER.md#both-local-models) runs both on every input and can retain that false positive.
+In an independent Spring Boot application using `balanced`, each model masked only the email in the [example for its language](#java-usage). When given `Envie para demo@example.org.`, the English model also masked the verb `Envie` as `PERSON`. [Combining both detectors](STARTER.md#both-local-models) runs both on every input and can retain that false positive. The [cross-language diagnostic](onnx/evaluation/cross-language/README.md) measures this on invented PT-BR, English and mixed messages.
 
 ## Compare profiles on your messages
 

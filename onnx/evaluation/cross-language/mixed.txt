@@ -1,0 +1,20 @@
+Envie o invoice 48213 para ⟦EMAIL:demo@example.org⟧, thanks.
+Please confirmar o pedido 48213 com 3 boxes até sexta.
+O ticket 2024-0317 precisa de 12 units do lote 220 by Friday.
+Pode checar o tracking code BR482913 e me dizer if it still works?
+Reservei 4 seats no voo AZ 4512 para terça-feira.
+Log a ocorrência 7731 e avise when the 30 cadeiras chegarem.
+Hi, meu nome é ⟦PERSON:Helena Marchetti⟧ and my CPF is ⟦CPF:529.982.247-26⟧.
+Me ligue no ⟦PHONE:415-555-0142⟧ after 6 pm, por favor.
+O passport de ⟦PERSON:Rodrigo Valente⟧ é ⟦DOCUMENT:YA482913⟧, please update.
+Forward a nota fiscal to ⟦EMAIL:billing.demo@example.org⟧ hoje.
+Order 48213: entregar 12 boxes para ⟦PERSON:Hannah Whitlock⟧, passport ⟦DOCUMENT:YA482913⟧.
+Protocolo 2024-0317 opened by ⟦PERSON:Rodrigo Valente⟧, CPF ⟦CPF:529.982.247-26⟧.
+O lote 220 has 48 units; mande o notice para ⟦EMAIL:stock@example.org⟧.
+Coupon 5529982 e student ID ⟦DOCUMENT:2024118833⟧ da aluna ⟦PERSON:Beth Alderman⟧.
+Sala 204 holds 30 pessoas; book em nome de ⟦PERSON:Carter Fenwick⟧.
+Ticket 90417 resolvido; customer contact é ⟦PHONE:415-555-0177⟧ and ⟦EMAIL:cliente.demo@example.org⟧.
+Cadastre account ⟦DOCUMENT:48-2913775⟧ for pedido 48213 de 300 units.
+Delivery 7731 para ⟦PERSON:Marina Duke⟧ às 14h with 2 volumes.
+Remessa BR482913 released; fale com ⟦PERSON:Otávio Brandão⟧ at ⟦EMAIL:otavio.brandao@example.org⟧.
+Total de 1200 items no pedido 48213 and no personal data informado.
