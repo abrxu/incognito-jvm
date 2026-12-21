@@ -3,8 +3,8 @@
 Offered schedule per language: 60 seconds at 2 requests/s, 60 at 6, 150 at 12 and 120 at 2 for recovery, offered continuously to each language. The 8/s phase of the first sequence did not overload this host consistently, so this sequence raises the sustained phase to 12/s. The order of settings was default, adjusted, adjusted, default. Every run passed all 28 checks in its `checks.json`. See the [method and checks](../../OVERLOAD.md) for definitions.
 
 ```sh
-python3 examples/reference/run_overload.py examples/reference/runs/overload-12 --phases 60:2,60:6,150:12,120:2
-python3 examples/reference/overload_report.py examples/reference/runs/overload-12 > tables.md
+python3 examples/reference/run_overload.py ../overload-12 --phases 60:2,60:6,150:12,120:2
+python3 examples/reference/overload_report.py ../overload-12 > tables.md
 ```
 
 ## Environment

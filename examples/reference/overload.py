@@ -312,7 +312,7 @@ class Experiment:
             for language in LANGUAGES:
                 try:
                     self.samples[language][tick] = scrape(self.ports[language], self.forbidden)
-                except (OSError, http.client.HTTPException):
+                except (OSError, http.client.HTTPException, RuntimeError, ValueError, AttributeError):
                     self.sample_failures += 1
             tick += 1
 
@@ -344,7 +344,7 @@ class Experiment:
         started = time.monotonic()
         quiet = 0
         while time.monotonic() - started < DRAIN_TIMEOUT:
-            snapshots = [scrape(self.ports[language]) for language in LANGUAGES]
+            snapshots = [scrape(self.ports[language], self.forbidden) for language in LANGUAGES]
             quiet = quiet + 1 if all(s.active == 0 and s.pending == 0 for s in snapshots) else 0
             if quiet >= 3:
                 return time.monotonic() - started

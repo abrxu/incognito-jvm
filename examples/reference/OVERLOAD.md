@@ -20,7 +20,7 @@ Each language fixture contains 11 messages of this size (seven medium, four long
 Use macOS or Linux with Docker on a local Unix socket, Python 3.9+ with its standard library and JDK 21 or later. The container runs a Linux cgroup v2 quota. Both [verified models](../../ONNX.md#provision-once) must be installed. This example uses the shared cache.
 
 ```sh
-./mvnw -pl starter -am package
+./mvnw -pl starter,model-setup -am package
 sh examples/verify.sh reference
 ./setup-models
 docker pull eclipse-temurin:25-jre
@@ -56,7 +56,7 @@ One container per run holds a Portuguese and an English JVM, each with a fixed 2
 
 Both use 16 waiting places and a one-second deadline (`max-pending-inferences=16`, `queue-timeout=1s`), the starter's defaults.
 
-The default schedule offers 60 seconds at 2 requests/s per language, 60 at 4, 90 at 6, 150 at 8 and 120 at 2 for recovery. These are separate schedules for each language. Arrivals are evenly spaced and **continue across every window boundary**. The English schedule is shifted by half an interval so the languages do not arrive on the same instant. Each request uses a new loopback connection. A thread pool of 128 workers starts it as soon as its scheduled time arrives. The two warm-up passes and the final probes send every fixture once to each endpoint.
+The default schedule offers 60 seconds at 2 requests/s per language, 60 at 4, 90 at 6, 150 at 8 and 120 at 2 for recovery. These are separate schedules for each language. Arrivals are evenly spaced and **continue across every window boundary**. The English schedule starts half of the **initial** interval later (250 ms in both archives). This offset stays fixed, so arrivals can coincide at higher rates. English client windows follow that shifted schedule. Server samples and CPU windows follow the unshifted clock. Each request uses a new loopback connection. A thread pool of 128 workers starts it as soon as its scheduled time arrives. The two warm-up passes and the final probes send every fixture once to each endpoint.
 
 ## What is measured
 
@@ -64,7 +64,7 @@ The default schedule offers 60 seconds at 2 requests/s per language, 60 at 4, 90
 | --- | --- |
 | Offered, completed | Scheduled arrivals and responses with the exact expected body for the message sent |
 | Client start lag | Time from the scheduled arrival to the start of the worker. `late_starts` counts requests that started at least one arrival interval late |
-| Successful p95 | Completed requests only, from scheduled arrival through the last response byte |
+| Successful p95 | Completed requests only, from scheduled arrival through the last response byte, sorted and taken at one-based rank `ceil(0.95 × completed)` |
 | CPU throttling | `nr_throttled` out of `nr_periods`, throttled time and CPU cores used, from the container's `cpu.stat` at each window boundary. They cover both JVMs, so both language rows of a window show the same value |
 | Queue depth | `incognito.onnx.pending` and `incognito.onnx.active`, sampled every 0.5 seconds. Short bursts between samples can be missed |
 | HTTP 503 | Client count of empty 503 responses, reconciled with the server's `queue_full` and `timeout` attempt counters |
@@ -97,6 +97,10 @@ Each run directory `run-<n>-<setting>` holds:
 ## Recorded results
 
 The [aggregate results and conclusions](../../PERFORMANCE.md#continuous-arrivals-across-window-boundaries) come from two sequences. Their complete archives are in [`runs/overload-8`](runs/overload-8/README.md) and [`runs/overload-12`](runs/overload-12/README.md).
+
+The measured JAR in all eight runs has SHA-256 `c1920e77e2e3d1c321dc4aa4cd7eb9333c84977209fc6eff62bc945e0711754b`. Its application files and dependency contents match a clean build of [fd904d0](https://github.com/abrxu/incognito-jvm/commit/fd904d0aaba409228c58680bac2f9bd6e5836b67), including the unpacked Incognito libraries. Use that revision to rebuild the measured service. The subsequent integration of main changed both detectors. The archived measurements predate those changes. The original runs recorded no driver digest. New runs record both Python script digests.
+
+To verify the published tables and request counts without Docker, run `python3 -m unittest discover -s examples/reference -p test_overload_archives.py` from the repository root.
 
 ## Limits
 

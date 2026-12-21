@@ -106,7 +106,7 @@ def platform_by_phase(runs):
             throttled = sum(int(w["throttled_periods"]) for w in selected)
             periods = sum(int(w["periods"]) for w in selected)
             cores = sum(float(w["cpu_cores"]) for w in selected) / len(selected)
-            cells += [f"{100 * throttled / periods:.1f}%", f"{cores:.2f}"]
+            cells += [f"{100 * throttled / periods:.1f}%" if periods else "n/a", f"{cores:.2f}"]
         rows.append(cells)
     header = ["Phase", "Requests/s"]
     for configuration in CONFIGURATIONS:
@@ -124,6 +124,9 @@ def queue_by_phase(runs):
                 selected = [w for run in runs if run["configuration"] == configuration for w in run["windows"]
                             if w["language"] == language and int(w["phase"]) == index]
                 weight = sum(int(w["pending_samples"]) for w in selected)
+                if not weight:
+                    cells += ["n/a"] * 3
+                    continue
                 mean = sum(float(w["pending_mean"]) * int(w["pending_samples"]) for w in selected) / weight
                 cells += [f"{mean:.2f}", max(int(w["pending_max"]) for w in selected),
                           max(int(w["active_max"]) for w in selected)]
@@ -142,6 +145,9 @@ def lag_by_phase(runs):
         for configuration in CONFIGURATIONS:
             selected = [w for run in runs if run["configuration"] == configuration for w in run["windows"]
                         if int(w["phase"]) == index]
+            if not selected:
+                cells += ["n/a", "n/a"]
+                continue
             cells += [number(max(float(w["lag_max_ms"]) for w in selected), 1),
                       sum(int(w["late_starts"]) for w in selected)]
         rows.append(cells)

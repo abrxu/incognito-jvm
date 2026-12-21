@@ -151,12 +151,13 @@ def provenance(args, configuration, name, before, started):
         "host": {"platform": platform.platform(), "cpu": brand or platform.processor(), "logical_cpus": os.cpu_count()},
         "docker_server": docker("version", "--format", "{{.Server.Version}}", check=False).stdout.strip(),
         "host_before": before, "host_after": host_load(),
-        "driver": {"python": platform.python_version()},
+        "driver": {"python": platform.python_version(), "launcher_sha256": digest(Path(__file__)),
+                   "overload_sha256": digest(HERE / "overload.py")},
     }
 
 
 def scan_logs(log, forbidden):
-    return sorted(value.decode() for value in forbidden if value in log)
+    return sum(value in log for value in forbidden)
 
 
 def one_run(args, number, configuration):
@@ -171,10 +172,10 @@ def one_run(args, number, configuration):
         experiment = overload.Experiment(ports, FIXTURES, overload.parse_phases(args.phases), args.window,
                                          directory, container=name)
         passed = experiment.run()
-        log = docker("logs", name, check=False)
+        log = docker("logs", name)
         text = (log.stdout + log.stderr).encode()
         leaked = scan_logs(text, forbidden)
-        experiment.check("service logs contain no message content", [], leaked)
+        experiment.check("service logs contain no message content", 0, leaked)
         info = provenance(args, configuration, name, before, started)
         events = docker("exec", name, "cat", "/sys/fs/cgroup/memory.events", check=False).stdout
         oom = [line for line in events.splitlines() if line.startswith("oom_kill ")]

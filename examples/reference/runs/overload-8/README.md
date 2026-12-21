@@ -3,8 +3,8 @@
 Offered schedule per language: 60 seconds at 2 requests/s, 60 at 4, 90 at 6, 150 at 8 and 120 at 2 for recovery, offered continuously to each language (`--phases 60:2,60:4,90:6,150:8,120:2`, the default). These are the rates of the [one-hour comparison](../../../../PERFORMANCE.md#choosing-onnx-concurrency-for-longer-messages) that drained queues between windows. The order of settings was default, adjusted, adjusted, default. Every run passed all 28 checks in its `checks.json`. See the [method and checks](../../OVERLOAD.md) for definitions.
 
 ```sh
-python3 examples/reference/run_overload.py examples/reference/runs/overload-8
-python3 examples/reference/overload_report.py examples/reference/runs/overload-8 > tables.md
+python3 examples/reference/run_overload.py ../overload-8
+python3 examples/reference/overload_report.py ../overload-8 > tables.md
 ```
 
 ## Environment
