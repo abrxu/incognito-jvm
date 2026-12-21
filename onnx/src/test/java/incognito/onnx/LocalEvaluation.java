@@ -53,10 +53,16 @@ public final class LocalEvaluation {
         for (var profile : DetectionProfile.values()) {
             var detector = profile.detector(model);
             var scores = new Corpus.Scores();
+            int incompleteWithHits = 0;
             for (var example : examples) {
-                scores.add(example, detector.detect(example.text()), false);
+                var hits = detector.detect(example.text());
+                var mask = scores.add(example, hits, false);
+                if (!hits.isEmpty() && mask.exposedUnits() > 0) {
+                    incompleteWithHits++;
+                }
             }
-            output.printf("%s %s examples=%d controls=%d %s%n", DATASET, profile, examples.size(), scores.controls, scores);
+            output.printf("%s %s examples=%d controls=%d %s incompleteWithHits=%d%n",
+                    DATASET, profile, examples.size(), scores.controls, scores, incompleteWithHits);
         }
     }
 }
