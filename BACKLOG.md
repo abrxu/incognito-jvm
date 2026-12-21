@@ -13,6 +13,5 @@
 ## First contributions without model files
 
 - **[Count incomplete messages with hits](https://github.com/abrxu/incognito-jvm/issues/5).** Extend [LocalEvaluation](onnx/src/test/java/incognito/onnx/LocalEvaluation.java) to count messages where the detector found something but left part of a labeled value exposed.
-- **[Combine two language rules in one message](https://github.com/abrxu/incognito-jvm/issues/6).** Extend the [plain Java example](examples/plain/LANGUAGES.md) with Spanish and German policy numbers side by side. Check that an unrelated product code stays visible and that restoration requires permission for both values.
 
 Use invented examples only. See [Contributing](CONTRIBUTING.md) for test commands and [Security](SECURITY.md) for private reporting.
