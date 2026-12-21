@@ -1,6 +1,7 @@
 """Release regressions. No credentials or uploads, including for the tag tests."""
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -63,13 +64,13 @@ case "${!#}" in
     echo "$id" ;;
   */status?id="$id")
     state=$(head -1 states)
-    sed -i '1d' states
+    sed '1d' states >remaining && mv remaining states
     printf '{"deploymentId":"%s","deploymentState":"%s"}' "$id" "$state" ;;
   *) exit 1 ;;
 esac
 """)
             fake.chmod(0o700)
-            (root / "sleep").symlink_to("/bin/true")
+            (root / "sleep").symlink_to(shutil.which("true"))
             result = subprocess.run(["bash", release.ROOT / "scripts/publish-central.sh"], cwd=root,
                                     capture_output=True, text=True, env={
                                         "PATH": f"{folder}:{os.environ['PATH']}",

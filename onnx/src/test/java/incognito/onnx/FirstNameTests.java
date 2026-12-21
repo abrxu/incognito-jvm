@@ -45,6 +45,16 @@ class FirstNameTests {
         assertThat(PtBrDetector.isRepeatedName("Rosa escolheu a cor rosa.", 4, scores)).isFalse();
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"escolheu", "preferiu", "selecionou"})
+    void checksTheFirstStandaloneRepetitionAfterAColorChoice(String verb) {
+        float[] scores = {5, 2, 0};
+        String subject = "Rosa " + verb;
+        assertThat(PtBrDetector.isRepeatedName(subject + " a cor rosa para pintar a rosa.", 4, scores)).isTrue();
+        assertThat(PtBrDetector.isRepeatedName(subject + " a cor rosa-claro para a rosa.", 4, scores)).isFalse();
+        assertThat(PtBrDetector.isRepeatedName(subject + " uma rosa da cor rosa.", 4, scores)).isFalse();
+    }
+
     @Test
     void usesTheWholeWordWhenTokenizedIntoSeveralPieces() {
         String text = "Amparo encontrou no coral o amparo de que precisava.";
@@ -68,6 +78,26 @@ class FirstNameTests {
     }
 
     @Test
+    void ignoresOnlyAnIsolatedPersonPredictionForAnAudioConnectorLabel() {
+        String text = "Select the setting labelled Audio Jack.";
+        int start = text.indexOf("Jack");
+        var jack = new Hit("PERSON", start, start + 4);
+        assertThat(EnglishDetector.isAudioConnectorLabel(text, List.of(jack))).isTrue();
+        assertThat(EnglishDetector.isAudioConnectorLabel(text, List.of(new Hit("ADDRESS", start, start + 4))))
+                .isFalse();
+        assertThat(EnglishDetector.isAudioConnectorLabel(text, List.of(new Hit("PERSON", start - 6, start + 4))))
+                .isFalse();
+        assertThat(EnglishDetector.isAudioConnectorLabel(text + " Ask Jack.", List.of(jack,
+                new Hit("PERSON", text.length() + 5, text.length() + 9)))).isFalse();
+        for (String message : List.of("My technician Jack called.", "Select the option labeled Jack.",
+                "Select the option labeled Audio Jack's settings.", "The button labeled Audio Jack-Smith broke.")) {
+            int name = message.indexOf("Jack");
+            assertThat(EnglishDetector.isAudioConnectorLabel(message, List.of(new Hit("PERSON", name, name + 4))))
+                    .as(message).isFalse();
+        }
+    }
+
+    @Test
     void preservesOtherSpansAndSkipsOverlaps() {
         String text = "My manager Will approved it. My friend May called me.";
         int start = text.indexOf("May");
@@ -87,6 +117,8 @@ class FirstNameTests {
         try (var model = new PtBrDetector(Path.of(System.getProperty("incognito.ptbr.directory")))) {
             var detector = DetectionProfile.BALANCED.detector(model);
             assertThat(detector.detect("Rosa escolheu a cor rosa.")).containsExactly(new Hit("PERSON", 0, 4));
+            assertThat(detector.detect("Rosa escolheu a cor rosa para pintar a rosa."))
+                    .containsExactly(new Hit("PERSON", 0, 4));
             assertThat(detector.detect("Rosa Lima escolheu a cor rosa.")).containsExactly(new Hit("PERSON", 0, 9));
             assertThat(detector.detect("Santos abriu uma exposição de imagens de santos de madeira.")).isEmpty();
             assertThat(detector.detect("Esmeralda abriu sua quinta franquia de joias de esmeralda.")).isEmpty();
@@ -112,6 +144,9 @@ class FirstNameTests {
                     .containsExactly(new Hit("PERSON", 11, 15));
             assertThat(detector.detect("My coworker Bill said the queue has 123 jobs."))
                     .containsExactly(new Hit("PERSON", 12, 16));
+            assertThat(detector.detect("The option labeled Headphone Jack disappeared from my sound menu after the update."))
+                    .isEmpty();
+            assertThat(detector.detect("My technician Jack called.")).containsExactly(new Hit("PERSON", 14, 18));
             verify(detector, "en-a", new ScoreLimits(50, 23, 22, 116), 50, 0);
             verify(detector, "en-b", new ScoreLimits(48, 13, 12, 86), 49, 3);
             verify(detector, "en-c", new ScoreLimits(46, 2, 2, 9), 46, 14);
