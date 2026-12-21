@@ -2,7 +2,6 @@
 
 ## Detection in Brazilian Portuguese and English
 
-- **[Collect an independent OCR sample](https://github.com/abrxu/incognito-jvm/issues/1).** Ask new authors to invent forms with scan errors and realistic lookalikes in each language. Have a second reviewer check the labels before the first run. Keep the [previous intake](onnx/evaluation/intake/README.md) frozen for regression tests.
 - **[Measure false positives when languages mix](https://github.com/abrxu/incognito-jvm/issues/2).** Run the same messages through both local models and the rules alone. Check whether public references stay visible while nearby personal details remain covered. Report [exact matches, exposed text and excess masking](onnx/LOCAL-EVALUATION.md) separately for each language and model.
 
 ## Guarded calls and streams
