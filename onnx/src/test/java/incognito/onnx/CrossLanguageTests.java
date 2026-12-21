@@ -82,6 +82,7 @@ class CrossLanguageTests {
                     .containsExactly("portuguese", "english", "mixed");
             assertThat(balanced).extracting(CrossLanguageEvaluation.Result::controlsFlagged).containsOnly(0);
             assertThat(balanced).extracting(CrossLanguageEvaluation.Result::excessUnits).containsOnly(0L);
+            assertThat(balanced).extracting(CrossLanguageEvaluation.Result::exposedUnits).containsExactly(10L, 34L, 28L);
             assertThat(balanced).extracting(CrossLanguageEvaluation.Result::exact).containsExactly(18, 14, 17);
             assertThat(balanced).extracting(CrossLanguageEvaluation.Result::covered).containsExactly(20, 18, 18);
         }
@@ -99,6 +100,7 @@ class CrossLanguageTests {
                     .containsExactly(List.of(4, 5, 6), List.of(2, 4, 6), List.of(4, 5, 6));
             assertThat(balanced).extracting(CrossLanguageEvaluation.Result::excessUnits)
                     .containsExactly(44L, 15L, 36L);
+            assertThat(balanced).extracting(CrossLanguageEvaluation.Result::exposedUnits).containsExactly(10L, 2L, 10L);
             assertThat(balanced).extracting(CrossLanguageEvaluation.Result::exact).containsExactly(18, 15, 17);
             assertThat(balanced).extracting(CrossLanguageEvaluation.Result::covered).containsExactly(20, 20, 20);
         }

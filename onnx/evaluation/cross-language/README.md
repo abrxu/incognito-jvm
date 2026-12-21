@@ -11,10 +11,10 @@ Every file has the same structure:
 | Group | Rows | What it contains |
 | --- | ---: | --- |
 | Clean | 6 | Only public codes and quantities: order, ticket, lot, room and incident numbers, a tracking code, a flight and item counts. These are controls. |
-| Sensitive only | 5 | An email, phone, person, CPF or document number with no public code. Line 1 of each of the Portuguese and English files is the `Envie para demo@example.org.` and `Send to demo@example.org.` pair. |
-| Both | 9 (10 in mixed) | A public code beside a sensitive value of similar shape in context, such as tracking code `BR482913` next to passport `YA482913`, or lot `220` beside a student ID. |
+| Sensitive only | 5 (4 in mixed) | An email, phone, person, CPF or document number with no public code. Line 1 of each of the Portuguese and English files is the `Envie para demo@example.org.` and `Send to demo@example.org.` pair. |
+| Both | 9 (10 in mixed) | A public code and a sensitive value in the same message. English line 11 pairs order `48213` with passport `YA482913`. Line 14 in each file pairs coupon `5529982` with student ID `2024118833`. |
 
-Each file has 14 positive rows with 21 labeled spans. Types are `PERSON`, `EMAIL`, `PHONE`, `CPF`, `CNPJ` and `DOCUMENT`. Emails use reserved example domains and phones use the fictional 555-0100 range. The CPF and CNPJ values fail their checksums. [SHA256SUMS](SHA256SUMS) freezes the files. I wrote and labeled them before running any detector and did not edit them after the first run. Another reviewer has not checked the labels.
+Each file has 14 positive rows with 21 labeled spans. Types are `PERSON`, `EMAIL`, `PHONE`, `CPF`, `CNPJ` and `DOCUMENT`. Emails use reserved example domains and phones use the fictional 555-0100 range. The CPF and CNPJ values fail their checksums. [SHA256SUMS](SHA256SUMS) freezes the files. I wrote and labeled them before running any detector and did not edit them after the first run. The labels follow the intake convention of grouping passports and driver’s licenses under `DOCUMENT`.
 
 The Portuguese and English files deliberately reuse the same public codes, so the three inputs are not independent samples.
 
@@ -66,11 +66,11 @@ The run used the repository at `56d1065` plus this change, Microsoft OpenJDK 21.
 ## What the rows show
 
 - The PT-BR model never flagged a control and never masked text outside a label, on all three inputs. Its cost is exposure: it left 34 of 290 labeled units visible in English and 28 of 308 in mixed messages, and covered 18 of 21 spans in each.
-- The English model flagged three of six controls in every input and caused all of the excess masking. It tagged numbers and codes as `ADDRESS` or `PASSPORT`: for example `7731`, `220`, `4`, `30` and `AZ 4512`. It also tagged the imperative verbs `Envie` and `Encaminhe` and the noun `aluna` as `PERSON`. The `Envie para demo@example.org.` example reproduced in Portuguese line 1 and in mixed line 1.
+- The English model flagged three of six controls in every input and caused all of the excess masking. It tagged numbers and codes as `ADDRESS` or `PASSPORT`: for example `7731`, `220`, `4`, `30` and `AZ 4512`. It also tagged the imperative verbs `Envie` and `Encaminhe` and the noun `aluna` as `PERSON`. On Portuguese and mixed line 1 it masked `Envie` along with the email. Both balanced profiles masked only the email in the paired English example, `Send to demo@example.org.`. This comparison row counts as positive because it contains an email.
 - The English model's controls were not limited to Portuguese input. On English input it flagged the lot and ticket row (line 2), the tracking code (line 4) and the incident number (line 6).
 - The English model covered 20 of 21 spans in every input and exposed the fewest units on English input (2 of 290). The PT-BR model on English input exposed 34 units but flagged no control.
 - Rules alone flagged no control and masked nothing extra, but exposed 27% to 39% of labeled units. They are not a replacement for either model on this set.
-- The gap between covered and exact is mostly type. Both models labeled the passport `YA482913` as `PASSPORT` (or `RG` for the PT-BR model on Portuguese line 9) where the fixture says `DOCUMENT`, so they masked the value and missed the exact match. Compare covered and exposed units to judge protection.
+- The gap between covered and exact is mostly type. Both balanced profiles returned `PASSPORT` on English line 7 and `DRIVER_LICENSE` on English line 9. These correct subtypes miss the exact match against `DOCUMENT`. On Portuguese line 9, the PT-BR profile returned `RG` for a passport, a genuine type error. All three examples have full coverage. Compare covered and exposed units to judge protection.
 
 ## Limits
 
