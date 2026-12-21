@@ -45,6 +45,16 @@ class FirstNameTests {
         assertThat(PtBrDetector.isRepeatedName("Rosa escolheu a cor rosa.", 4, scores)).isFalse();
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"escolheu", "preferiu", "selecionou"})
+    void checksTheFirstStandaloneRepetitionAfterAColorChoice(String verb) {
+        float[] scores = {5, 2, 0};
+        String subject = "Rosa " + verb;
+        assertThat(PtBrDetector.isRepeatedName(subject + " a cor rosa para pintar a rosa.", 4, scores)).isTrue();
+        assertThat(PtBrDetector.isRepeatedName(subject + " a cor rosa-claro para a rosa.", 4, scores)).isFalse();
+        assertThat(PtBrDetector.isRepeatedName(subject + " uma rosa da cor rosa.", 4, scores)).isFalse();
+    }
+
     @Test
     void usesTheWholeWordWhenTokenizedIntoSeveralPieces() {
         String text = "Amparo encontrou no coral o amparo de que precisava.";
@@ -87,6 +97,8 @@ class FirstNameTests {
         try (var model = new PtBrDetector(Path.of(System.getProperty("incognito.ptbr.directory")))) {
             var detector = DetectionProfile.BALANCED.detector(model);
             assertThat(detector.detect("Rosa escolheu a cor rosa.")).containsExactly(new Hit("PERSON", 0, 4));
+            assertThat(detector.detect("Rosa escolheu a cor rosa para pintar a rosa."))
+                    .containsExactly(new Hit("PERSON", 0, 4));
             assertThat(detector.detect("Rosa Lima escolheu a cor rosa.")).containsExactly(new Hit("PERSON", 0, 9));
             assertThat(detector.detect("Santos abriu uma exposição de imagens de santos de madeira.")).isEmpty();
             assertThat(detector.detect("Esmeralda abriu sua quinta franquia de joias de esmeralda.")).isEmpty();

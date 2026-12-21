@@ -15,7 +15,7 @@ public final class PtBrDetector extends WordPieceDetector {
     private static final Pattern REPEATED = Pattern.compile(
             "\\A(\\p{Lu}\\p{Ll}{2,22})(?:\\h{1,4}(\\p{Ll}{2,18}(?:ou|eu|iu))\\b"
                     + "|,\\h{1,4}(?:(?:a|o)\\h{1,4})?(?:você|tu|seu|sua|teu|tua)\\b)"
-                    + "[^.!?\\r\\n]{0,120}\\b(?<!\\p{Pd})(?=\\p{Ll}{3,23}\\b)(?iu:(\\1))\\b(?!\\p{Pd})",
+                    + "[^.!?\\r\\n]{0,120}?\\b(?<!\\p{Pd})(?=\\p{Ll}{3,23}\\b)(?iu:(\\1))\\b(?!\\p{Pd})",
             Pattern.UNICODE_CHARACTER_CLASS);
     private static final Pattern COLOR_CHOICE = Pattern.compile("\\h{1,4}(?:a\\h{1,4})?cor\\h{1,4}");
 
