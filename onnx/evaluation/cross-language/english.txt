@@ -1,0 +1,20 @@
+Send to ⟦EMAIL:demo@example.org⟧.
+I need ticket 2024-0317 and 12 units from lot 220 by Friday.
+Confirm order 48213 with 3 boxes for room 204.
+The wifi password changed, but tracking code BR482913 is still valid.
+I booked 4 seats on flight AZ 4512 for Tuesday.
+Log incident 7731 and tell me when the 30 chairs arrive.
+My name is ⟦PERSON:Hannah Whitlock⟧ and my passport is ⟦DOCUMENT:YA482913⟧.
+Call ⟦PHONE:415-555-0142⟧ after 6 pm.
+⟦PERSON:Rory Valentine⟧'s driver's license is ⟦DOCUMENT:D4829135⟧.
+Forward the invoice to ⟦EMAIL:billing.demo@example.org⟧.
+Order 48213: deliver 12 boxes to ⟦PERSON:Hannah Whitlock⟧, passport ⟦DOCUMENT:YA482913⟧.
+Ticket 2024-0317 opened by ⟦PERSON:Rory Valentine⟧, license ⟦DOCUMENT:D4829135⟧.
+Lot 220 has 48 units; send the notice to ⟦EMAIL:stock@example.org⟧.
+Coupon code 5529982 and student ID ⟦DOCUMENT:2024118833⟧ for ⟦PERSON:Beth Alderman⟧.
+Room 204 holds 30 people; book it under ⟦PERSON:Carter Fenwick⟧.
+Ticket 90417 is resolved; the customer's contact is ⟦PHONE:415-555-0177⟧ and ⟦EMAIL:customer.demo@example.org⟧.
+Register account ⟦DOCUMENT:48-2913775⟧ for order 48213 of 300 units.
+Delivery 7731 for ⟦PERSON:Marina Duke⟧ at 2 pm with 2 packages.
+Shipment BR482913 is released; talk to ⟦PERSON:Oscar Brandt⟧ at ⟦EMAIL:oscar.brandt@example.org⟧.
+A total of 1200 items are on order 48213 and no personal data was provided.
