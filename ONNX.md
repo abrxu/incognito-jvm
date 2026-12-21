@@ -159,7 +159,7 @@ For a call and for a subscribed stream, the 511-piece message fails with `DETECT
 ```sh
 ./setup-models
 models="$HOME/.cache/incognito/models"
-./mvnw -o -pl starter -am test -Dtest=ReviewedStreamingTests -Dsurefire.failIfNoSpecifiedTests=false \
+./mvnw -pl starter -am test -Dtest=ReviewedStreamingTests -Dsurefire.failIfNoSpecifiedTests=false \
   -Dincognito.ptbr.directory="$models/pii-br" \
   -Dincognito.en.directory="$models/pii-distilbert-en"
 ```

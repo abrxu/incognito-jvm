@@ -10,7 +10,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 import incognito.Conversation;
@@ -92,6 +92,15 @@ class ReviewedStreamingTests {
         verifyBoundary(ENGLISH);
     }
 
+    private static Supplier<String> prepare(ChatClient client, Conversation conversation, boolean streamed, String text) {
+        var request = client.prompt().user(text).advisors(IncognitoAdvisor.conversation(conversation));
+        if (streamed) {
+            var content = request.stream().content();
+            return () -> content.blockLast(Duration.ofSeconds(30));
+        }
+        return () -> request.call().content();
+    }
+
     private void verifyBoundary(Boundary language) throws Exception {
         var directory = Path.of(System.getProperty(language.directoryProperty()));
         var counter = new WordPieceCounter(directory.resolve("vocab.txt"));
@@ -119,19 +128,18 @@ class ReviewedStreamingTests {
                         assertThat(context).hasSingleBean(language.detector());
                         var client = context.getBean(ChatClient.Builder.class).build();
                         try (var conversation = new Conversation()) {
-                            Function<String, String> ask = text -> {
-                                var request = client.prompt().user(text)
-                                        .advisors(IncognitoAdvisor.conversation(conversation));
-                                return streamed ? request.stream().content().blockLast(Duration.ofSeconds(30))
-                                        : request.call().content();
-                            };
-                            assertThat(ask.apply("Mail first@example.org today.")).isEqualTo("ok");
+                            var prior = prepare(client, conversation, streamed, "Mail first@example.org today.");
+                            assertThat(prior.get()).isEqualTo("ok");
                             assertThat(model.received).hasSize(1);
                             assertThat(reviewed).hasSize(1);
                             var history = conversation.history();
                             var graph = conversation.snapshot();
+                            var references = conversation.referencesFor("EMAIL", "first@example.org");
+                            assertThat(references).singleElement().satisfies(token ->
+                                    assertThat(history).containsExactly("Mail " + token + " today."));
 
-                            assertThatThrownBy(() -> ask.apply(overLimit))
+                            var rejected = prepare(client, conversation, streamed, overLimit);
+                            assertThatThrownBy(rejected::get)
                                     .isInstanceOfSatisfying(DispatchRejectedException.class, failure ->
                                             assertThat(failure.reason())
                                                     .isEqualTo(DispatchRejectedException.Reason.DETECTION_FAILED));
@@ -139,14 +147,16 @@ class ReviewedStreamingTests {
                             assertThat(model.received).hasSize(1);
                             assertThat(conversation.history()).isEqualTo(history);
                             assertThat(conversation.snapshot()).isEqualTo(graph);
+                            assertThat(conversation.referencesFor("EMAIL", "first@example.org")).isEqualTo(references);
                             assertThat(conversation.referencesFor("EMAIL", VALUE)).isEmpty();
 
-                            assertThat(ask.apply(atLimit)).isEqualTo("ok");
+                            assertThat(prepare(client, conversation, streamed, atLimit).get()).isEqualTo("ok");
                             assertThat(reviewed).hasSize(2);
                             assertThat(model.received).hasSize(2).containsExactlyElementsOf(reviewed);
                             assertThat(model.received.getLast()).matches(approvedPattern).doesNotContain(VALUE);
                             assertThat(conversation.history()).containsExactlyElementsOf(model.received);
-                            assertThat(conversation.referencesFor("EMAIL", VALUE)).hasSize(1);
+                            assertThat(conversation.referencesFor("EMAIL", VALUE)).singleElement().satisfies(token ->
+                                    assertThat(model.received.getLast()).endsWith(token));
                         }
                     });
         }
