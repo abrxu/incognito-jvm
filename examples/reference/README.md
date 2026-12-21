@@ -96,6 +96,10 @@ Send the two synthetic requests above. After an export interval, look for the de
 
 The [one-hour workload](MIXED.md) alternates synchronous requests and streams, replays protected history and checks each message against synthetic annotations. Both detectors run concurrently. This driver calls the advisor in process. The HTTP endpoints above keep their narrow email policy.
 
+## Offer medium and long messages under continuous overload
+
+The email endpoints above stay narrow. For the [continuous-overload comparison](OVERLOAD.md), start the service with `--spring.profiles.active=messages` and `--reference.messages.fixture=<pt.txt or en.txt>` to add `/messages/chat` and `/messages/stream`. They accept the synthetic [medium and long messages](src/test/resources/mixed) and check each protected template before the in-process model answers. The [launcher](run_overload.py) runs the whole comparison under a Docker CPU quota and writes aggregate CSV files without request bodies. Its [recorded results](../../PERFORMANCE.md#continuous-arrivals-across-window-boundaries) include the refusals and recovery.
+
 ## Exercise overload and recovery
 
 Run against one idle instance with Python 3.9+ from the repository root. No third-party Python packages are required. For RSS samples on macOS or Linux, identify the JVM with `jps -l` and pass `--pid` followed by its numeric process ID. With no PID the RSS column stays empty.

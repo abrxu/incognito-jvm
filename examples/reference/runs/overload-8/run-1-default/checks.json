@@ -1,0 +1,229 @@
+{
+  "passed": true,
+  "drain_s": 0.5496563749999837,
+  "arrivals_finished_s": 479.806,
+  "totals": {
+    "pt": {
+      "offered": 2340,
+      "completed": 2281,
+      "refused": 59,
+      "other_failures": 0,
+      "attempts": 2340,
+      "admitted": 2281,
+      "queue_full": 0,
+      "timeout": 59,
+      "dispatches": 2281,
+      "probe_requests": 22
+    },
+    "en": {
+      "offered": 2340,
+      "completed": 2340,
+      "refused": 0,
+      "other_failures": 0,
+      "attempts": 2340,
+      "admitted": 2340,
+      "queue_full": 0,
+      "timeout": 0,
+      "dispatches": 2340,
+      "probe_requests": 22
+    }
+  },
+  "checks": [
+    {
+      "name": "warm-up pt succeeds",
+      "expected": [],
+      "actual": [],
+      "passed": true
+    },
+    {
+      "name": "warm-up pt succeeds",
+      "expected": [],
+      "actual": [],
+      "passed": true
+    },
+    {
+      "name": "warm-up en succeeds",
+      "expected": [],
+      "actual": [],
+      "passed": true
+    },
+    {
+      "name": "warm-up en succeeds",
+      "expected": [],
+      "actual": [],
+      "passed": true
+    },
+    {
+      "name": "pt server attempts equal offered requests",
+      "expected": 2340,
+      "actual": 2340,
+      "passed": true
+    },
+    {
+      "name": "pt HTTP 503 equal queue-full plus admission timeouts",
+      "expected": 59,
+      "actual": 59,
+      "passed": true
+    },
+    {
+      "name": "pt model dispatches equal completed requests",
+      "expected": 2281,
+      "actual": 2281,
+      "passed": true
+    },
+    {
+      "name": "pt successful admissions equal completed requests plus other failures",
+      "expected": 2281,
+      "actual": 2281,
+      "passed": true
+    },
+    {
+      "name": "pt no other failures",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "name": "pt queue empty after the load",
+      "expected": [
+        0,
+        0
+      ],
+      "actual": [
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "name": "pt recovery probes succeed",
+      "expected": [],
+      "actual": [],
+      "passed": true
+    },
+    {
+      "name": "pt probes reach the model once each",
+      "expected": 22,
+      "actual": 22,
+      "passed": true
+    },
+    {
+      "name": "pt queue empty after the probes",
+      "expected": [
+        0,
+        0
+      ],
+      "actual": [
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "name": "en server attempts equal offered requests",
+      "expected": 2340,
+      "actual": 2340,
+      "passed": true
+    },
+    {
+      "name": "en HTTP 503 equal queue-full plus admission timeouts",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "name": "en model dispatches equal completed requests",
+      "expected": 2340,
+      "actual": 2340,
+      "passed": true
+    },
+    {
+      "name": "en successful admissions equal completed requests plus other failures",
+      "expected": 2340,
+      "actual": 2340,
+      "passed": true
+    },
+    {
+      "name": "en no other failures",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "name": "en queue empty after the load",
+      "expected": [
+        0,
+        0
+      ],
+      "actual": [
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "name": "en recovery probes succeed",
+      "expected": [],
+      "actual": [],
+      "passed": true
+    },
+    {
+      "name": "en probes reach the model once each",
+      "expected": 22,
+      "actual": 22,
+      "passed": true
+    },
+    {
+      "name": "en queue empty after the probes",
+      "expected": [
+        0,
+        0
+      ],
+      "actual": [
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "name": "pt every offered request completed or failed explicitly",
+      "expected": 2340,
+      "actual": 2340,
+      "passed": true
+    },
+    {
+      "name": "en every offered request completed or failed explicitly",
+      "expected": 2340,
+      "actual": 2340,
+      "passed": true
+    },
+    {
+      "name": "every scrape and window boundary sampled",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "name": "both detectors drained",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "service logs contain no message content",
+      "expected": [],
+      "actual": [],
+      "passed": true
+    },
+    {
+      "name": "no container OOM kill",
+      "expected": [
+        "oom_kill 0"
+      ],
+      "actual": [
+        "oom_kill 0"
+      ],
+      "passed": true
+    }
+  ]
+}

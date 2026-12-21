@@ -15,6 +15,7 @@ import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Profile;
 import reactor.core.publisher.Flux;
 
 @SpringBootApplication
@@ -27,11 +28,13 @@ public class ReferenceApplication {
     }
 
     @Bean
+    @Profile("!messages")
     DispatchReview review() {
         return candidate -> EMAIL_TOKEN.matcher(candidate).matches();
     }
 
     @Bean
+    @Profile("!messages")
     ChatModel localModel(MeterRegistry registry) {
         return new LocalModel(registry.counter("reference.model.dispatches"));
     }
