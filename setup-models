@@ -10,8 +10,8 @@ if [ "${1:-}" = "--offline" ]; then
 fi
 case "$#:${1:-}" in
     0:) selection=--recommended ;;
-    1:pii-br|1:pii-distilbert-en) selection=--model=$1 ;;
-    *) echo "Usage: ./setup-models [--offline] [pii-br|pii-distilbert-en]" >&2; exit 2 ;;
+    1:pii-br|1:pii-distilbert-en|1:ner-es) selection=--model=$1 ;;
+    *) echo "Usage: ./setup-models [--offline] [pii-br|pii-distilbert-en|ner-es]" >&2; exit 2 ;;
 esac
 
 set -- -q -f model-setup/pom.xml compile org.codehaus.mojo:exec-maven-plugin:3.6.3:java \

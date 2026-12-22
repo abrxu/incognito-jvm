@@ -36,6 +36,10 @@ The model card declares MIT and names [BERTimbau Base](https://huggingface.co/ne
 
 The [pinned DistilBERT v5 model card](https://huggingface.co/ChadTollison/pii-distilbert-v5/blob/65dff25ab51fd09349796ef93223d0f88e9a8951/README.md) declares Apache-2.0. The installer downloads only `onnx/model_quantized.onnx` and `vocab.txt` and checks both digests. It does not install an upstream Python package. The model card describes its base checkpoint and training sources, including Ai4Privacy and NVIDIA datasets under CC BY 4.0, Gretel under Apache-2.0 and generated sentences. No training datasets are included. Check the separate rights, attribution and notice obligations for the actual deployment or redistribution method.
 
+## Separately provisioned Spanish name recognition
+
+The optional `ner-es` download uses the [pinned ONNX Community export](https://huggingface.co/onnx-community/bert-base-multilingual-cased-ner-hrl-ONNX/tree/cfe67b1c1c4c91c1b26ac192955fc0971e62d8c8) of [Davlan multilingual NER](https://huggingface.co/Davlan/bert-base-multilingual-cased-ner-hrl). The export's model card lists AFL-3.0. Review the upstream terms and training sources for your deployment. The installer verifies the quantized ONNX file and vocabulary. Neither is bundled.
+
 ## Maven Central distribution
 
 The [release bundle](RELEASE.md) contains two parent POMs and eight library modules with their sources and Javadoc. It excludes the demo, independent examples, trained weights and vocabularies. ONNX Runtime and framework dependencies are resolved separately by the consuming build. Applications that assemble a fat JAR or container need their own inventory.

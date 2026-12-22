@@ -118,13 +118,17 @@ abstract class WordPieceDetector implements Detector, AutoCloseable {
             if (!(output.get(0).getValue() instanceof float[][][] logits) || logits.length != 1) {
                 throw new IllegalStateException("Invalid prediction tensor");
             }
-            var hits = decode(pieces, logits[0], types);
+            var hits = predictions(pieces, logits[0]);
             return refineLeadingName(text, pieces.getFirst(), logits[0][1], hits)
                     .stream().map(hit -> nameBounds(text, hit)).toList();
         }
         catch (OrtException ex) {
             throw new IllegalStateException("local inference failed", ex);
         }
+    }
+
+    List<Hit> predictions(List<CasedWordPiece.Piece> pieces, float[][] logits) {
+        return decode(pieces, logits, types);
     }
 
     // Decode validates all scores first. Row zero belongs to the leading special token.

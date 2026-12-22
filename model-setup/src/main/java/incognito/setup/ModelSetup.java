@@ -31,9 +31,10 @@ public final class ModelSetup {
     private static final String USAGE = """
             Usage: ModelSetup --recommended|--model=NAME [--offline=true|false]
                or: ModelSetup DIRECTORY NAME --offline=true|false
-            NAME must be pii-br or pii-distilbert-en""";
+            NAME must be pii-br, pii-distilbert-en or ner-es""";
     private static final String VOCAB = "vocab.txt";
     private static final String ENGLISH_VOCAB_HASH = "eeaa9875b23b04b4c54ef759d03db9d1ba1554838f8fb26c5d96fa551df93d02";
+    private static final String SPANISH_VOCAB_HASH = "fe0fda7c425b48c516fc8f160d594c8022a0808447475c1a7c6d6479763f310c";
 
     private ModelSetup() {}
 
@@ -162,6 +163,10 @@ public final class ModelSetup {
             case "pii-distilbert-en" -> new Model("ChadTollison/pii-distilbert-v5", "65dff25ab51fd09349796ef93223d0f88e9a8951",
                     "model_quantized.onnx", "d4b83e05c192ef949fb84889afbbf9b321d0ca580e9b82f509c913867f3755ac",
                     VOCAB, ENGLISH_VOCAB_HASH, ENGLISH_VOCAB_HASH);
+            case "ner-es" -> new Model("onnx-community/bert-base-multilingual-cased-ner-hrl-ONNX",
+                    "cfe67b1c1c4c91c1b26ac192955fc0971e62d8c8",
+                    "model_quantized.onnx", "1213fdd405d295768b0d41d8214062f2f278f0e3acff6af67d8fd47360d2be0f",
+                    VOCAB, SPANISH_VOCAB_HASH, SPANISH_VOCAB_HASH);
             default -> throw new IllegalArgumentException(USAGE);
         };
     }

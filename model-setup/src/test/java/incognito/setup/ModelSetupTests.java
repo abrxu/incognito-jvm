@@ -190,6 +190,9 @@ class ModelSetupTests {
             var english = models.resolve("pii-distilbert-en");
             assertThatThrownBy(() -> ModelSetup.main(new String[]{"--model=pii-distilbert-en", "--offline=true"}))
                     .isInstanceOf(IOException.class).hasMessageContaining(english.toString());
+            var spanish = models.resolve("ner-es");
+            assertThatThrownBy(() -> ModelSetup.main(new String[]{"--model=ner-es", "--offline=true"}))
+                    .isInstanceOf(IOException.class).hasMessageContaining(spanish.toString());
             assertThat(root).isEmptyDirectory();
 
             Files.createDirectories(english);
