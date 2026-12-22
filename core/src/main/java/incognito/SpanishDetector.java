@@ -173,7 +173,8 @@ final class SpanishDetector implements Detector {
     private static final String BLOCK_LOT = "(?:manzana|mz\\.?)" + GAP + "(?:[a-z](?:-?\\d{1,3})?|\\d{1,3}[a-z]?)"
             + SEPARATOR + "(?:lote|lt\\.?)" + GAP + "(?:" + MARKER + SPACE + ")?\\d{1,4}(?:-?[a-z])?" + WORD_END;
     private static final String STREET_PREFIX = streetPrefix(false);
-    private static final String NEXT_STREET = STREET_PREFIX + "(?:" + MARKER + SPACE + ")?\\d";
+    private static final String STREET_NUMBER = alternatives("(?:" + MARKER + SPACE + ")?\\d", BLOCK_LOT);
+    private static final String NEXT_STREET = STREET_PREFIX + STREET_NUMBER;
 
     private static final String AREA_LABEL = "(?:barrio|colonia|col|conjunto|urb|urbanizaci" + O + "n|distrito|comuna)";
     private static final String POSTAL_LABEL = "(?:c\\.?" + SPACE + "p\\.?|c" + O + "digo postal)";
@@ -196,8 +197,8 @@ final class SpanishDetector implements Detector {
             + "|(?:" + NAMED_AREA + SEPARATOR + "|(?<cue>" + ADDRESS_CUE + "))?(?<plot>" + BLOCK_LOT + "))"
             + "(?:" + SEPARATOR + UNIT + "){0,4}+" + FIELD_END);
     // A locality may contain a unit or street word, e.g. La Torre or Plaza Mayor.
-    private static final String POSTAL_PART = "(?!" + ADDRESS_LABEL + "|" + streetPrefix(true) + "(?:" + MARKER + SPACE
-            + ")?\\d)" + STREET_PART + PART_END;
+    private static final String POSTAL_PART = "(?!" + ADDRESS_LABEL + "|" + streetPrefix(true) + STREET_NUMBER
+            + ")" + STREET_PART + PART_END;
     private static final Pattern POSTAL_CITY = Pattern.compile("(?iu)" + SEPARATOR + POSTAL_PART
             + "(?:" + GAP + POSTAL_PART + "){0,5}+(?:" + GAP + "d\\.c\\.)?+");
     private static final Pattern PLACE_END = Pattern.compile("(?iu)" + PLACE_BOUNDARY);
