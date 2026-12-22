@@ -26,7 +26,9 @@ sh examples/verify.sh reference
 docker pull eclipse-temurin:25-jre
 ```
 
-The launcher never builds or downloads anything. Keep the JAR and models unchanged until it exits. Leave other heavy work off the host while a run is in progress and record what else was running, because the container quota does not isolate the machine.
+The launcher never builds or downloads anything. Keep the JAR, fixtures, weights and vocabularies unchanged until it exits. Leave other heavy work off the host while a run is in progress and record what else was running, because the container quota does not isolate the machine.
+
+Before contacting Docker, the launcher checks that the JAR, both fixtures, `pii-br/model_int8.onnx`, `pii-distilbert-en/model_quantized.onnx` and each model's `vocab.txt` are readable, nonempty files. It mounts the four detector files individually and read-only, so the cache directories can stay private. The container user (UID and GID 65534) needs read access to all mounted files and traversal access to the fixture directory. The detectors verify the model and vocabulary digests during startup.
 
 ## Smoke test and full comparison
 
@@ -48,6 +50,8 @@ Use `--models` for another model cache, `--pt-model` and `--en-model` for other 
 ## How each run is arranged
 
 One container per run holds a Portuguese and an English JVM, each with a fixed 256 MiB heap and pre-touch. The container has a CPU quota of two cores, a 3 GiB memory limit with no swap, a read-only root filesystem, dropped capabilities and no new privileges. Its ports are published on `127.0.0.1` only, and the Python driver runs on the host outside the quota. The services listen on all container interfaces so Docker can publish them. Do not enable body logging or expose these ports. The logger that reports each refused stream is switched off for both settings because its stack traces would add CPU cost in proportion to the number of refusals.
+
+The launcher creates a uniquely named container and uses only the full ID returned by a successful creation for startup, port discovery, sampling and removal. Both services share a 180-second health check deadline. The launcher attempts removal even if startup or port discovery fails. If Docker fails to confirm removal, the launcher exits with an error identifying the ID. If creation times out or returns no usable ID, the launcher stops without attempting removal by name. Inspect the Docker host for a possible leftover container in that case.
 
 | Setting | `incognito.onnx.intra-op-threads` | `incognito.onnx.max-concurrent-inferences` |
 | --- | ---: | ---: |
@@ -91,17 +95,21 @@ Each run directory `run-<n>-<setting>` holds:
 | `samples.csv` | The 0.5-second gauge and counter samples |
 | `requests.csv.gz` | One row per arrival: scheduled offset, lag, latency, outcome, endpoint and fixture line. No request or response bodies |
 | `checks.json` | Exact totals per language and every check |
-| `provenance.json` | JAR, fixture and model digests, image, JDK, kernel, cgroup limits, host load and settings |
+| `provenance.json` | JAR, fixture, model and vocabulary digests, image, JDK, kernel, cgroup limits, host load and settings |
 | `service.log` | Both JVMs' output |
+
+New runs keep `model_sha256` keyed by language and add `vocab_sha256` with the same keys. Linux reports the CPU model from `/proc/cpuinfo` and the fraction of elapsed CPU time spent idle from two aggregate `/proc/stat` samples one second apart. This excludes I/O wait from idle time and avoids counting guest time twice. macOS uses `sysctl` and the last of two `top` samples. If a measurement is unavailable, the launcher falls back to the machine architecture for the CPU and records `null` for idle time. Both host snapshots count only other running containers and sum their Docker CPU percentages.
+
+Run `python3 -m unittest discover -s examples/reference -p test_run_overload.py` to test the launcher without contacting Docker or starting a workload.
 
 ## Recorded results
 
 The [aggregate results and conclusions](../../PERFORMANCE.md#continuous-arrivals-across-window-boundaries) come from two sequences. Their complete archives are in [`runs/overload-8`](runs/overload-8/README.md) and [`runs/overload-12`](runs/overload-12/README.md).
 
-The measured JAR in all eight runs has SHA-256 `c1920e77e2e3d1c321dc4aa4cd7eb9333c84977209fc6eff62bc945e0711754b`. Its application files and dependency contents match a clean build of [fd904d0](https://github.com/abrxu/incognito-jvm/commit/fd904d0aaba409228c58680bac2f9bd6e5836b67), including the unpacked Incognito libraries. Use that revision to rebuild the measured service. The subsequent integration of main changed both detectors. The archived measurements predate those changes. The original runs recorded no driver digest. New runs record both Python script digests.
+The measured JAR in all eight runs has SHA-256 `c1920e77e2e3d1c321dc4aa4cd7eb9333c84977209fc6eff62bc945e0711754b`. Its application files and dependency contents match a clean build of [fd904d0](https://github.com/abrxu/incognito-jvm/commit/fd904d0aaba409228c58680bac2f9bd6e5836b67), including the unpacked Incognito libraries. Use that revision to rebuild the measured service. The subsequent integration of main changed both detectors. The archived measurements predate those changes. The original runs recorded no driver or vocabulary digests and included the experiment container in the final host count and CPU sum. New runs also record both Python script digests.
 
 To verify the published tables and request counts without Docker, run `python3 -m unittest discover -s examples/reference -p test_overload_archives.py` from the repository root.
 
 ## Limits
 
-The services use the fixed-answer model of the reference application. They do not measure remote model latency, client cancellation, conversation history or long-term memory growth. The host runs macOS with Docker in a Linux virtual machine, so the quota and the virtual machine's scheduling both affect throttling. Compare only runs from one host and one sequence. Repeat the sequence with the settings reversed before drawing a conclusion, as the default order does.
+The services use the fixed-answer model of the reference application. They do not measure remote model latency, client cancellation, conversation history or long-term memory growth. The archived runs used macOS with Docker in a Linux virtual machine, so the quota and the virtual machine's scheduling both affect throttling. Compare only runs from one host and one sequence. Repeat the sequence with the settings reversed before drawing a conclusion, as the default order does.
