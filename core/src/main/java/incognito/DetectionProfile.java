@@ -39,18 +39,27 @@ public enum DetectionProfile {
             + "|warehouse\\h{1,4}(?:bin|lot))";
     // Keep the inventory grammar in sync across the rules and the model. Only the model
     // can return fragments and additional code formats. A generic tag needs an adjacent object.
-    private static final String MARKED_OBJECT = "(?:" + EQUIPMENT
-            + "|truck|cart|cabinet|shelf|rack|crate|box|fan|gun|drill|saw|press|scale|wrench|scanner|printer|laptop)"
+    private static final String PHYSICAL_OBJECT = "(?:" + EQUIPMENT
+            + "|truck|cart|cabinet|shelf|rack|crate|box|fan|gun|drill|saw|press|scale|wrench|scanner|printer|laptop"
+            + "|unit|component|device|assembly|appliance|panel|fixture|module|frame)";
+    private static final String MARKED_OBJECT = PHYSICAL_OBJECT
             + "\\h{1,4}(?:marked|labell?ed|stamped|engraved|s/n"
             + "|(?:with|bearing)\\h{1,4}(?:(?:a|the)\\h{1,4})?"
             + "(?:(?:red|yellow|green|blue|black|white|orange|metal|plastic)\\h{1,4})?"
             + "(?:tag|label|stamp|stencil|plate))";
+    // Require a physical object even when a short location phrase separates it from the serial.
+    private static final String ATTACHED_LABEL = "(?:" + PHYSICAL_OBJECT
+            + "\\h{1,4}(?:(?:in|on|at|by|behind|under)\\h{1,4}(?:the\\h{1,4})?[a-z]{2,20}\\h{1,4})?"
+            + "(?:bears|bearing)\\h{1,4}(?:the\\h{1,4})?serial\\h{1,4}(?:number|no\\.?)"
+            + "|asset tag\\h{1,4}on\\h{1,4}(?:the\\h{1,4})?(?:[a-z]{2,16}\\h{1,4})?"
+            + PHYSICAL_OBJECT + "\\h{1,4}(?:reads|says|shows))";
     // Require a physical object or explicit inventory wording. Bare serials remain protected.
     private static final String EQUIPMENT_LABEL = "\\b(?:(?:equipment|warehouse)\\h{1,4}id"
             + "|(?:with|under|by|bearing)\\h{1,4}(?:the\\h{1,4})?(?:asset tag|inventory code|sku|barcode)"
             + "|catalog(?:ue)?\\h{1,4}(?:number|item|code|no\\.?)"
             + "|(?:boxes|cartons|cases|pallets|crates|units)\\h{1,4}of\\h{1,4}product"
-            + "|" + MARKED_OBJECT + "|" + EQUIPMENT
+            + "|(?:listed|indexed|catalogu?ed|stocked)\\h{1,4}under\\h{1,4}(?:part|" + PRODUCT_LABEL + ")"
+            + "|" + ATTACHED_LABEL + "|" + MARKED_OBJECT + "|" + EQUIPMENT
             + "(?:['’]s)?[\\h,:]{1,4}(?:" + PRODUCT_LABEL + "|asset tag|" + ID_QUALIFIER
             + "\\h{1,4}(?:no\\.?|number|id|code)))[\\h:#]{1,6}(?:is\\h{1,4})?";
     // A bare asset field needs a maintenance status on its right.
@@ -61,6 +70,8 @@ public enum DetectionProfile {
             "(?i)(?:" + EQUIPMENT_LABEL + "|(?:\\A|[,;|\\t\\r\\n])\\h{0,4}(?:" + ASSET_FIELD
                     + "|" + PRODUCT_LABEL + "[\\h:#]{1,6}(?=" + GROUPED_CODE
                     + "(?:[;,]?\\h{1,4}(?:sold|priced|in stock)\\b|\\h{1,4}[-–—|]\\h{1,4}\\p{L}|[.]?\\h{0,4}\\z|[.]\\h))"
+                    + "|part[\\h:#]{1,6}(?=" + GROUPED_CODE
+                    + "\\h{1,4}\\|\\h{0,4}(?:qty\\.?|quantity)[\\h:=]{1,6}\\d{1,6}\\b)"
                     + "|use\\h{1,4}part\\h{1,4}(?=\\d{3}-\\d{2}-\\d{4}\\h{1,4}for\\b)"
                     + "|part\\h{1,4}(?=\\d{3}-\\d{2}-\\d{4}\\h{1,4}(?:supersedes|replaces|fits)\\b))"
                     + ")(" + GROUPED_CODE + ")" + CODE_END);

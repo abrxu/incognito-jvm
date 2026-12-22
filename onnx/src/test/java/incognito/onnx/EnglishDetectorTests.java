@@ -38,6 +38,9 @@ class EnglishDetectorTests {
         try (var detector = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
             for (var text : List.of("The pump marked 000-47-2385.",
                     "Box of parts (catalog no. 014859372), unopened.",
+                    "The accessory is indexed under part 000-47-2385.",
+                    "The motor in the shed bears serial number 000-47-2385.",
+                    "Part 000-47-2385 | qty: 4",
                     "Stock item 00-1826745 — replacement fuse.")) {
                 assertThat(detector.detect(text)).as(text).isEmpty();
             }

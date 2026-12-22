@@ -11,6 +11,27 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class DetectionProfileTests {
 
     @Test
+    void distinguishesCatalogEntriesAndAttachedLabelsFromPrivateRecords() {
+        var rules = DetectionProfile.PERFORMANCE.detector(null);
+        for (var text : List.of("The accessory is indexed under part 000-47-2385.",
+                "The kit is listed under stock code 000-47-2385.",
+                "Part 000-47-2385 | qty: 4", "Hinges | part 000-47-2385 | quantity 2",
+                "The motor in the shed bears serial number 000-47-2385.",
+                "The asset tag on the spare unit reads 000-47-2385.")) {
+            assertThat(rules.detect(text)).as(text).isEmpty();
+        }
+        for (var text : List.of("The record was filed under part 000-47-2385.",
+                "The kit is listed under stock code 000-47-2385. It doubles as a student ID.",
+                "The document bears serial number 000-47-2385.", "It has serial number 000-47-2385.",
+                "Part 000-47-2385 | pending", "Part 000-47-2385 | qty 3. Call me.",
+                "The asset tag on the laptop reads 000-47-2385. This is an SSA number.")) {
+            int start = text.indexOf("000");
+            assertThat(rules.detect(text)).as(text).containsExactly(new Detector.Hit("SSN", start, start + 11));
+        }
+        assertThat(rules.detect("Part 415-555-0139 | qty 2")).containsExactly(new Detector.Hit("PHONE", 5, 17));
+    }
+
+    @Test
     void retainsInventoryValuesUsedAsPrivateIdentifiers() {
         var rules = DetectionProfile.PERFORMANCE.detector(null);
         String field = "The drill marked 000-47-2385.";
