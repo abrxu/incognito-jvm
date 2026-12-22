@@ -138,6 +138,10 @@ class PrintedSampleTests {
     @EnabledIfSystemProperty(named = "incognito.es.directory", matches = ".+")
     void spanishNames() throws Exception {
         var directory = Path.of(System.getProperty("incognito.es.directory"));
+        if (Boolean.getBoolean("incognito.ocr.pairs")) {
+            PrintedSample.reportModel("spanish", directory, "model_quantized.onnx",
+                    NAME_SAMPLES.toArray(PrintedSample[]::new));
+        }
         try (var model = new SpanishDetector(directory)) {
             var detector = PrintedSample.spanishWithNames(model);
             for (var sample : NAME_SAMPLES) {
