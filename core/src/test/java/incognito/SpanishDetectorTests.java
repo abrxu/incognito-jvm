@@ -36,6 +36,36 @@ class SpanishDetectorTests {
     }
 
     @Test
+    void acceptsDecomposedAccentsInCuesAndValues() {
+        assertValue("PHONE", "Tele\u0301fono: ", "600 00 00 00");
+        assertValue("DATE_OF_BIRTH", "Naci\u0301 el ", "7 de septiembre de 1991");
+        assertValue("DOCUMENT", "Ce\u0301dula de ciudadani\u0301a nu\u0301mero ", "1.000.000.003");
+        assertValue("PERSON", "Nombre: ", "Noé del Río");
+        assertValue("PERSON", "Nombre: ", "Noe\u0301 del Ri\u0301o");
+    }
+
+    @Test
+    void handlesAFieldSeparatorAfterTheVerb() {
+        assertValue("PHONE", "Mi teléfono es: ", "600 00 00 00");
+        assertValue("PERSON", "Mi nombre es: ", "Ana Sol");
+        assertValue("DOCUMENT", "Mi DNI es: ", "00000000Z");
+        assertValue("DATE_OF_BIRTH", "Mi fecha de nacimiento es: ", "2/1/1991");
+        assertVisible("Mi nombre esconde un secreto", "DNI especial: 00000000Z");
+    }
+
+    @Test
+    void keepsTimesAndSchedulesOutsidePhoneValues() {
+        for (String number : List.of("+34 910 000 004", "+52 (55) 0000 0005", "600 00 00 00")) {
+            String prefix = "Teléfono: ";
+            for (String suffix : List.of(" 24/7", " 09:00-18:00", " 2/3/2026")) {
+                String text = prefix + number + suffix;
+                assertThat(spanish.detect(text)).as(text).containsExactly(
+                        new Detector.Hit("PHONE", prefix.length(), prefix.length() + number.length()));
+            }
+        }
+    }
+
+    @Test
     void recognizesInternationalNumbersAndCuedLocalNumbers() {
         assertValue("PHONE", "Llama al ", "600 00 00 00");
         assertValue("PHONE", "Teléfono móvil: ", "600-000-001");
@@ -78,6 +108,26 @@ class SpanishDetectorTests {
                 new Detector.Hit("DATE_OF_BIRTH", 52, 62));
         assertThat(spanish.detect("Me llamo Ana Luz ANA+test@example.org")).containsExactly(
                 new Detector.Hit("PERSON", 9, 16));
+    }
+
+    @Test
+    void separatesDocumentsAndContactLabelsFromNamesAndCities() {
+        assertAdjacent("Nombre: ", "PERSON", "Ana", " Cédula de ciudadanía: ", "DOCUMENT", "1.000.000.003");
+        assertAdjacent("Nombre: ", "PERSON", "Ana", " Documento nacional de identidad: ", "DOCUMENT", "00000002");
+        assertAdjacent("Nombre: ", "PERSON", "Luz", " RUN ", "DOCUMENT", "00.000.005-K");
+        assertAdjacent("Nombre: ", "PERSON", "Ámbar", " Pasaporte número ", "PASSPORT", "ZZZ000007");
+        assertAdjacent("", "ADDRESS", "Calle Sol 12, 00000 Villanube", " Teléfono: ", "PHONE", "600 00 00 00");
+        assertAdjacent("", "ADDRESS", "Calle Sol 12, 00000 Villanube", " DNI ", "DOCUMENT", "00000000Z");
+    }
+
+    @Test
+    void excludesFileNamesAndDistances() {
+        assertVisible("Nombre: Resumen Final.pdf", "Nombre: Acta Anual.docx",
+                "Evento: Carrera Popular 10 km", "Carrera Familiar 500 metros");
+        assertValue("PERSON", "Nombre: ", "Luz Marina");
+        assertValue("PERSON", "Nombre: ", "Rut Niebla");
+        assertValue("ADDRESS", "Dirección: ", "Calle Sol 12, 00000 Nacimiento");
+        assertValue("ADDRESS", "Domicilio: ", "Carrera del Sol 10");
     }
 
     @Test
@@ -126,6 +176,14 @@ class SpanishDetectorTests {
                     .isInstanceOf(IllegalArgumentException.class);
             assertThat(scope.restore(result.text(), Set.copyOf(tokens))).isEqualTo(text);
         }
+    }
+
+    private void assertAdjacent(String cue, String firstType, String first, String next, String secondType, String second) {
+        String prefix = cue + first + next;
+        String text = prefix + second;
+        assertThat(spanish.detect(text)).as(text).containsExactly(
+                new Detector.Hit(firstType, cue.length(), cue.length() + first.length()),
+                new Detector.Hit(secondType, prefix.length(), text.length()));
     }
 
     private void assertValue(String type, String cue, String value) {
