@@ -24,7 +24,7 @@ final class SpanishDetector implements Detector {
     private static final String I = "(?:í|i\\x{301}?)";
     private static final String O = "(?:ó|o\\x{301}?)";
     private static final String U = "(?:ú|u\\x{301}?)";
-    private static final String LINK = "(?:(?:es el|es|el)" + AFTER_VERB
+    private static final String LINK = "(?:(?:es el|es|el|qued" + O + "(?: como)?)" + AFTER_VERB
             + "|(?:n" + U + "mero|n\\.?[º°]|no\\.?)" + SPACE + "[:=]?)?";
     private static final String VALUE = "(?:" + FIELD + "|" + GAP + LINK + ")#?" + SPACE;
     private static final String WORD_END = "(?![\\p{L}\\p{M}\\p{N}_])";
@@ -42,12 +42,16 @@ final class SpanishDetector implements Detector {
     private static final String NIE = "[xyz][- ]?" + DIGIT + "{7}[- ]?" + LETTER;
     private static final String MARK = "(?:n" + U + "m(?:ero)?\\.?|nro\\.?|n\\.?[º°]|no\\.?)";
     private static final String NUMBER_OF = MARK + JOIN + "(?:de" + JOIN + ")?";
-    private static final String DNI_LABEL = DNI + "(?:" + SPACE + "/" + SPACE + "nie)?";
+    private static final String DNI_LABEL = DNI + "(?:" + SPACE + "/" + SPACE + "nie)?(?:," + GAP + "el)?";
+    private static final String RUC = "r\\.?u\\.?c\\.?(?: de persona natural)?";
     private static final String CEDULA_LABEL = "(?:" + CEDULA + "|c\\.?[ci]\\.?|c" + E + "dula" + JOIN
             + "de" + JOIN + "(?:ciudadan" + I + "a|identidad|extranjer" + I + "a)"
             + "|documento de identidad|" + NUMBER_OF + "documento)";
     private static final String CEDULA_NUMBER = "(?:[ve]-?)?(?:" + DIGIT + "{1,3}(?:[.\\h]" + DIGIT
-            + "{3}){2,3}|" + DIGIT + "{3}-" + DIGIT + "{7}-" + DIGIT + "|" + DIGIT + "{6,11})";
+            + "{3}){2,3}(?:-" + DIGIT + ")?|" + DIGIT + "{3}-" + DIGIT + "{7}-" + DIGIT + "|" + DIGIT + "{6,11})";
+    private static final String PASSPORT_CUE = "(?:" + NUMBER_OF + ")?pasaporte"
+            + "(?: (?:nuevo|anterior|espa[ñn]ol|chileno|argentino|mexicano|peruano|colombiano))?"
+            + "(?:\\." + GAP + "el n" + U + "mero correcto es)?";
     private static final String PASSPORT = "(?:" + LETTER + "{1,3}-?" + DIGIT + "{5,9}|(?-i:[A-Z]{1,3})"
             + GAP + DIGIT + "{5,9}|" + DIGIT + "{6,10})";
     private static final String NUMBER_VALUE = "(?:" + VALUE + "(?:" + MARK + SPACE + "[:=#]?" + SPACE
@@ -58,19 +62,25 @@ final class SpanishDetector implements Detector {
             + "octubre|noviembre|diciembre)";
     private static final String BIRTH = "(?:fecha" + JOIN + "(?:de" + JOIN + ")?nacimiento"
             + "|nacimiento|nac" + I + "|naci" + O + "|nacid[oa])";
-    private static final String WRITTEN_DATE = "\\d{1,2}" + GAP + "de" + GAP + MONTH + GAP + "del?" + GAP + "\\d{4}";
+    private static final String WRITTEN_DATE = "(?:\\d{1,2}|primero)" + GAP + "de" + GAP + MONTH
+            + GAP + "(?:del?" + GAP + "\\d{4}|del" + GAP + "\\d{2})";
+    // A short reply must directly follow the birth question, with no intervening appointment or delivery.
+    private static final String ANSWER = "(?:" + GAP + "(?:la|el)" + GAP + "(?:beb[éea]|niñ[ao]|paciente))?"
+            + "[?.]" + SPACE + "[—–-]?" + SPACE + "(?:fue" + GAP + ")?el" + GAP;
+    private static final String BIRTH_VALUE = "(?:" + ANSWER + "|(?:" + GAP + "corregida|,?" + GAP
+            + "(?:debe|tendr" + I + "a que) decir)?" + VALUE + ")";
 
     private static final String NAME = "(?:nombres?(?:" + JOIN + "(?:completos?|y" + JOIN + "apellidos?"
             + "|del" + JOIN + "(?:cliente|paciente|titular|solicitante)))?|apellidos?(?:" + JOIN + "[pm]aterno)?)";
     private static final String INTRO = "(?:me" + GAP + "llamo|mi" + GAP + NAME + GAP + "es)";
     private static final String PHONE = "(?:tel" + E + "fono(?: (?:m" + O + "vil|fijo|de contacto))?"
-            + "|m" + O + "vil|celular|tel\\.?|whatsapp"
+            + "|m" + O + "vil|celular|tel\\.?|whatsapp|mi fijo"
             + "|ll" + A + "ma(?:me|nos)? al|llamar al)";
 
     // In copied forms a number label may follow a name or city with no line break.
     // Require a field separator or a plausible value after it so "Rut" remains a possible name.
     private static final String NUMBER_LABEL = "(?:" + BIRTH + "|" + PHONE + "|" + CEDULA + "|" + DNI
-            + "|n\\.?i\\.?[fe]\\.?|pasaporte|rfc|curp|ru[tn]|cui[tl])";
+            + "|n\\.?i\\.?[fe]\\.?|" + PASSPORT_CUE + "|" + RUC + "|rfc|curp|ru[tn]|cui[tl])";
     private static final String NEXT_LABEL = "(?:(?:" + NAME + "|correo electr" + O + "nico"
             + "|direcci" + O + "n de env" + I + "o)" + FIELD
             + "|" + NUMBER_LABEL + "(?:" + FIELD + "|" + VALUE + "(?=[(+\\d]|" + RFC_LETTER + "{1,4}[- ]?\\d)))";
@@ -101,7 +111,7 @@ final class SpanishDetector implements Detector {
             + "(?:" + GAP + "(?:sur|norte|este|oeste))?(?=" + SEPARATOR + MARKER + ")";
     private static final String DISTANCE = SPACE + "(?:k|km|m|kil" + O + "metros?|metros?|millas?)" + WORD_END;
     private static final String HOUSE = "(?<marker>" + MARKER + SPACE + ")?\\d{1,6}+(?:(?<distance>[km])|[a-z])?"
-            + "(?:" + SPACE + "-" + SPACE + "\\d{1,5}+[a-z]?)?" + WORD_END + "(?!" + DISTANCE + ")";
+            + "(?:" + SPACE + "-" + SPACE + "\\d{1,5}+[a-z]?)?(?:" + GAP + "bis)?" + WORD_END + "(?!" + DISTANCE + ")";
     private static final String UNIT_LABEL = "(?:piso|puerta|bloque|torre|esc(?:alera)?|planta|oficina|casa"
             + "|depto|dpto|departamento|apto|apartamento|int(?:erior)?)";
     private static final String FLOOR = "\\d{1,2}\\.?[ºª°](?:[a-z]|" + GAP + "(?-i:[A-Z])" + WORD_END + ")?+";
@@ -112,7 +122,7 @@ final class SpanishDetector implements Detector {
     private static final Pattern ADDRESS = Pattern.compile("(?iu)" + START + STREET_PREFIX + HOUSE
             + "(?:" + SEPARATOR + UNIT + "){0,4}+" + ADDRESS_END);
 
-    private static final String AREA_LABEL = "(?:barrio|colonia|col|urb|urbanizaci" + O + "n|distrito|comuna)";
+    private static final String AREA_LABEL = "(?:barrio|colonia|col|conjunto|urb|urbanizaci" + O + "n|distrito|comuna)";
     private static final Pattern NEIGHBORHOOD = Pattern.compile("(?iu)" + SEPARATOR
             + AREA_LABEL + "\\.?(?=" + GAP + ")");
     private static final String POSTAL_LABEL = "(?:c\\.?" + SPACE + "p\\.?|c" + O + "digo postal)";
@@ -129,7 +139,9 @@ final class SpanishDetector implements Detector {
     private static final Pattern PLACE_END = Pattern.compile("(?iu)(?:" + SPACE
             + "(?:$|[.,;!?|\"'”’)}\\]–—]|\\v)|" + GAP + ADDRESS_LABEL + ")");
 
-    private static final String ROLE = "(?:client[ea]|titular(?:" + JOIN + "de" + JOIN + "la" + JOIN + "cuenta)?"
+    private static final String ROLE = "(?:client[ea]|titular(?:" + JOIN + "(?:de" + JOIN + "la" + JOIN + "cuenta"
+            + "|del" + JOIN + "(?:billete|pasaje|contrato)))?"
+            + "|acudiente(?:" + JOIN + "principal)?|responsable"
             + "|paciente|solicitante|beneficiari[oa]|pasajer[oa]"
             + "|destinatari[oa]|remitente|asesora?|agente|representante" + JOIN + "legal"
             + "|persona" + JOIN + "de" + JOIN + "contacto)";
@@ -139,13 +151,14 @@ final class SpanishDetector implements Detector {
             + JOIN + "(?:" + ROLE + "|contacto)"
             + "|(?<!(?:del?|al)" + GAP + ")(?:" + ROLE + "|contacto|firma)|(?:atendid[oa]|firmado)" + JOIN + "por)";
     private static final String SPEAKER = "(?:" + INTRO + "|" + ROLE + GAP + "(?:se llama|es)"
+            + "|mi" + GAP + "(?:hij[ao]|madre|padre|herman[ao]) se llama"
             + "|(?:te|les?|nos)" + GAP + "(?:atiende|escribe|habla|saluda)|me" + GAP + "atendi" + O + ")";
     private static final String SIGN_OFF = "(?:atentamente|atte\\.?|cordialmente|saludos(?: cordiales)?|un saludo|gracias)"
             + SPACE + "(?:[,:]" + GAP + "|[,:]?" + SPACE + "\\R" + SPACE + ")";
     private static final String COURTESY = "(?:sr(?:a|ta)?\\.?|señor(?:a|ita)?)";
     private static final String TITLE = "(?:(?:(?:el|la)" + GAP + ")?(?:" + COURTESY + "|dra?\\.?|don|doña|dña\\.)"
             + GAP + ")?+";
-    private static final String OTHER_CUE = "(?:(?:soy|a nombre de|a la atenci" + O + "n de|firmado por|fdo\\.?"
+    private static final String OTHER_CUE = "(?:(?:soy|habla|consto como|a nombre de|a la atenci" + O + "n de|firmado por|fdo\\.?"
             + "|(?:habl|contact)" + E + " con|(?<!" + STREET + "(?:de" + GAP + ")?)(?:el|la)" + GAP + COURTESY
             + ")" + AFTER_VERB + "|" + SIGN_OFF + ")";
 
@@ -335,23 +348,20 @@ final class SpanishDetector implements Detector {
             number("DOCUMENT", "n\\.?i\\.?f\\.?", "(?:" + EIGHT + "[- ]?" + LETTER + "|" + NIE + ")"),
             number("DOCUMENT", "n\\.?i\\.?e\\.?", NIE),
             number("DOCUMENT", CEDULA_LABEL, CEDULA_NUMBER),
+            number("DOCUMENT", RUC, DIGIT + "{11}(?:" + DIGIT + "{2})?"),
             number("DOCUMENT", "r\\.?u\\.?[tn]\\.?", "(?:" + DIGIT + "{7,8}|" + DIGIT
                     + "{1,2}(?:\\." + DIGIT + "{3}){2})-?[\\dkx*•]"),
             number("DOCUMENT", "c\\.?u\\.?i\\.?[tl]\\.?", DIGIT + "{2}-?" + DIGIT + "{8}-?" + DIGIT),
             number("DOCUMENT", "curp", LETTER + "{4}" + DIGIT + "{6}[hmx*•]" + LETTER + "{5}[a-z0-9*•]" + DIGIT),
             number("DOCUMENT", "rfc", "(?:" + RFC_LETTER + "|[*•]){3,4}" + DIGIT + "{6}[a-z0-9*•]{3}"),
-            number("PASSPORT", "(?:" + NUMBER_OF + ")?pasaporte(?: espa[ñn]ol)?", PASSPORT),
-            field("DATE_OF_BIRTH", BIRTH, "(?:" + BirthDateDetector.NUMERIC + "|" + WRITTEN_DATE + ")"),
+            number("PASSPORT", PASSPORT_CUE, PASSPORT),
+            match("DATE_OF_BIRTH", BIRTH + BIRTH_VALUE + "(" + BirthDateDetector.NUMERIC + "|" + WRITTEN_DATE + ")" + END),
             SpanishDetector::people,
             SpanishDetector::addresses,
             numericMatch("PHONE", "", "\\+" + INTERNATIONAL_PHONE),
             // Without a phone cue, a leading 00 can also belong to a public reference.
             number("PHONE", PHONE_LABEL, "(?:00" + INTERNATIONAL_PHONE + "|" + LOCAL_PHONE + ")"),
             numericMatch("PHONE", PHONE_LABEL + NUMBER_VALUE + LOCAL_PHONE + SPACE + "/" + SPACE, LOCAL_PHONE));
-
-    private static Detector field(String type, String cue, String value) {
-        return match(type, "(?:" + cue + ")" + VALUE + "(" + value + ")" + END);
-    }
 
     private static Detector match(String type, String expression) {
         return new RegexDetector(type, Pattern.compile("(?iu)" + START + expression), 1);

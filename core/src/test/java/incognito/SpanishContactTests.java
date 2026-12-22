@@ -99,6 +99,8 @@ class SpanishContactTests {
         String text = "DNI: 00000000Z•Tel: +34 000 000 000";
         assertThat(spanish.detect(text)).containsExactly(new Detector.Hit("DOCUMENT", 5, 14),
                 new Detector.Hit("PHONE", text.indexOf('+'), text.length()));
+        assertThat(spanish.detect("**DNI: ***0000****"))
+                .containsExactly(new Detector.Hit("DOCUMENT", 7, 16));
     }
 
     @Test

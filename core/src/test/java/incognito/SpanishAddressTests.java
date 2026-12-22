@@ -28,6 +28,8 @@ class SpanishAddressTests {
                 "Calle Sol 12, 00001 Barrio Nuevo",
                 "Calle Sol 12, 00001 Torre del Mar",
                 "Calle Sol 12, 00001 Distrito Federal",
+                "Camino Río 18 bis, apto. 5, Villa Nube",
+                "Carrera 22 # 12-34, torre 2, conjunto Villa Bruma, Ciudad Sol",
                 "Av. Bruma 8, oficina 3A, Bogotá D.C.",
                 "Calle Sol 51, piso 3º B, puerta C, Barrio El Lago",
                 "Calle Sol 20, colonia Brisa Norte, CP 00003")) {
@@ -43,7 +45,7 @@ class SpanishAddressTests {
         assertAddress("Cra 8 # 50 - 12, Villa Nube", ".");
         assertAddress("Diagonal 23 bis N° 12-34, interior 2", ".");
         for (String text : List.of("Calle 8 Sur 4-32", "Carrera 7 a las 12", "Diagonal 23 bis",
-                "Calle 25 de Mayo", "Barrio Centro, 00000 Villa Bruma", "Jirón del Alba sin número",
+                "Calle 25 de Mayo", "Barrio Centro, 00000 Villa Bruma", "Jirón del Alba sin número", "Conjunto Bruma",
                 "Carrera Popular 10K", "Carrera Popular 500m", "Calle Sol Fecha 1990",
                 "Carrera Popular 12 kilómetros", "Calle Nube 9999999", "Av. azul 55")) {
             assertThat(spanish.detect(text)).as(text).isEmpty();
