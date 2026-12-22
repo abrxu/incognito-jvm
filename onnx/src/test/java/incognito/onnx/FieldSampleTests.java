@@ -73,7 +73,7 @@ class FieldSampleTests {
         var rules = DetectionProfile.PERFORMANCE.detector(null);
         ES.check("PERFORMANCE", rules, 11, 1133, 47, new ScoreLimits(9, 6, 0, 0));
         ES.check("PERFORMANCE+SPANISH", Detector.combine(rules, Detector.spanish()),
-                59, 368, 22, new ScoreLimits(55, 7, 0, 0));
+                78, 80, 4, new ScoreLimits(73, 5, 0, 0));
     }
 
     @Test
@@ -112,15 +112,19 @@ class FieldSampleTests {
                 ScoreLimits limits) throws IOException {
             var rows = Corpus.loadBracketed(ROOT, List.of(dataset));
             var scores = new Corpus.Scores();
-            // A new success on another row must not compensate for losing a protected phone.
-            var openPhones = openPhoneRows(profile);
+            // A new success on another row must not compensate for losing a protected value.
+            var openRows = openRows(profile);
+            boolean guardValues = !language.equals("spanish") || profile.equals("PERFORMANCE+SPANISH");
+            String openType = language.equals("spanish") ? "PERSON" : "PHONE";
             int incompleteWithHits = 0;
             for (var row : rows) {
                 var hits = detector.detect(row.text());
                 var mask = scores.add(row, hits, false);
-                if (spans.size() == 1 && spans.containsKey("PHONE") && !openPhones.contains(row.line())) {
-                    assertThat(mask.fullyCovered()).as("%s %s known phones", profile, row)
-                            .containsAll(row.expected());
+                if (guardValues) {
+                    var required = row.expected().stream()
+                            .filter(hit -> !hit.type().equals(openType) || !openRows.contains(row.line()))
+                            .toList();
+                    assertThat(mask.fullyCovered()).as("%s %s known coverage", profile, row).containsAll(required);
                 }
                 if (!hits.isEmpty() && mask.exposedUnits() > 0) {
                     incompleteWithHits++;
@@ -143,12 +147,13 @@ class FieldSampleTests {
             limits.verify(suite, scores);
         }
 
-        private Set<Integer> openPhoneRows(String profile) {
+        private Set<Integer> openRows(String profile) {
             boolean rules = profile.equals("PERFORMANCE");
             return switch (language) {
                 case "portuguese" -> rules ? Set.of(10, 23, 32, 39, 43, 44, 46) : Set.of(10, 32, 39, 46);
                 case "english" -> rules ? Set.of(14, 24, 33, 37) : Set.of();
-                default -> Set.of();
+                case "spanish" -> Set.of(17, 28, 45, 65);
+                default -> throw new IllegalArgumentException(language);
             };
         }
 

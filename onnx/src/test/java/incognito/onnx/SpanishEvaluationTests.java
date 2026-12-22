@@ -20,15 +20,15 @@ class SpanishEvaluationTests {
     private static final Path ROOT = Path.of("evaluation/spanish");
     private static final List<String> COUNTRIES = List.of("ES", "MX", "AR", "CO", "CL", "PE", "UY", "EC");
     private static final int BLOCK = 12;
-    // Keep the first 36 opt-in successes and the 32 additional labels from the service-field update.
+    // Protect the original 36 opt-in successes, 32 service fields and three regional additions.
     private static final Map<String, Set<Integer>> COVERED = Map.of(
-            "ADDRESS", Set.of(6, 16, 27, 39, 51, 78),
+            "ADDRESS", Set.of(6, 16, 27, 39, 51, 62, 78),
             "DATE_OF_BIRTH", Set.of(4, 19, 30, 41, 52, 59, 67, 75, 82, 91),
             "DOCUMENT", Set.of(1, 12, 15, 23, 28, 33, 38, 49, 59, 63, 69, 76, 87, 94),
             "EMAIL", Set.of(3, 12, 21, 25, 42, 48, 57, 60, 70, 81, 88, 96),
             "PASSPORT", Set.of(7, 19, 34, 44, 55, 67, 82, 93),
             "PERSON", Set.of(1, 7, 18, 38, 45, 49, 82, 93),
-            "PHONE", Set.of(9, 18, 31, 36, 45, 47, 54, 66, 84, 90));
+            "PHONE", Set.of(9, 18, 31, 36, 45, 47, 54, 66, 72, 79, 84, 90));
 
     static List<Corpus.Example> rows() throws IOException {
         return Corpus.loadBracketed(ROOT, List.of("spanish"));
@@ -74,11 +74,11 @@ class SpanishEvaluationTests {
         }
         before.print("performance");
         after.print("with-spanish");
-        assertThat(checked).isEqualTo(68);
-        new ScoreLimits(64, 7, 3, 36).verify("Spanish composition", after.total);
-        assertThat(after.total.full).isGreaterThanOrEqualTo(68);
-        assertThat(after.total.exposedUnits).isLessThanOrEqualTo(430);
-        assertThat(after.total.leakedExamples).isLessThanOrEqualTo(21);
+        assertThat(checked).isEqualTo(71);
+        new ScoreLimits(67, 7, 3, 36).verify("Spanish composition", after.total);
+        assertThat(after.total.full).isGreaterThanOrEqualTo(71);
+        assertThat(after.total.exposedUnits).isLessThanOrEqualTo(345);
+        assertThat(after.total.leakedExamples).isLessThanOrEqualTo(18);
     }
 
     private static final class Report {
