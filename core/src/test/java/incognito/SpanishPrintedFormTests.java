@@ -145,7 +145,7 @@ class SpanishPrintedFormTests {
         expect("Nombre: Rut del Niño 00000000", new Detector.Hit("PERSON", 8, 20));
         expect("Nombre: Ana Rut del Niño 00000000", new Detector.Hit("PERSON", 8, 24));
         field("DOCUMENT", "Rut del Niño: ", "00000000");
-        field("DOCUMENT", "RUT del Niño ", "00000000");
+        field("DOCUMENT", "RUT del niño ", "00000000");
         field("DOCUMENT", "Rut del paciente ", "00000000");
     }
 
@@ -170,6 +170,30 @@ class SpanishPrintedFormTests {
         String callback = "000 000 001 Teléfono para llamar: ";
         expect(callback + "000 000 002", new Detector.Hit("PHONE", callback.length(), callback.length() + 11));
         expect("000 000 001 Teléfono para llamar, Villa Luz", new Detector.Hit("PHONE", 0, 11));
+    }
+
+    @Test
+    void distinguishesUppercaseRutNamesFromFormattedOrLabeledDocuments() {
+        expect("NOMBRE: RUT DEL NIÑO 00000000", new Detector.Hit("PERSON", 8, 20));
+        expect("Nombre: Ana RUT DEL NIÑO 00000000", new Detector.Hit("PERSON", 8, 24));
+        expect("Rut del Titular 00.000.001-K", new Detector.Hit("DOCUMENT", 16, 28));
+        field("DOCUMENT", "Rut del Paciente ", "00.000.001-K");
+        field("DOCUMENT", "RUT DEL NIÑO ", "00000001-K");
+        field("DOCUMENT", "Rut del Titular ", "00000001K");
+        expect("RUT DEL TITULAR 00000000", new Detector.Hit("DOCUMENT", 16, 24));
+    }
+
+    @Test
+    void keepsNumbersIndependentAcrossSeveralRutFields() {
+        String address = "Calle Sol 12, 00000 Villa Luz";
+        String prefix = address + " RUT DEL TITULAR ";
+        expect(prefix + "00000000", new Detector.Hit("ADDRESS", 0, address.length()),
+                new Detector.Hit("DOCUMENT", prefix.length(), prefix.length() + 8));
+        expect("Nombre: Rut del Niño 42", new Detector.Hit("PERSON", 8, 20));
+        expect("Nombre: RUT DEL NIÑO 00000000; RUT DEL NIÑO 00000001",
+                new Detector.Hit("PERSON", 8, 20), new Detector.Hit("DOCUMENT", 44, 52));
+        expect("Nombre: Rut del Niño 00000000; Nombre: RUT DEL NIÑO 00000001",
+                new Detector.Hit("PERSON", 8, 20), new Detector.Hit("PERSON", 39, 51));
     }
 
     private void field(String type, String label, String value) {

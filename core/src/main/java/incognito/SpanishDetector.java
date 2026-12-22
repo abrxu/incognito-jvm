@@ -68,9 +68,11 @@ final class SpanishDetector implements Detector {
             + "(?: de (?:ciudadan" + I + "a|identidad))?" + OPTIONAL_HOLDER;
     private static final String RFC = "rfc(?:" + JOIN + "(?:del|de(?:" + JOIN + "la)?)" + JOIN
             + "(?:titular|solicitante|client[ea]))?";
-    // "Rut del Niño" can be a name. Require a separator before a bare number in this case.
-    private static final String RUT = "(?!(?-i:Rut)" + HOLDER_OF + "(?-i:" + NameFields.NAME_PART + ")" + GAP + DIGIT + ")"
-            + qualified("r\\.?u\\.?[tn]\\.?", "chilen[oa]");
+    private static final String RUT = qualified("r\\.?u\\.?[tn]\\.?", "chilen[oa]");
+    // "Rut del Niño" may be a name followed by a bare number. A formatted RUT
+    // or explicit field separator still ends the name, regardless of letter case.
+    private static final String RUT_NAME = "(?-i:Rut|RUT)" + HOLDER_OF + "(?-i:" + NameFields.NAME_PART + ")"
+            + GAP + DIGIT + "{1,9}+" + WORD_END + "(?![.-]" + DIGIT + "|-k)";
     private static final String CUIT = "c\\.?u\\.?i\\.?[tl]\\.?";
     private static final String ELECTOR = "clave" + JOIN + "de" + JOIN + "elector(?:" + JOIN + "mexicana)?";
     private static final String ELECTOR_NUMBER = LETTER + "{6}" + DIGIT + "{8}[hmx*•]" + DIGIT + "{3}";
@@ -278,7 +280,8 @@ final class SpanishDetector implements Detector {
             + "|orden de compra|env" + I + "o gratis)" + WORD_END;
     private static final String INITIALS = "(?:(?!" + NEXT_BIRTH + ")(?-i:\\p{Lu}\\p{M}{0,3}(?:\\."
             + SPACE + "|" + GAP + "))){1,2}+";
-    private static final String PERSON_PART = "(?!" + NEXT_LABEL + "|" + NEXT_PERSON_FIELD + "|" + NOT_PERSON + ")"
+    private static final String PERSON_PART = "(?!(?!" + RUT_NAME + ")" + NEXT_LABEL
+            + "|" + NEXT_PERSON_FIELD + "|" + NOT_PERSON + ")"
             + PARTICLE + "(?-i:" + NameFields.NAME_PART + ")" + PART_END;
     // A suffix such as "S. A." can instead be two initials before a surname.
     private static final String COMPANY = "(?:s\\.?\\h?[al]|sas|srl|ltda)\\.?+" + WORD_END
@@ -529,11 +532,35 @@ final class SpanishDetector implements Detector {
                 : DetectionText.additional(EMAILS.detect(text), numbers, (email, number) -> true);
     }
 
+    private static final Pattern RUT_AS_NAME = Pattern.compile("(?iu)" + START + RUT_NAME + "\\z");
+
+    // Only an actual person match can claim the ambiguous RUT cue. Check adjacent
+    // pairs in reading order, with at most the four horizontal spaces allowed by GAP.
+    private static List<Hit> peopleAndNumbers(String text) {
+        var names = people(text);
+        var numbers = numbers(text);
+        if (names.isEmpty() || numbers.isEmpty()) {
+            return names.isEmpty() ? numbers : names;
+        }
+        int cursor = 0;
+        int count = names.size();
+        for (var number : numbers) {
+            while (cursor < count && names.get(cursor).end() < number.start() - 4) {
+                cursor++;
+            }
+            if (cursor < count && names.get(cursor).end() < number.start() && number.type().equals("DOCUMENT")
+                    && RUT_AS_NAME.matcher(text).region(names.get(cursor).start(), number.end()).find()) {
+                continue;
+            }
+            names.add(number);
+        }
+        return names;
+    }
+
     private static final Detector RULES = Detector.combine(
-            SpanishDetector::numbers,
+            SpanishDetector::peopleAndNumbers,
             match("DATE_OF_BIRTH", BIRTH_LABEL + BIRTH_DATE + FIELD_END),
             match("DATE_OF_BIRTH", CELL_START + BIRTH_DATE + GAP + BIRTH_NOUN + CELL_END),
-            SpanishDetector::people,
             SpanishDetector::addresses);
 
     private static Detector match(String type, String expression) {
