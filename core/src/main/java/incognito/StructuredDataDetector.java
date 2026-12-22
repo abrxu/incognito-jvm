@@ -48,7 +48,7 @@ final class StructuredDataDetector implements Detector {
             + "(?:\\h{1,4}(?:fixo|no formato|at|me at)|,\\h{1,4}digite)?" + CONNECTOR;
     private static final String PHONE_SEP = SPACE + "[-.]?" + SPACE;
 
-    // Prefer a complete ten-digit phone before a time, count or mailbox.
+    // Prefer a complete ten-digit phone before a time or count.
     private static final String LOCAL_NUMBER = digits(4) + PHONE_SEP + digits(4);
     private static final String BR_SUBSCRIBER = "(?:" + LOCAL_NUMBER + "(?=" + OcrPhone.NEXT_VALUE + ")|(?:\\d" + SPACE
             + ")?" + LOCAL_NUMBER + ")";

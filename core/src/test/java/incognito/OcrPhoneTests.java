@@ -112,8 +112,10 @@ class OcrPhoneTests {
         for (String phone : List.of("(11) 9 2222 333 4", "(I1) 9 2222 333 4", "+55 (11) 9 2222 333 4")) {
             String prefix = "Call " + phone;
             for (var profile : DetectionProfile.values()) {
-                assertThat(profile.detector(ignored -> List.of()).detect(prefix + " at 9:30")).as(profile.name())
-                        .containsExactly(new Detector.Hit("PHONE", 5, prefix.length()));
+                for (String note : List.of(" at 9:30", " at 9.am", " at noon", " at example.org")) {
+                    assertThat(profile.detector(ignored -> List.of()).detect(prefix + note)).as("%s %s", profile, note)
+                            .containsExactly(new Detector.Hit("PHONE", 5, prefix.length()));
+                }
             }
         }
     }
@@ -130,7 +132,7 @@ class OcrPhoneTests {
                 for (String mailbox : List.of("1@example.org", "I.Silva@example.org", "O+tag@example.org",
                         "1 [at] example [dot] org", "1 at example dot org", "1 (at) example (dot) org",
                         "1 arroba example ponto org", "1 {arroba} example {ponto} org",
-                        "1 dot lee at example dot org", "1 [dot] lee [at] example [dot] org")) {
+                        "1 dot lee at example dot org", "1 [dot] lee [at] example [dot] org", "𝟏@example.org")) {
                     String text = prefix + " " + mailbox;
                     assertThat(detector.detect(text)).as("%s %s", profile, text).containsExactly(number,
                             new Detector.Hit("EMAIL", prefix.length() + 1, text.length()));
@@ -141,6 +143,24 @@ class OcrPhoneTests {
                     }
                 }
             }
+        }
+    }
+
+    @Test
+    void resolvesTwoMailboxBoundariesInOrderUsingOriginalOffsets() {
+        String first = "(１1) 9２34 5\u200b678";
+        String second = "2O9 555 0123";
+        String firstEmail = "𝟏@example.org";
+        String secondEmail = "1 at example dot org";
+        String text = "📱 Fone: " + first + " " + firstEmail + "\nPhone: " + second + " " + secondEmail;
+        try (var scope = new Scope()) {
+            var result = scope.detectAndProtect(text, DetectionProfile.PERFORMANCE.detector(null));
+            var tokens = result.tokens();
+            assertThat(tokens).hasSize(4);
+            assertThat(result.text()).isEqualTo("📱 Fone: " + tokens.get(0) + " " + tokens.get(1)
+                    + "\nPhone: " + tokens.get(2) + " " + tokens.get(3));
+            assertThat(scope.restore(tokens.get(1), scope.referencesFor("EMAIL", firstEmail))).isEqualTo(firstEmail);
+            assertThat(scope.restore(tokens.get(2), scope.referencesFor("PHONE", second))).isEqualTo(second);
         }
     }
 

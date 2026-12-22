@@ -33,7 +33,7 @@ public enum DetectionProfile {
                 Detector.combine(Objects.requireNonNull(local, "Local detector required"));
         return text -> {
             var fallback = FALLBACK.detect(text);
-            var fields = STRUCTURED.detect(text);
+            var fields = OcrPhone.separateMailboxes(text, STRUCTURED.detect(text), fallback);
             // A numeric or date-shaped mailbox must retain its original EMAIL authorization.
             var structured = fields.isEmpty() || fallback.isEmpty() ? fields
                     : DetectionText.additional(fallback, fields, (hit, candidate) ->

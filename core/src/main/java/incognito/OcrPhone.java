@@ -1,6 +1,11 @@
 package incognito;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.StringJoiner;
+import java.util.regex.Pattern;
+
+import incognito.Detector.Hit;
 
 /** Non-capturing fragments shared by labeled field detection and the adjacent name boundary. */
 final class OcrPhone {
@@ -48,16 +53,50 @@ final class OcrPhone {
     // Without an area code require explicit punctuation before the last four digits.
     private static final String LOCAL = "(?:(?:9" + SPACE + ")?" + digits(4) + "|" + digits(3) + ")" + DIVIDER + LAST;
     // A US area ending in 9 or a Brazilian landline starting in 9 can look like a mobile number.
-    // Prefer complete groups before a following word, time or email. A separated final digit
+    // Prefer complete groups before a following word, time or count. A separated final digit
     // can still belong to an eleven-digit mobile, so a space alone is insufficient.
-    static final String NEXT_VALUE = WORD_GAP + "(?:\\d(?:[:hH][0-5]\\d(?!\\d)|"
-            + WORD_GAP + "(?iu:times?|vez|vezes)\\b)|"
-            + "(?=" + DIGIT + ")" + EmailPatterns.VALUE + ")";
-    private static final String COMPLETE = "(?:" + BR_PREFIX + digits(4) + GAP + LAST
-            + "|" + US + ")(?=" + NEXT_VALUE + "|" + WORD_GAP + "[OoIlSB]" + WORD_GAP + "\\p{L})";
+    static final String NEXT_VALUE = WORD_GAP + "\\d(?:[:hH][0-5]\\d(?!\\d)|"
+            + WORD_GAP + "(?iu:times?|vez|vezes)\\b)";
+    private static final String TEN = "(?:" + BR_PREFIX + digits(4) + GAP + LAST + "|" + US + ")";
+    private static final String COMPLETE = TEN + "(?=" + NEXT_VALUE + "|" + WORD_GAP + "[OoIlSB]"
+            + WORD_GAP + "(?!(?iu:at|às)\\b)\\p{L})";
     static final String VALUE = "(?:" + COMPLETE + "|" + US_WITH_COUNTRY + "|" + BR + "|" + US + "|" + LOCAL + ")";
+    private static final Pattern BEFORE_EMAIL = Pattern.compile("(" + TEN + ")" + WORD_GAP);
 
     private OcrPhone() {}
+
+    // A phone can consume the first digit of a separate mailbox. Use only an actual EMAIL hit
+    // to resolve this ambiguity. A final digit followed by "at 9.am" still belongs to the phone.
+    static List<Hit> separateMailboxes(String text, List<Hit> fields, List<Hit> fallback) {
+        List<Hit> result = fields;
+        int cursor = 0;
+        for (int i = 0; i < fields.size() && cursor < fallback.size(); i++) {
+            var phone = fields.get(i);
+            if (!phone.type().equals("PHONE")) {
+                continue;
+            }
+            while (cursor < fallback.size() && fallback.get(cursor).start() <= phone.start()) {
+                cursor++;
+            }
+            if (cursor == fallback.size()) {
+                break;
+            }
+            var email = fallback.get(cursor);
+            if (email.start() >= phone.end() || email.end() < phone.end() || !email.type().equals("EMAIL")) {
+                continue;
+            }
+            var prefix = DetectionText.of(text.substring(phone.start(), email.start()));
+            var number = BEFORE_EMAIL.matcher(prefix.text());
+            if (number.matches()) {
+                if (result == fields) {
+                    result = new ArrayList<>(fields);
+                }
+                int end = prefix.original(new Hit("PHONE", 0, number.end(1))).end();
+                result.set(i, new Hit("PHONE", phone.start(), phone.start() + end));
+            }
+        }
+        return result;
+    }
 
     private static String digits(int count) {
         return DIGIT + "(?:" + SPACE + DIGIT + "){" + (count - 1) + "}+";
