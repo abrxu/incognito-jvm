@@ -55,9 +55,9 @@ For a domain-specific identifier, see the [policy number example](examples/plain
 | Type | Selected cues and formats | Synthetic example |
 | --- | --- | --- |
 | `PERSON` | Capitalized names with initials, particles or two surnames in personal fields, introductions and service messages. After `soy` or a sign-off, the rules require a second part or an initial. | `Nombre completo: Inés de la Bruma Sol`, `Le atiende Luz M. del Río` |
-| `DOCUMENT` | Labeled DNI, NIF, NIE, cédula (including C.C. and C.I.), RUT, RUN, CUIT, CUIL, CURP and RFC formats | `NIE n.º X-0000000-R`, `RUT: 00.000.005-K` |
+| `DOCUMENT` | Labeled DNI, NIF, NIE, cédula (including C.C. and C.I.), RUT, RUN, RUC (11 or 13 digits), CUIT, CUIL, CURP and RFC formats | `NIE n.º X-0000000-R`, `RUT: 00.000.005-K` |
 | `PASSPORT` | A passport label followed by digits or a short letter prefix and digits. A space after the prefix requires uppercase letters | `Pasaporte número ZZZ000007` |
-| `DATE_OF_BIRTH` | Birth cues with numeric dates or Spanish month names and a four-digit year | `Nací el 7 de septiembre de 1991` |
+| `DATE_OF_BIRTH` | Birth declarations, corrections and short answers with numeric dates or Spanish month names. A written month also allows a two-digit year after `del`. | `Nací el 7 de septiembre de 1991`, `¿Cuándo nació? El 3 de mayo del 58` |
 | `PHONE` | A phone cue and 8–11 digits including masked digits, or a supported international prefix and matching length | `Móvil: 600 00 00 00`, `+52 (55) 0000 0005` |
 | `ADDRESS` | A named street and house number, or a numbered street with a house marker. May include units, a labeled neighborhood, a postal code and a capitalized locality on the same line. Without a postal code, a locality needs a preceding comma and a clear ending. | `Calle de la Nube, 12, piso 3`, `Cra. 7A # 12-34, apto. 5, Barrio Azul, Villa Luz` |
 
@@ -73,8 +73,9 @@ For supported document, passport and phone formats, the rules accept `*`, `•` 
 
 On the [first independent evaluation](onnx/evaluation/spanish/README.md), Performance with Spanish
 fully covered 36 of 90 values. It caught all 12 emails but only 1 of 25 names and 1 of 8 addresses.
-Three of 32 controls triggered a prediction, with or without the extra rules. Check your formats
-against full message templates before enabling dispatch.
+Three of 32 controls triggered a prediction, with or without the extra rules.
+After improving the rules on these known examples, the [regression run](onnx/evaluation/spanish/README.md#subsequent-regression-check)
+covered 68 of 90 values. It still missed 17 names. Check your formats against full message templates before enabling dispatch.
 
 - The Spanish detector alone leaves `Lote 00000000Z`, `Nombre del producto: Luz Nueva` and `Fecha de entrega: 1991-01-02` visible. Other detectors can match those same messages, especially in `STRICT`.
 - A profile can recognize a different regional format in the same value. For example, the Spanish rules classify `00000000X` after `DNI:` as `DOCUMENT`. The profile also sees a Brazilian `RG`. Combining the two yields one `SENSITIVE` span covering the entire value. Test any type-specific review or restoration policy against the combined detector.
@@ -83,5 +84,5 @@ against full message templates before enabling dispatch.
 [Spanish rule tests](core/src/test/java/incognito/SpanishDetectorTests.java) check exact UTF-16 offsets, neighboring fields, controls and restricted restoration. [Profile tests](core/src/test/java/incognito/DetectionProfileTests.java) check opt-in behavior and overlaps. Run these and the contact tests from the repository root.
 
 ```sh
-./mvnw -pl core -Dtest=SpanishDetectorTests,SpanishContactTests,DetectionProfileTests test
+./mvnw -pl core '-Dtest=Spanish*Tests,DetectionProfileTests' test
 ```
