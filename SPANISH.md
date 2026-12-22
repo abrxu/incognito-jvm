@@ -88,6 +88,15 @@ addresses such as `luna@example.org`. The Spanish rule handles mixed forms such 
 to avoid interpreting `punto final` or `punto pdf` as a domain ending. It can miss unfamiliar
 endings, letter-by-letter dictation and addresses split across lines.
 
+A complete literal address ends before a spoken `punto`. In `ana@ejemplo.org punto juan@otro.org`,
+the two mailboxes get independent permissions. This leaves `punto mx` outside the token in
+`ana@ejemplo.com punto mx`. Dictating the full domain as `ana arroba ejemplo punto com punto mx`
+protects the regional suffix too.
+
+An explicit document or passport field can overlap a dictated address. For example,
+`RUT: 00.000.000-K arroba correo punto cl` produces one `SENSITIVE` token so an email-only
+policy cannot disclose the identifier. The existing behavior for literal mailboxes stays the same.
+
 In `Tel: 0000000000+alta arroba ejemplo punto org`, the Spanish rule recognizes the whole
 address. Performance independently identifies the digits as a phone number. Combining them
 produces one `SENSITIVE` token, so an email-only disclosure policy cannot restore it.

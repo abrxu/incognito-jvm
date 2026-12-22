@@ -540,13 +540,37 @@ final class SpanishDetector implements Detector {
     private static final String MAIL_LABEL = "(?:correo|electr" + O + "nico|e-?mail|es)";
     private static final String MAIL_SUFFIX = "(?:com|org|net|edu|gov|gob|info|io|me|eu|us|es|ar|bo|br|cl|co|cr|cu|do"
             + "|ec|gt|hn|mx|ni|pa|pe|pr|py|sv|uy|ve)";
-    private static final Detector DICTATED_EMAIL = new RegexDetector("EMAIL", Pattern.compile("(?iu)"
+    private static final Pattern DICTATED_EMAIL = Pattern.compile("(?iu)"
             + EmailPatterns.START + "((?!" + MAIL_LABEL + ARROBA + "|a" + PUNTO + "de" + WORD_END + ")"
             // Require a spoken separator before a complete literal mailbox could end.
             + MAILBOX + "(?=" + alternatives(PUNTO, ARROBA, AT + DOMAIN + PUNTO) + ")"
             + "(?:" + PUNTO + MAILBOX + "){0,5}+" + alternatives(ARROBA, AT)
             + "(?!de" + PUNTO + ")" + DOMAIN + "(?:" + MAIL_DOT + DOMAIN + "){0,4}"
-            + MAIL_DOT + MAIL_SUFFIX + ")" + END), 1);
+            // A local name like "me" can also look like a country suffix.
+            + MAIL_DOT + MAIL_SUFFIX + ")" + END + "(?!" + alternatives(ARROBA, AT) + ")");
+
+    private static List<Hit> dictatedEmails(String text) {
+        var candidate = DICTATED_EMAIL.matcher(text);
+        if (!candidate.find()) {
+            return List.of();
+        }
+        // In "a@foo.org punto b@bar.org", foo.org belongs to the first mailbox.
+        // Walk both matchers in order and retry after that domain, preserving b's own span.
+        var addresses = ObfuscationDetector.EMAIL.matcher(text);
+        boolean more = addresses.find();
+        var hits = new ArrayList<Hit>();
+        do {
+            while (more && addresses.end() <= candidate.start(1)) {
+                more = addresses.find();
+            }
+            if (more && addresses.start("domain") <= candidate.start(1)) {
+                candidate.region(addresses.end(), text.length());
+            } else {
+                hits.add(new Hit("EMAIL", candidate.start(1), candidate.end()));
+            }
+        } while (candidate.find());
+        return hits;
+    }
 
     // Scan mailboxes once and walk both sorted lists. Defer only if the entire number is inside
     // a mailbox. The last group alone can look like an email when a phone has spaces.
@@ -555,7 +579,8 @@ final class SpanishDetector implements Detector {
     private static List<Hit> numbers(String text, List<Hit> dictated) {
         var numbers = NUMBERS.detect(text);
         if (!numbers.isEmpty() && !dictated.isEmpty()) {
-            numbers = DetectionText.additional(dictated, numbers, (email, number) -> true);
+            // Keep separately labeled documents and passports so overlapping types stay SENSITIVE.
+            numbers = DetectionText.additional(dictated, numbers, (email, number) -> number.type().equals("PHONE"));
         }
         return numbers.isEmpty() || text.indexOf('@') < 0 ? numbers
                 : DetectionText.additional(EMAILS.detect(text), numbers, (email, number) -> true);
@@ -567,7 +592,7 @@ final class SpanishDetector implements Detector {
     // pairs in reading order, with at most the four horizontal spaces allowed by GAP.
     private static List<Hit> peopleAndContacts(String text) {
         var names = people(text);
-        var dictated = DICTATED_EMAIL.detect(text);
+        var dictated = dictatedEmails(text);
         var numbers = numbers(text, dictated);
         if (dictated.isEmpty() && (names.isEmpty() || numbers.isEmpty())) {
             return names.isEmpty() ? numbers : names;

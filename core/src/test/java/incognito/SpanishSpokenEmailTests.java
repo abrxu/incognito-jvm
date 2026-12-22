@@ -89,4 +89,64 @@ class SpanishSpokenEmailTests {
         assertThat(Detector.combine(profile, Detector.spanish()).detect(text))
                 .containsExactly(new Detector.Hit("SENSITIVE", start, text.length()));
     }
+
+    @Test
+    void neverUsesThePreviousMailDomainAsTheNextMailbox() {
+        var detector = Detector.combine(DetectionProfile.PERFORMANCE.detector(null), Detector.spanish());
+        String second = "juan@otro.org";
+        for (String first : List.of("Ana@ejemplo.org", "a@foo.bar.org", "ana @ ejemplo.org",
+                "Ana[arroba]ejemplo.biz", "ana(at)ejemplo.es")) {
+            String text = first + " punto " + second;
+            assertThat(Detector.spanish().detect(text)).as(text).isEmpty();
+            try (var scope = new Scope()) {
+                var result = scope.detectAndProtect(text, detector);
+                assertThat(result.tokens()).as(text).hasSize(2);
+                String one = result.tokens().getFirst();
+                String two = result.tokens().getLast();
+                assertThat(result.text()).isEqualTo(one + " punto " + two);
+                assertThat(scope.restore(one, Set.of(one))).isEqualTo(first);
+                assertThat(scope.restore(two, Set.of(two))).isEqualTo(second);
+                assertThatIllegalArgumentException().isThrownBy(() -> scope.restore(two, Set.of(one)));
+            }
+        }
+    }
+
+    @Test
+    void preservesDocumentConflictsInsideDictationAndExistingLiteralEmailBehavior() {
+        for (String field : List.of("RUT: 00.000.000-K", "DNI: 00000000Z", "Pasaporte: ZZZ000007")) {
+            String text = field + " arroba correo punto cl";
+            int start = field.indexOf(' ') + 1;
+            assertThat(Detector.spanish().detect(text)).as(text)
+                    .containsExactly(new Detector.Hit("SENSITIVE", start, text.length()));
+            assertThat(Detector.spanish().detect(field + "@correo.cl")).as(field).isEmpty();
+        }
+    }
+
+    @Test
+    void startsADictatedMailboxAfterALiteralAddressAndSpokenPunctuation() {
+        var detector = Detector.combine(DetectionProfile.PERFORMANCE.detector(null), Detector.spanish());
+        String prefix = "Correo: ";
+        String second = "belen arroba ejemplo punto es";
+        for (String first : List.of("ana@ejemplo.org", "ana @ ejemplo . org", "ana [at] ejemplo.org")) {
+            String text = prefix + first + " punto " + second;
+            assertThat(detector.detect(text)).as(text).containsExactly(
+                    new Detector.Hit("EMAIL", prefix.length(), prefix.length() + first.length()),
+                    new Detector.Hit("EMAIL", text.indexOf(second), text.length()));
+        }
+        String literal = "ana@ejemplo.com";
+        assertThat(detector.detect(literal + " punto mx"))
+                .containsExactly(new Detector.Hit("EMAIL", 0, literal.length()));
+    }
+
+    @Test
+    void aSecondMailboxMayStartOrEndWithTheNameOfARegionalSuffix() {
+        var detector = Detector.combine(DetectionProfile.PERFORMANCE.detector(null), Detector.spanish());
+        for (String text : List.of("Ana [arroba] ejemplo.org punto Juan punto Ar arroba ejemplo punto es",
+                "ana arroba ejemplo punto org punto me arroba ejemplo punto es")) {
+            int end = text.indexOf("org") + 3;
+            assertThat(detector.detect(text)).as(text).containsExactly(
+                    new Detector.Hit("EMAIL", 0, end),
+                    new Detector.Hit("EMAIL", end + " punto ".length(), text.length()));
+        }
+    }
 }

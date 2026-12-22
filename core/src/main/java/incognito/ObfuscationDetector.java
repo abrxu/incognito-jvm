@@ -17,8 +17,9 @@ final class ObfuscationDetector implements Detector {
     private static final String SPACE = "\\h{0,8}";
     private static final String AT = separator("@", "at|arroba");
     private static final String DOT = "(?:\\.|\\h{1,8}\\.\\h{0,8}|" + separator("", "dot|ponto") + ")";
-    private static final Pattern EMAIL = Pattern.compile("(?iu)" + EmailPatterns.START
-            + "((?:" + SPELLED_LOCAL + "|" + LOCAL + "{1,64}+)(?:" + DOT + LOCAL + "{1,64}+){0,5})" + "(" + AT + ")" + "(" + DOMAIN + "(?:" + DOT + DOMAIN + "){0,8}"
+    static final Pattern EMAIL = Pattern.compile("(?iu)" + EmailPatterns.START
+            + "((?:" + SPELLED_LOCAL + "|" + LOCAL + "{1,64}+)(?:" + DOT + LOCAL + "{1,64}+){0,5})" + "(" + AT + ")"
+            + "(?<domain>" + DOMAIN + "(?:" + DOT + DOMAIN + "){0,8}"
             + DOT + "[\\p{L}\\p{M}]{2,24})(?![\\p{L}\\p{M}0-9-])");
     private static final Pattern PLAIN_AT = Pattern.compile("(?iu)\\h+(?:at|arroba)\\h+");
     private static final Pattern WORD_DOT = Pattern.compile("(?iu)\\b(?:dot|ponto)\\b");
