@@ -44,6 +44,37 @@ class SpanishAddressTests {
     }
 
     @Test
+    void includesGroundFloorsAndTowerNamesBeforeAnApartment() {
+        assertAddress("Avenida del Prado, 17, bajo B", ", junto al árbol.");
+        assertAddress("C/ Nube 23, bajo 2", ", no llamar.");
+        assertAddress("Privada de la Brisa 17, depto. 4", ". Gracias.");
+        assertAddress("Privada del Mirador 8", ", dejar en portería.");
+        assertAddress("Carrera 9 # 12-34, torre Costa Azul, apto. 301", ", dejar en recepción.");
+        assertAddress("Calle del Lago 2, Torre del Sol, piso 2, puerta B", ".");
+        assertAddress("Calle Luna 20, Torre Los Pinos Bajo 1, puerta C", ".");
+        assertAddress("Calle del Lago 2", ", torre cerrada por obras.");
+        assertAddress("Calle del Lago 2", ", torre Azul, entrega el viernes.");
+        assertAddress("Calle del Lago 2", ", bajo a las seis.");
+        assertAddress("Calle del Lago 2", ", bajo reserva.");
+        assertThat(spanish.detect("Red privada Versión 2, permiso vigente.")).isEmpty();
+        assertThat(spanish.detect("Red privada de Windows 11.")).isEmpty();
+        assertThat(spanish.detect("Clave privada de Ensayo 1.")).isEmpty();
+        assertThat(spanish.detect("La torre Costa Azul, apto. 301")).isEmpty();
+    }
+
+    @Test
+    void endsTheCityBeforeReceiptAndSignatureLabels() {
+        for (var street : List.of("Calle Rosa 1, Madrid", "Calle Rosa 1, 28008 Madrid")) {
+            for (var cue : List.of(" Recibe: ", " Firma aclarada: ", " Viajera: ")) {
+                var text = street + cue + "Elena Pérez";
+                assertThat(spanish.detect(text)).as(text).containsExactly(
+                        new Detector.Hit("ADDRESS", 0, street.length()),
+                        new Detector.Hit("PERSON", street.length() + cue.length(), text.length()));
+            }
+        }
+    }
+
+    @Test
     void acceptsNumberedStreetsOnlyWithAHouseMarker() {
         assertAddress("Cra. 7A # 12B-34, torre 2 apto. 502, Barrio Nuevo, Villa Azul", ".");
         assertAddress("Calle 8 Sur No. 4-32, apartamento 7A", "; llamar al llegar.");
