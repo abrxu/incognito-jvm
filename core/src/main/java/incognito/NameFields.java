@@ -13,7 +13,7 @@ final class NameFields {
     private static final String GAP = "\\h{1,4}+";
     private static final String JOIN = "(?:[-_]|" + GAP + ")?";
     private static final String WORD = "[\\p{L}\\p{M}\\p{N}]";
-    private static final String NAME_PART = "\\p{Lu}\\p{M}{0,3}(?:[-'’]?\\p{IsLatin}\\p{M}{0,3}){1,47}+";
+    static final String NAME_PART = "\\p{Lu}\\p{M}{0,3}(?:[-'’]?\\p{IsLatin}\\p{M}{0,3}){1,47}+";
     private static final String PARTICLE = "(?:(?iu:d[aeo]s?|de\\h{1,4}l[ao]s?|van(?:\\h{1,4}de[rn])?|von)\\h{1,4})?";
     private static final String FAMILY_PART = PARTICLE + NAME_PART;
     static final String FAMILY_NAME = "(?:sobrenome|surname|(?:last|family)\\h{1,4}name)";
