@@ -15,9 +15,12 @@ import incognito.Detector;
 enum PrintedSample {
     SCANS("evaluation/scans", "407717bfcd0d5b662f314c95b46a5c87dd4771a8909350f8cd50fd9c30fd125e"),
     RECHECK("evaluation/scans/recheck", "be94edea723b151476569eebea7727f00e700ebf803f9a56c52fd149e90f74b2"),
-    TRANSFER("evaluation/scans/transfer", "379e570b09d1b6fde0a6edb71c621533f2511e7d16d45e6f54a3f1c60d6111cb");
+    TRANSFER("evaluation/scans/transfer", "379e570b09d1b6fde0a6edb71c621533f2511e7d16d45e6f54a3f1c60d6111cb", 20, 16),
+    REPLICATION("evaluation/scans/replication", "8b63e816108b4a59657e5727da476db123d231365e5a416632791d4067eb0c72", 14, 10);
 
     final Path root;
+    final int positives;
+    final int controls;
     private final String prefix;
     private final String manifest;
 
@@ -26,13 +29,15 @@ enum PrintedSample {
     private static final boolean PAIRS = Boolean.getBoolean("incognito.ocr.pairs");
 
     PrintedSample(String directory, String manifest) {
+        this(directory, manifest, 32, 16);
+    }
+
+    PrintedSample(String directory, String manifest, int positives, int controls) {
+        this.positives = positives;
+        this.controls = controls;
         root = Path.of(directory);
         prefix = root.getFileName().toString();
         this.manifest = manifest;
-    }
-
-    int positives() {
-        return this == TRANSFER ? 20 : 32;
     }
 
     void verifyInputs() throws Exception {
@@ -91,7 +96,7 @@ enum PrintedSample {
                         mask.exposedUnits(), mask.excessUnits(), control && !hits.isEmpty() ? 1 : 0);
             }
         }
-        if (scores.expected != positives() || scores.controls != 16) {
+        if (scores.expected != positives || scores.controls != controls) {
             throw new IllegalStateException("Unexpected printed sample size for " + language + " " + condition);
         }
         System.out.printf("%s %s %s %s %s incompleteWithHits=%d%n",
@@ -104,8 +109,8 @@ enum PrintedSample {
         if (args.length != 2 && !(args.length == 3 && args[2].equals("--before-spanish"))) {
             throw new IllegalArgumentException("Expected PT_DIRECTORY EN_DIRECTORY [--before-spanish]");
         }
-        var sample = Boolean.getBoolean("incognito.ocr.transfer") ? TRANSFER
-                : Boolean.getBoolean("incognito.ocr.recheck") ? RECHECK : SCANS;
+        var sample = valueOf(System.getProperty("incognito.ocr.sample",
+                Boolean.getBoolean("incognito.ocr.recheck") ? "RECHECK" : "SCANS"));
         sample.verifyInputs();
         var rules = DetectionProfile.PERFORMANCE.detector(null);
         for (String language : LANGUAGES) {
@@ -116,6 +121,18 @@ enum PrintedSample {
         }
         sample.runModel("portuguese", Path.of(args[0]), "model_int8.onnx");
         sample.runModel("english", Path.of(args[1]), "model_quantized.onnx");
+        String directory = System.getProperty("incognito.es.directory");
+        if (directory != null && args.length == 2) {
+            var path = Path.of(directory);
+            reportModel("spanish", path, "model_quantized.onnx", sample);
+            try (var model = new SpanishDetector(path)) {
+                sample.run("spanish", "BALANCED+SPANISH", spanishWithNames(model));
+            }
+        }
+    }
+
+    static Detector spanishWithNames(Detector model) {
+        return Detector.combine(DetectionProfile.BALANCED.detector(model), Detector.spanish());
     }
 
     static void reportModel(String language, Path directory, String weights, PrintedSample... samples) throws Exception {

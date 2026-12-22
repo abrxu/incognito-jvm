@@ -13,6 +13,7 @@ import java.util.stream.Collectors;
 import incognito.DetectionProfile;
 import incognito.Detector;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
@@ -22,6 +23,8 @@ class PrintedSampleTests {
     private record Suite(PrintedSample sample, String language, String condition, String profile) {}
     private record Limits(ScoreLimits scores, int exposed, Set<Integer> incomplete, Set<Integer> alarms) {}
     private static final Map<Suite, Limits> LIMITS = new HashMap<>();
+
+    private static final List<PrintedSample> NAME_SAMPLES = List.of(PrintedSample.TRANSFER, PrintedSample.REPLICATION);
 
     @BeforeAll
     static void verify() throws Exception {
@@ -43,7 +46,7 @@ class PrintedSampleTests {
             var limits = new Limits(scores, Integer.parseInt(data[5]), numbers(data[7]), alarms);
             assertThat(LIMITS.put(suite, limits)).as("duplicate %s", suite).isNull();
         }
-        assertThat(LIMITS).as("limits including %s", sample).hasSize(initial + 24);
+        assertThat(LIMITS).as("limits including %s", sample).hasSize(initial + (NAME_SAMPLES.contains(sample) ? 27 : 24));
     }
 
     private static Set<Integer> numbers(String cell) {
@@ -78,8 +81,8 @@ class PrintedSampleTests {
     private static void checkReadings(PrintedSample sample) throws IOException {
         for (String language : PrintedSample.LANGUAGES) {
             var clean = sample.rows(language, "clean");
-            assertThat(clean).hasSize(sample.positives() + 16);
-            assertThat(clean.stream().filter(row -> row.expected().isEmpty())).hasSize(16);
+            assertThat(clean).hasSize(sample.positives + sample.controls);
+            assertThat(clean.stream().filter(row -> row.expected().isEmpty())).hasSize(sample.controls);
             for (String condition : PrintedSample.CONDITIONS) {
                 var rows = sample.rows(language, condition);
                 assertThat(rows).hasSameSizeAs(clean);
@@ -127,6 +130,21 @@ class PrintedSampleTests {
         }
         try (var model = new EnglishDetector(directory)) {
             checkModel("english", model);
+        }
+    }
+
+    @Test
+    @Tag("spanish-model")
+    @EnabledIfSystemProperty(named = "incognito.es.directory", matches = ".+")
+    void spanishNames() throws Exception {
+        var directory = Path.of(System.getProperty("incognito.es.directory"));
+        try (var model = new SpanishDetector(directory)) {
+            var detector = PrintedSample.spanishWithNames(model);
+            for (var sample : NAME_SAMPLES) {
+                for (String condition : PrintedSample.CONDITIONS) {
+                    check(new Suite(sample, "spanish", condition, "BALANCED+SPANISH"), detector);
+                }
+            }
         }
     }
 
