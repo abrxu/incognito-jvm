@@ -7,6 +7,15 @@ import java.util.function.BiPredicate;
 import incognito.Detector.Hit;
 
 record DetectionText(String text, int[] positions, int[] ends) {
+    static boolean validSpan(String text, int start, int end) {
+        return start >= 0 && end > start && end <= text.length()
+                && !splitsPair(text, start) && !splitsPair(text, end);
+    }
+
+    private static boolean splitsPair(String text, int index) {
+        return index > 0 && index < text.length() && Character.isSurrogatePair(text.charAt(index - 1), text.charAt(index));
+    }
+
     static DetectionText of(String raw) {
         return normalize(raw, false);
     }

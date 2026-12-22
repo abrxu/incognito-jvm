@@ -20,7 +20,6 @@ final class IdentityState {
     private static final Pattern FIRST_WORD = Pattern.compile("(?U)\\S+");
     private static final Pattern LEADING_NAME = Pattern.compile("^[\\p{L}\\p{M}]{3,48}(?=\\h+\\p{L})");
     private static final int MAX_DOCUMENT_LENGTH = 64;
-    private static final Pattern TYPE = Pattern.compile("[A-Z][A-Z0-9_]{0,47}");
 
     private record Value(String type, String text) {
         @Override
@@ -63,6 +62,14 @@ final class IdentityState {
     }
 
     String protect(String text, List<Detector.Hit> detected, List<IdentityBinding> bindings, int limit) {
+        for (var hit : detected) {
+            hit.validate(text);
+        }
+        for (var binding : bindings) {
+            if (!DetectionText.validSpan(text, binding.start(), binding.end())) {
+                throw new IllegalArgumentException("Invalid UTF-16 span");
+            }
+        }
         var anchors = new LinkedHashMap<Detector.Hit, String>();
         for (var binding : bindings) {
             if (binding.type().equals("PERSON")) {
@@ -159,11 +166,6 @@ final class IdentityState {
         var trusted = new HashSet<Range>();
         anchors.forEach(anchor -> trusted.add(new Range(anchor.start(), anchor.end())));
         for (var hit : detections) {
-            if (hit.type() == null || !TYPE.matcher(hit.type()).matches() || hit.start() < 0
-                    || hit.end() <= hit.start() || hit.end() > text.length()
-                    || splitsPair(text, hit.start()) || splitsPair(text, hit.end())) {
-                throw new IllegalArgumentException("Invalid detection");
-            }
             var observation = value(text, hit);
             if (observation.text().isBlank()) {
                 throw new IllegalArgumentException("Invalid detection");
@@ -372,14 +374,10 @@ final class IdentityState {
     }
 
     private static Value value(String text, Detector.Hit hit) {
-        if (hit.end() > text.length() || splitsPair(text, hit.start()) || splitsPair(text, hit.end())) {
+        if (!DetectionText.validSpan(text, hit.start(), hit.end())) {
             throw new IllegalArgumentException("Invalid UTF-16 span");
         }
         return new Value(hit.type(), text.substring(hit.start(), hit.end()));
-    }
-
-    private static boolean splitsPair(String text, int index) {
-        return index > 0 && index < text.length() && Character.isSurrogatePair(text.charAt(index - 1), text.charAt(index));
     }
 
     private void checkLimit(int maxReferences) {
