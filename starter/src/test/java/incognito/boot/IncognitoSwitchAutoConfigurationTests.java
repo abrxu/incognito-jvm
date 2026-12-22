@@ -100,6 +100,17 @@ class IncognitoSwitchAutoConfigurationTests {
     }
 
     @Test
+    void checksTheOnnxMetricsSpellingOnlyWhenOnnxIsActive() {
+        var settings = runner.withInitializer(context -> context.getEnvironment().getPropertySources().addFirst(
+                new SystemEnvironmentPropertySource("systemEnvironment",
+                        Map.of("INCOGNITO_ONNX_METRICS_ENABLE", "not-for-logs"))));
+        settings.run(context -> assertThat(context).hasNotFailed());
+        settings.withPropertyValues("incognito.onnx.enabled=true")
+                .run(context -> assertThat(context.getStartupFailure()).hasMessage(
+                        "Replace incognito.onnx.metrics-enable with incognito.onnx.metrics-enabled"));
+    }
+
+    @Test
     void reportsOnlyTheKeysEvenWhenBothSpellingsArePresent() {
         runner.withPropertyValues("incognito.advisor.enable=${incognito.test.unset}", "incognito.advisor.enabled=false")
                 .run(context -> assertThat(context.getStartupFailure())

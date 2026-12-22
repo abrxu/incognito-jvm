@@ -26,31 +26,27 @@ class IncognitoSwitchAutoConfiguration {
                     throw new IllegalStateException("Replace spring.incognito.* with incognito.*");
                 }
             }
-            if (!enabled(environment, "incognito", true)) {
+            if (!enabled(environment, "enabled", true)) {
                 return;
             }
-            enabled(environment, "incognito.advisor", false);
-            enabled(environment, "incognito.pseudonymization", false);
-            enabled(environment, "incognito.spanish", false);
-            enabled(environment, "incognito.conversation", false);
-            enabled(environment, "incognito.metrics", false);
-            if (enabled(environment, "incognito.onnx", false)) {
-                booleanProperty(environment, "incognito.onnx.metrics-enabled", false);
+            enabled(environment, "advisor.enabled", false);
+            enabled(environment, "pseudonymization.enabled", false);
+            enabled(environment, "spanish.enabled", false);
+            enabled(environment, "conversation.enabled", false);
+            enabled(environment, "metrics.enabled", false);
+            if (enabled(environment, "onnx.enabled", false)) {
+                enabled(environment, "onnx.metrics-enabled", false);
             }
         };
     }
 
-    private static boolean enabled(Environment environment, String prefix, boolean defaultValue) {
-        var typo = prefix + ".enable";
-        var key = prefix + ".enabled";
-        // Check presence without resolving or echoing a misspelled property's value.
+    private static boolean enabled(Environment environment, String suffix, boolean defaultValue) {
+        var key = "incognito." + suffix;
+        // Check presence without resolving or echoing the misspelled property's value.
+        var typo = key.replace("enabled", "enable");
         if (environment.containsProperty(typo)) {
             throw new IllegalStateException("Replace " + typo + " with " + key);
         }
-        return booleanProperty(environment, key, defaultValue);
-    }
-
-    private static boolean booleanProperty(Environment environment, String key, boolean defaultValue) {
         var value = environment.getProperty(key, Boolean.toString(defaultValue));
         if (!"true".equalsIgnoreCase(value) && !"false".equalsIgnoreCase(value)) {
             throw new IllegalStateException(key + " must be true or false");

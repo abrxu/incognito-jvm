@@ -24,7 +24,7 @@ Use `true` or `false` (case-insensitive) for `incognito.enabled` and the `enable
 
 An invalid value on a recognized switch stops startup, even with lazy initialization. In a properties file, aliases such as `1`, `on` or `yes` are invalid. Setting `incognito.enabled=false` leaves application beans untouched and skips validation of subordinate switches.
 
-For the global switch and the six feature switches above, using `.enable` in place of `.enabled` stops startup. For example, use `incognito.advisor.enabled=true` in a properties file or `INCOGNITO_SPANISH_ENABLED=true` in the environment. The error names the incorrect key and its replacement without printing the value. Other spelling errors can still leave a feature at its default.
+Using `.enable` in place of `.enabled` on the global or feature switches stops startup. When ONNX is active, the starter also rejects `incognito.onnx.metrics-enable` and suggests `incognito.onnx.metrics-enabled`. For example, use `incognito.advisor.enabled=true` in a properties file or `INCOGNITO_SPANISH_ENABLED=true` in the environment. The error names the incorrect key and its replacement without printing the value. Other spelling errors can still leave a feature at its default.
 
 ## Local pseudonymization
 
