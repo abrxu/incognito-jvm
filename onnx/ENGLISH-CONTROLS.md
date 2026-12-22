@@ -22,8 +22,10 @@ Predictions crossing its boundary retain protection.
 
 The exception skips bare numbers and ambiguous labels like `Lot`. A recognized
 contact, personal identifier or financial cue anywhere in the message preserves protection
-for every matching code, even across line breaks. This includes punctuated
-tax labels such as `E.I.N.` and possessive phrases like *Mara’s number*. This can also mask unrelated
+for every matching code, even across line breaks. Examples include
+*student ID*, *SSA number*, *E.I.N.* and *Mara’s number*. A separate ID
+reference can also refer back to the code. The exception still permits
+equipment labels such as *motor part ID*. These safeguards can mask unrelated
 stock numbers. Custom detectors can still protect a product code.
 
 The English model also discounts some address predictions at the start of

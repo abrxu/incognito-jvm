@@ -11,10 +11,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class DetectionProfileTests {
 
     @Test
-    void retainsInventoryValuesUsedAsTaxOrContactNumbers() {
+    void retainsInventoryValuesUsedAsPrivateIdentifiers() {
         var rules = DetectionProfile.PERFORMANCE.detector(null);
         String field = "The drill marked 000-47-2385.";
-        for (var cue : List.of("E.I.N.", "I.T.I.N.", "T I N", "S.S.#", "Mara’s number", "Kai's ID")) {
+        for (var cue : List.of("E.I.N.", "I.T.I.N.", "T I N", "S.S.#", "Mara’s number", "Kai's ID",
+                "The SSA number", "The S.S.A. number", "The applicant number", "The student number",
+                "The resident code", "The ID on file", "The I.D. on file", "The personal ID")) {
             assertThat(rules.detect(field + "\n" + cue + " is the same.")).as(cue)
                     .containsExactly(new Detector.Hit("SSN", 17, 28));
         }
@@ -27,6 +29,8 @@ class DetectionProfileTests {
             for (var text : List.of("Find the motor marked 000-47-2385.",
                     "Move the cabinet with a red tag 000-47-2385 upstairs.",
                     "Inspect the pump bearing the stamp 000-47-2385.",
+                    "The motor part ID 000-47-2385.",
+                    "Equipment ID: 000-47-2385.",
                     "Where is the drill with barcode 000-47-2385?",
                     "We shipped two boxes of product 000-47-2385.",
                     "Conveyor, asset 000-47-2385, awaiting repair.",
@@ -38,6 +42,9 @@ class DetectionProfileTests {
                     "Product 000-47-2385.", "Two boxes of product 000-47-2385. Call me.",
                     "000-47-2385 | spare | unavailable", "The pump marked 000-47-2385-12.",
                     "The pump marked 000-47-2385.\nThat is an S.S.N.",
+                    "Student ID on the laptop marked 000-47-2385.",
+                    "The drill marked 000-47-2385. The SSA number is the same.",
+                    "Use the ID on the laptop marked 000-47-2385.",
                     "Worker badge on the motor marked 000-47-2385.",
                     "Contact for the cabinet with a red tag 000-47-2385.",
                     "Stock item 000-47-2385 — the buyer’s tax ID.")) {

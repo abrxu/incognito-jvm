@@ -15,9 +15,11 @@ public final class EnglishDetector extends WordPieceDetector {
     // A contact or personal identifier cue anywhere in the message vetoes the exception.
     private static final Pattern PERSONAL_ID = Pattern.compile(
             "(?iu)s[\\W_]*+s[\\W_]*+n|social|soc[\\W_]*+sec|tax"
-                    + "|(?<![a-z])(?:(?:i?t|e)[\\W_]*+i[\\W_]*+n|s[\\W_]*+s|tel|sms)(?![a-z])");
+                    + "|(?<![a-z])(?:(?:i?t|e)[\\W_]*+i[\\W_]*+n|s[\\W_]*+s(?:[\\W_]*+a)?|tel|sms)(?![a-z])");
     private static final String EQUIPMENT = "(?:warehouse|equipment|machinery|machine|forklift|conveyor|"
             + "pallet|pump|compressor|generator|motor|valve|filter|belt|gasket|carton|tool|spare part)";
+    // An unqualified ID elsewhere in the message can refer back to the inventory value.
+    private static final String ID_QUALIFIER = "(?:serial|part|equipment|asset|warehouse)";
     private static final Pattern PRIVATE_CUE = Pattern.compile(
             "(?iu)phone|call|mobile|cell|fax|text|dial|reach|contact|landline|hotline|whatsapp|voicemail"
                     + "|support|direct|line|\\bring\\b|help|message|extension|emergency|customer|client|employee|patient"
@@ -25,12 +27,15 @@ public final class EnglishDetector extends WordPieceDetector {
                     + "|contato|m[oó]vil|ligue|liga|ll[aá]m|marque|mensaj|mensag|l[ií]nea|ramal|atendimento"
                     + "|\\b(?:for|to|para|de|of)\\h{1,4}(?:(?:this|the|that|este|esse|el|o)\\h{1,4})?" + EQUIPMENT + "\\b"
                     + "|['’]s\\s++(?:number|digits|id)\\b"
+                    + "|(?<![a-z])i[\\W_]*+d(?![a-z])(?<!\\b" + ID_QUALIFIER + "\\h{1,4}id)"
+                    + "|student|applicant|resident|citizen|subscriber|personnel|contractor|tenant|dependent"
                     + "|worker|staff|badge|beneficiar|security|national|identif|pension"
                     + "|bank|card|credit|debit|financ|pay|routing|wallet|loan|iban|swift|insur|deposit|salary"
                     + "|conta|cuenta|banc|tarjeta|cart[aã]o|medical|private|member|owner|address|licence|credential"
                     + "|\\b(?:my|mine|your|his|her|their|meu|minha|mi|pin|dob|cpf|rg|dni|vin)\\b");
     // Only an explicit field or instruction qualifies. Never exclude a 3-3-4 phone.
     private static final String GROUPED_CODE = "(?:\\d{2}-\\d{7}|\\d{2,3}-\\d{2}-\\d{4})";
+    private static final String CODE_END = "(?=\\)?[.,;:?!]?(?:\\s|\\z))";
     private static final String PRODUCT_LABEL = "(?:sku|(?:stock|part|catalog(?:ue)?|inventory|product)"
             + "\\h{1,4}(?:no\\.?|number|code|label|item)|(?:shelf|bin)\\h{1,4}(?:label|code)"
             + "|warehouse\\h{1,4}(?:bin|lot))";
@@ -48,10 +53,10 @@ public final class EnglishDetector extends WordPieceDetector {
             + "|catalog(?:ue)?\\h{1,4}(?:number|item|code|no\\.?)"
             + "|(?:boxes|cartons|cases|pallets|crates|units)\\h{1,4}of\\h{1,4}product"
             + "|" + MARKED_OBJECT + "|" + EQUIPMENT
-            + "(?:['’]s)?[\\h,:]{1,4}(?:" + PRODUCT_LABEL + "|asset tag|(?:serial|part|equipment|asset|warehouse)"
+            + "(?:['’]s)?[\\h,:]{1,4}(?:" + PRODUCT_LABEL + "|asset tag|" + ID_QUALIFIER
             + "\\h{1,4}(?:no\\.?|number|id|code)))[\\h:#]{1,6}(?:is\\h{1,4})?";
     private static final Pattern EQUIPMENT_NUMBER = Pattern.compile(
-            "(?i)" + EQUIPMENT_LABEL + "(\\d{6,9})(?=\\)?[.,;:?!]?(?:\\s|\\z))");
+            "(?i)" + EQUIPMENT_LABEL + "(\\d{6,9})" + CODE_END);
     // A bare asset field needs a maintenance status on its right.
     private static final String ASSET_FIELD = "asset[\\h:#]{1,6}(?=" + GROUPED_CODE + "[,;]\\h{1,4}"
             + "(?:(?:awaiting|pending)\\h{1,4}(?:repair|inspection|calibration|maintenance)"
@@ -62,7 +67,7 @@ public final class EnglishDetector extends WordPieceDetector {
                     + "(?:[;,]?\\h{1,4}(?:sold|priced|in stock)\\b|\\h{1,4}[-–—|]\\h{1,4}\\p{L}|[.]?\\h{0,4}\\z|[.]\\h))"
                     + "|use\\h{1,4}part\\h{1,4}(?=\\d{3}-\\d{2}-\\d{4}\\h{1,4}for\\b)"
                     + "|part\\h{1,4}(?=\\d{3}-\\d{2}-\\d{4}\\h{1,4}(?:supersedes|replaces|fits)\\b))"
-                    + ")(" + GROUPED_CODE + ")(?=\\)?[.,;:?!]?(?:\\s|\\z))");
+                    + ")(" + GROUPED_CODE + ")" + CODE_END);
 
     // Address predictions can stop at different words in the name of the issuing organization.
     private static final Pattern ORGANIZATION_NOTICE = Pattern.compile(
