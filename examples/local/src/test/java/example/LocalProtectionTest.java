@@ -44,15 +44,16 @@ class LocalProtectionTest {
     }
 
     @Test
-    void selectsACompanyModelAlongsideTheExistingRules() {
+    void selectsACompanyModelAlongsideSpanishAndDomainRules() {
         try (var app = SpringApplication.run(LocalProtectionTest.class,
                 "--incognito.profile=balanced",
+                "--incognito.spanish.enabled=true",
                 "--incognito.model.provider=company",
                 "--incognito.model.name=pii-v2"); var scope = new Scope()) {
             var service = app.getBean(Pseudonymizer.class);
-            var candidate = service.protect(scope, "CTR-4821, EMP-1234, demo@example.org, LOT-ABC.");
-            assertTrue(candidate.text().matches(
-                    "<CONTRACTOR:[0-9a-f]{32}>, <BADGE:[0-9a-f]{32}>, <EMAIL:[0-9a-f]{32}>, <LOT:[0-9a-f]{32}>[.]"));
+            var candidate = service.protect(scope, "Me llamo Luz. CTR-4821, EMP-1234, demo@example.org, LOT-ABC.");
+            assertTrue(candidate.text().matches("Me llamo <PERSON:[0-9a-f]{32}>[.] <CONTRACTOR:[0-9a-f]{32}>, "
+                    + "<BADGE:[0-9a-f]{32}>, <EMAIL:[0-9a-f]{32}>, <LOT:[0-9a-f]{32}>[.]"));
         }
     }
 

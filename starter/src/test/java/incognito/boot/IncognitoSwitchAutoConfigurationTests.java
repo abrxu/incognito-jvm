@@ -1,5 +1,6 @@
 package incognito.boot;
 
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -57,14 +58,18 @@ class IncognitoSwitchAutoConfigurationTests {
     void usesTheNewEnvironmentKeysAlongsideBuildInputsAndSpringSettings() {
         runner.withInitializer(context -> context.getEnvironment().getPropertySources().addFirst(
                         new SystemEnvironmentPropertySource("systemEnvironment",
-                                Map.of("INCOGNITO_PSEUDONYMIZATION_ENABLED", "true", "INCOGNITO_PROFILE", "performance"))))
+                                Map.of("INCOGNITO_PSEUDONYMIZATION_ENABLED", "true", "INCOGNITO_PROFILE", "performance",
+                                        "INCOGNITO_SPANISH_ENABLED", "TrUe"))))
                 .withPropertyValues("incognito.setup.model=pii-br", "spring.main.banner-mode=off")
-                .run(context -> assertThat(context).hasSingleBean(Pseudonymizer.class));
+                .run(context -> {
+                    assertThat(context).hasSingleBean(Pseudonymizer.class);
+                    assertThat(context.getBean(DetectionConfiguration.Settings.class).spanish().enabled()).isTrue();
+                });
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"enabled", "advisor.enabled", "pseudonymization.enabled", "conversation.enabled",
-            "metrics.enabled", "onnx.enabled"})
+            "metrics.enabled", "spanish.enabled", "onnx.enabled"})
     void rejectsMalformedSwitchesWithoutOptionalDependencies(String suffix) {
         var key = "incognito." + suffix;
         runner.withPropertyValues(key + "=UNEXPECTED")
@@ -73,10 +78,11 @@ class IncognitoSwitchAutoConfigurationTests {
 
     @ParameterizedTest
     @ValueSource(strings = {"", "1", "on", "yes"})
-    void rejectsValuesThatWouldSilentlySkipTheGuard(String value) {
-        runner.withPropertyValues("incognito.advisor.enabled=" + value)
-                .run(context -> assertThat(context.getStartupFailure())
-                        .hasMessage("incognito.advisor.enabled must be true or false"));
+    void rejectsBooleanAliasesForTheGuardAndSpanishRules(String value) {
+        for (String key : List.of("incognito.advisor.enabled", "incognito.spanish.enabled")) {
+            runner.withPropertyValues(key + "=" + value)
+                    .run(context -> assertThat(context.getStartupFailure()).hasMessage(key + " must be true or false"));
+        }
     }
 
     @Test

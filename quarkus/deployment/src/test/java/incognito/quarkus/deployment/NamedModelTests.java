@@ -19,6 +19,7 @@ class NamedModelTests {
     @RegisterExtension
     static final QuarkusExtensionTest application = new QuarkusExtensionTest()
             .withApplicationRoot(archive -> archive.addClass(ProjectProvider.class))
+            .overrideConfigKey("quarkus.incognito.spanish.enabled", "true")
             .overrideConfigKey("quarkus.incognito.profile", "balanced")
             .overrideConfigKey("quarkus.incognito.model.provider", "company")
             .overrideConfigKey("quarkus.incognito.model.name", "projects-v2");
@@ -50,8 +51,8 @@ class NamedModelTests {
     void resolvesOnceAtStartupAndProtectsWithBothTheModelAndRules() {
         assertThat(provider.opens).isOne();
         try (var scope = new Scope()) {
-            var text = pseudonymizer.protect(scope, "Bluebird for demo@example.org").text();
-            assertThat(text).matches("<PROJECT:[0-9a-f]{32}> for <EMAIL:[0-9a-f]{32}>");
+            var text = pseudonymizer.protect(scope, "Bluebird for demo@example.org, DNI: 12345678Z").text();
+            assertThat(text).matches("<PROJECT:[0-9a-f]{32}> for <EMAIL:[0-9a-f]{32}>, DNI: <DOCUMENT:[0-9a-f]{32}>");
             pseudonymizer.protect(scope, "Bluebird");
         }
         assertThat(provider.opens).isOne();
