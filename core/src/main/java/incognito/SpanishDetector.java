@@ -11,6 +11,12 @@ final class SpanishDetector implements Detector {
 
     static final Detector INSTANCE = new SpanishDetector();
 
+    // Compose shared alternatives once. Inlining the complete label set at each use can
+    // exceed the class-file limit for a single UTF-8 constant.
+    private static String alternatives(String... choices) {
+        return "(?:" + String.join("|", choices) + ")";
+    }
+
     private static final String SPACE = "\\h{0,4}+";
     private static final String GAP = "\\h{1,4}+";
     private static final String JOIN = "(?:[-_]|" + GAP + ")?";
@@ -115,17 +121,15 @@ final class SpanishDetector implements Detector {
 
     // In copied forms a number label may follow a name or city with no line break.
     // Require a field separator or a plausible value after it so "Rut" remains a possible name.
-    private static final String NUMBER_LABEL = "(?:" + PHONE_LABEL + "|" + CEDULA_LABEL + "|" + ECUADORIAN_CEDULA
-            + "|" + DNI_LABEL + "|" + PERUVIAN_DNI + "|n\\.?i\\.?[fe]\\.?|" + PASSPORT_CUE + "|" + RUC
-            + "|" + RFC + "|" + ELECTOR + "|curp|" + RUT + "|" + CUIT + ")";
+    private static final String NUMBER_LABEL = alternatives(PHONE_LABEL, CEDULA_LABEL, ECUADORIAN_CEDULA,
+            DNI_LABEL, PERUVIAN_DNI, "n\\.?i\\.?[fe]\\.?", PASSPORT_CUE, RUC, RFC, ELECTOR, "curp", RUT, CUIT);
     private static final String NEXT_NUMBER = NUMBER_LABEL + "(?:" + FIELD + "|" + NUMBER_VALUE
             + "(?=[(+\\d*•]|xx|" + RFC_LETTER + "{1,4}[- ]?[\\d*•]|" + ELECTOR_NUMBER + "))";
-    private static final String NEXT_BIRTH = "(?:" + BIRTH_LABEL + "(?=\\d|primero)|" + BIRTH + FIELD + ")";
+    private static final String NEXT_BIRTH = alternatives(BIRTH_LABEL + "(?=\\d|primero)", BIRTH + FIELD);
     private static final String ADDRESS_NAME = "(?:direcci" + O + "n(?: de env" + I + "o)?|domicilio)";
-    private static final String NEXT_LABEL = "(?:(?:" + PERSON_FIELD + "|" + INVERTED_LABEL + "|" + RECEIPT
-            + "|correo electr" + O + "nico"
-            + "|" + ADDRESS_NAME + ")" + FIELD + "|" + NEXT_BIRTH
-            + "|" + NEXT_NUMBER + ")";
+    private static final String NEXT_LABEL = alternatives(
+            alternatives(PERSON_FIELD, INVERTED_LABEL, RECEIPT, "correo electr" + O + "nico", ADDRESS_NAME) + FIELD,
+            NEXT_BIRTH, NEXT_NUMBER);
     private static final String NUMBER_END = WORD_END + "(?:(?![.-][\\p{L}\\p{N}])|(?=\\." + NEXT_LABEL + "))";
     private static final String PART_END = "(?:(?=\\." + NEXT_LABEL + ")|(?![+%]|" + SPACE + "[:=])" + END + ")";
     // Reject the whole file name before a name match can stop just short of the extension.
