@@ -11,6 +11,26 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class DetectionProfileTests {
 
     @Test
+    void spanishRulesAreOptInAndRetainTheProfileForAllThreeModes() {
+        String text = "Me llamo Luz. DNI: 00000000Z. demo@example.org";
+        for (var profile : DetectionProfile.values()) {
+            var original = profile.detector(ignored -> List.of());
+            var combined = Detector.combine(original, Detector.spanish());
+            assertThat(original.detect("Me llamo Luz.")).as(profile.name()).isEmpty();
+            assertThat(combined.detect(text)).as(profile.name()).containsExactly(
+                    new Detector.Hit("PERSON", 9, 12), new Detector.Hit("DOCUMENT", 19, 28),
+                    new Detector.Hit("EMAIL", 30, 46));
+        }
+    }
+
+    @Test
+    void conflictingRegionalFormatsKeepTheEntireValueProtected() {
+        var combined = Detector.combine(DetectionProfile.PERFORMANCE.detector(null), Detector.spanish());
+        assertThat(combined.detect("DNI: 00000000X.")).containsExactly(new Detector.Hit("SENSITIVE", 5, 14));
+        assertThat(combined.detect("Nacida el 01/02/1990.")).containsExactly(new Detector.Hit("DATE_OF_BIRTH", 10, 20));
+    }
+
+    @Test
     void performanceUsesOnlyLocalPatterns() {
         var rules = DetectionProfile.PERFORMANCE.detector(text -> {
             throw new AssertionError("Unexpected inference");
