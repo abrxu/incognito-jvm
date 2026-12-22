@@ -127,7 +127,7 @@ Set `portable=1` to include the same x64 correction for each revision.
 set -euo pipefail
 models="$HOME/.cache/incognito/models"
 freeze=8392c80406fb76e61a66c16a5d5ba935ff2f534c
-git cat-file -e "$freeze^{commit}" 2>/dev/null || git fetch origin "$freeze"
+git cat-file -e "$freeze^{commit}" 2>/dev/null || git fetch origin refs/pull/22/head
 work="$(mktemp -d)"
 printf 'Comparison directory %s\n' "$work"
 for ref in c43b6f88ca40289838d885406e975e1b5a431ad3 1208bb4349ea49a42c5446f64ee07db49c68ba31
@@ -148,7 +148,7 @@ done
 python3 onnx/evaluation/ocr-holdout/compare.py "$work"/c43b6f8*.log "$work"/1208bb4*.log
 ```
 
-[compare.py](compare.py) requires 480 pairs per report, the reviewed file hashes and identical
+[compare.py](compare.py) requires distinct revisions, 480 rows per report, the reviewed file hashes and identical
 runtime and weight metadata. It compares label coverage in annotation order and reports the number
 of rows with more or less exposure and excess. Each log includes totals and per-type counts.
 Use `./mvnw -pl onnx -am test -Dtest=OcrHoldoutTests,CorpusInventoryTests -Dsurefire.failIfNoSpecifiedTests=false`

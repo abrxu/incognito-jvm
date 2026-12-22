@@ -7,6 +7,11 @@ ROOT = Path(__file__).resolve().parent
 LANGUAGES = ("portuguese", "english")
 PROFILES = ("PERFORMANCE", "BALANCED", "STRICT")
 PAIR = re.compile(r"(\w+) (\w+) (\d+) covered=([01]*) exposed=(\d+) excess=(\d+)")
+LABEL = re.compile(r"\[[A-Z_]+\|([^][]+)]")
+
+
+def units(value):
+    return len(value.encode("utf-16-le")) // 2
 
 
 def read(path):
@@ -15,9 +20,11 @@ def read(path):
         lines = (ROOT / f"{language}.txt").read_text(encoding="utf-8").splitlines()
         for profile in PROFILES:
             for number, line in enumerate(lines, 1):
-                expected[language, profile, number] = line.count("[")
+                sizes = tuple(map(units, LABEL.findall(line)))
+                expected[language, profile, number] = sizes, units(LABEL.sub("", line))
     inputs = {}
     pairs = {}
+    revision = None
     with path.open(encoding="utf-8") as log:
         for line in log:
             if not line.startswith("ocr-holdout "):
@@ -29,8 +36,12 @@ def read(path):
                     raise ValueError(f"{path}: invalid pair")
                 language, profile, number, bits, exposed, excess = match.groups()
                 key = language, profile, int(number)
-                if len(bits) != expected.pop(key, None):
+                sizes, public = expected.pop(key, (None, None))
+                if sizes is None or len(bits) != len(sizes):
                     raise ValueError(f"{path}: duplicate, unknown or incorrectly sized row {key}")
+                uncovered = [size for bit, size in zip(bits, sizes) if bit == "0"]
+                if not len(uncovered) <= int(exposed) <= sum(uncovered) or int(excess) > public:
+                    raise ValueError(f"{path}: impossible unit counts for {key}")
                 pairs[key] = bits, int(exposed), int(excess)
             elif " sha256=" in fields:
                 key, digest = fields.split(" sha256=", 1)
@@ -38,9 +49,12 @@ def read(path):
                     raise ValueError(f"{path}: invalid or duplicate input hash")
                 inputs[key] = digest
             elif fields.startswith("revision="):
-                if "java" in inputs or " java=" not in fields:
+                match = re.fullmatch(r"revision=(\S+) java=(.+)", fields)
+                if revision or not match:
                     raise ValueError(f"{path}: ambiguous runtime")
-                inputs["java"] = fields.split(" java=", 1)[1]
+                revision, inputs["java"] = match.groups()
+    if not revision or revision == "unrecorded":
+        raise ValueError(f"{path}: missing revision")
     if expected:
         raise ValueError(f"{path}: missing {len(expected)} rows")
     for entry in (ROOT / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
@@ -50,12 +64,14 @@ def read(path):
     for key in ("java", "portuguese weights=model_int8.onnx", "english weights=model_quantized.onnx"):
         if not inputs.get(key):
             raise ValueError(f"{path}: missing {key}")
-    return inputs, pairs
+    return revision, inputs, pairs
 
 
 def compare(before, after):
-    metadata, old = read(before)
-    current, new = read(after)
+    previous, metadata, old = read(before)
+    revision, current, new = read(after)
+    if previous == revision:
+        raise ValueError("Expected two different revisions")
     if metadata != current:
         raise ValueError("The two reports must use the same Java runtime, inputs and weights")
     for language in LANGUAGES:
