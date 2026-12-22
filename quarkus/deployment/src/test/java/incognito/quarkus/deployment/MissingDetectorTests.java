@@ -12,6 +12,7 @@ class MissingDetectorTests {
     @RegisterExtension
     static final QuarkusExtensionTest application = new QuarkusExtensionTest()
             .withEmptyApplication()
+            .overrideConfigKey("quarkus.incognito.spanish.enabled", "true")
             .overrideConfigKey("quarkus.incognito.profile", "balanced")
             .assertException(failure -> assertThat(failure)
                     .hasStackTraceContaining("quarkus.incognito.profile=balanced requires an incognito.Detector bean"));

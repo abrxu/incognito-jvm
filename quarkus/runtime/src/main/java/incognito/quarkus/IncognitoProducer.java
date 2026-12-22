@@ -45,6 +45,9 @@ public class IncognitoProducer {
     Pseudonymizer pseudonymizer(IncognitoConfig config, @Default Instance<Detector> detectors,
             @All List<DetectionRule> rules) {
         var sources = new ArrayList<Detector>();
+        if (config.spanish().enabled()) {
+            sources.add(Detector.spanish());
+        }
         for (int i = 0; i < config.rules().size(); i++) {
             var rule = config.rules().get(i);
             sources.add(Detector.configuredPattern(rule.type(), rule.pattern(), "quarkus.incognito.rules[" + i + "]"));

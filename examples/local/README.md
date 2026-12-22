@@ -32,7 +32,7 @@ incognito.model.provider=company
 incognito.model.name=pii-v2
 ```
 
-The provider owns any engine resources. The test verifies that contractor IDs, configured badges, email addresses and stock lots are all protected in the same request.
+The provider owns any engine resources. The test also sets `incognito.spanish.enabled=true` to add the [Spanish rules](../../SPANISH.md). It verifies that the name in `Me llamo Luz.`, contractor IDs, configured badges, email addresses and stock lots are all protected in the same request.
 
 ## Run from the repository root
 

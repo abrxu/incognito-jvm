@@ -9,7 +9,9 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 @QuarkusTest
 @TestProfile(CompanyModelTest.Company.class)
@@ -18,6 +20,7 @@ class CompanyModelTest {
         @Override
         public Map<String, String> getConfigOverrides() {
             return Map.of("quarkus.incognito.profile", "balanced",
+                    "quarkus.incognito.spanish.enabled", "false",
                     "quarkus.incognito.model.provider", "company",
                     "quarkus.incognito.model.name", "pii-v2");
         }
@@ -25,6 +28,13 @@ class CompanyModelTest {
 
     @Inject
     TicketService tickets;
+
+    @Test
+    void rejectsTheSpanishTicketBeforeDispatchWhenRulesAreExplicitlyDisabled() {
+        assertThrows(IllegalArgumentException.class, () -> tickets.forward(
+                "Envía TKT-4821 de CTR-2734 a demo@example.org, DNI: 12345678Z.",
+                message -> fail("Rejected text reached the queue")));
+    }
 
     @Test
     void protectsContractorBadgesWithTheSelectedCompanyModel() {
