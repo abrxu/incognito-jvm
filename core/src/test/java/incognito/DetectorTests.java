@@ -55,6 +55,24 @@ class DetectorTests {
     }
 
     @Test
+    void rejectsEitherHalfOfASurrogatePairEvenInsideAnotherDetection() {
+        Detector full = text -> List.of(new Hit("NAME", 0, 5));
+        for (var invalid : List.of(new Hit("ID", 0, 1), new Hit("ID", 1, 5))) {
+            var combined = Detector.combine(full, text -> List.of(invalid));
+            assertThatIllegalArgumentException().isThrownBy(() -> combined.detect("😀Ana"))
+                    .withMessage("Invalid detection").withNoCause();
+        }
+    }
+
+    @Test
+    void mergesOverlapsOnCodePointBoundariesAndKeepsAdjacentPairsSeparate() {
+        var combined = Detector.combine(text -> List.of(new Hit("ID", 0, 3), new Hit("ID", 5, 7)),
+                text -> List.of(new Hit("NAME", 2, 5)));
+        assertThat(combined.detect("😀Ana😀")).containsExactly(
+                new Hit("SENSITIVE", 0, 5), new Hit("ID", 5, 7));
+    }
+
+    @Test
     void validatesEveryHitEvenWhenAnEarlierSpanContainsIt() {
         var full = new Hit("A" + "_9".repeat(23) + "Z", 0, 3);
         assertThat(Detector.combine(text -> List.of(full)).detect("abc")).containsExactly(full);

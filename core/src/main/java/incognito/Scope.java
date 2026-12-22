@@ -260,6 +260,9 @@ public final class Scope implements AutoCloseable {
         var spans = new ArrayList<Span>();
         try {
             for (var hit : hits) {
+                hit.validate(text);
+            }
+            for (var hit : hits) {
                 String token = issue(hit.type(), text.substring(hit.start(), hit.end()));
                 spans.add(new Span(hit.start(), hit.end(), token));
             }
@@ -279,7 +282,7 @@ public final class Scope implements AutoCloseable {
         int cursor = 0;
         for (var span : spans.stream().sorted(Comparator.comparingInt(Span::start)).toList()) {
             var original = entry(span.token()).original();
-            if (span.start() < cursor || span.end() > text.length() || span.end() <= span.start()
+            if (span.start() < cursor || !DetectionText.validSpan(text, span.start(), span.end())
                     || span.end() - span.start() != original.length() || !text.startsWith(original, span.start())) {
                 throw new IllegalArgumentException("Overlapping or mismatched span");
             }
