@@ -3,8 +3,10 @@ package incognito.onnx;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 import incognito.DetectionProfile;
 import incognito.Detector;
@@ -43,8 +45,12 @@ final class PrintedSample {
                 : Corpus.load(ROOT, List.of(language + "-" + condition));
     }
 
-    static Corpus.Scores score(String language, String condition, String profile, Detector detector) throws IOException {
+    record Result(Corpus.Scores scores, Set<Integer> incomplete, Set<Integer> alarms) {}
+
+    static Result score(String language, String condition, String profile, Detector detector) throws IOException {
         var scores = new Corpus.Scores();
+        var incomplete = new HashSet<Integer>();
+        var alarms = new HashSet<Integer>();
         int incompleteWithHits = 0;
         for (var row : rows(language, condition)) {
             var hits = detector.detect(row.text());
@@ -53,8 +59,14 @@ final class PrintedSample {
             if (row.expected().size() > 1) {
                 throw new IllegalStateException("Expected at most one label on " + row);
             }
-            if (!hits.isEmpty() && mask.exposedUnits() > 0) {
-                incompleteWithHits++;
+            if (mask.exposedUnits() > 0) {
+                incomplete.add(row.line());
+                if (!hits.isEmpty()) {
+                    incompleteWithHits++;
+                }
+            }
+            if (control && !hits.isEmpty()) {
+                alarms.add(row.line());
             }
             if (PAIRS) {
                 System.out.printf(Locale.ROOT, "scans pair %s %s %s %d %s covered=%d exact=%d exposed=%d excess=%d alarm=%d%n",
@@ -68,7 +80,7 @@ final class PrintedSample {
         }
         System.out.printf("scans %s %s %s %s incompleteWithHits=%d%n",
                 language, condition, profile, scores, incompleteWithHits);
-        return scores;
+        return new Result(scores, incomplete, alarms);
     }
 
     // Run from the onnx module with the requested core classes first on the classpath.
@@ -88,9 +100,13 @@ final class PrintedSample {
         runModel("english", Path.of(args[1]), "model_quantized.onnx");
     }
 
-    private static void runModel(String language, Path directory, String weights) throws Exception {
+    static void reportModel(String language, Path directory, String weights) throws Exception {
         System.out.printf("scans %s weights=%s sha256=%s vocabSha256=%s%n", language, weights,
                 OcrBatch.sha256(directory.resolve(weights)), OcrBatch.sha256(directory.resolve("vocab.txt")));
+    }
+
+    private static void runModel(String language, Path directory, String weights) throws Exception {
+        reportModel(language, directory, weights);
         try (var model = language.equals("portuguese") ? new PtBrDetector(directory) : new EnglishDetector(directory)) {
             for (var profile : List.of(DetectionProfile.BALANCED, DetectionProfile.STRICT)) {
                 run(language, profile.name(), profile.detector(model));
