@@ -101,7 +101,7 @@ record OcrBatch(String name, int size, int controls, Map<String, Map<String, Int
         System.out.printf("%s %s weights=%s sha256=%s%n", name, language, weights, sha256(Path.of(directory, weights)));
     }
 
-    private static String sha256(Path file) throws IOException, NoSuchAlgorithmException {
+    static String sha256(Path file) throws IOException, NoSuchAlgorithmException {
         var digest = MessageDigest.getInstance("SHA-256");
         try (var input = new DigestInputStream(Files.newInputStream(file), digest)) {
             input.transferTo(OutputStream.nullOutputStream());

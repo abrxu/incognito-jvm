@@ -131,6 +131,8 @@ in the PT-BR model runs described above. Neither host lost a covered value or in
 or excess on any row. Control counts stayed the same. In PT-BR Performance, incomplete messages
 with hits rose from 21 to 22. Most English phones were already covered by the model-backed profiles.
 
+For the first results on **new** phone inputs, see the [independent phone and form sample](../fields/README.md).
+
 ## Reproduce the comparison
 
 Use a JDK 21 installation, Python 3.9 or later and the [pinned model files](../../../ONNX.md#provision-once).

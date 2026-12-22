@@ -75,7 +75,9 @@ On the [first independent evaluation](onnx/evaluation/spanish/README.md), Perfor
 fully covered 36 of 90 values. It caught all 12 emails but only 1 of 25 names and 1 of 8 addresses.
 Three of 32 controls triggered a prediction, with or without the extra rules.
 After improving the rules on these known examples, the [regression run](onnx/evaluation/spanish/README.md#subsequent-regression-check)
-covered 68 of 90 values. It still missed 17 names. Check your formats against full message templates before enabling dispatch.
+covered 68 of 90 values. It still missed 17 names. On a [separate sample of 72 Spanish forms](onnx/evaluation/fields/README.md),
+the updated opt-in covered 59 of 82 values. Of 48 positive forms, 22 still had at least one exposed value or fragment.
+Check your formats against full message templates before enabling dispatch.
 
 - The Spanish detector alone leaves `Lote 00000000Z`, `Nombre del producto: Luz Nueva` and `Fecha de entrega: 1991-01-02` visible. Other detectors can match those same messages, especially in `STRICT`.
 - A profile can recognize a different regional format in the same value. For example, the Spanish rules classify `00000000X` after `DNI:` as `DOCUMENT`. The profile also sees a Brazilian `RG`. Combining the two yields one `SENSITIVE` span covering the entire value. Test any type-specific review or restoration policy against the combined detector.
