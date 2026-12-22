@@ -216,9 +216,10 @@ final class SpanishDetector implements Detector {
     // In "00001 Plaza Mayor Calle Sol 12", only the second street word begins a new address.
     // A street name in its own right can still contain another street word, e.g. Calle La Plaza.
     private static String streetPrefix(boolean insideLocality) {
-        String nestedStreet = STREET + "(?=\\p{L}|" + NUMBERED_STREET + ")";
+        String datePrefix = "\\d{1,2}" + GAP + "(?=de" + GAP + ")";
+        String nestedStreet = STREET + "(?=\\p{L}|" + NUMBERED_STREET + "|" + datePrefix + ")";
         String stop = (insideLocality ? nestedStreet + "|" : "") + ADDRESS_LABEL + "|" + MARKER + "(?=" + SPACE + "\\d)";
-        String name = "(?!" + NEXT_LABEL + ")(?:\\d{1,2}" + GAP + "(?=de" + GAP + "))?" + STREET_PART
+        String name = "(?!" + NEXT_LABEL + ")(?:" + datePrefix + ")?" + STREET_PART
                 + "(?:" + GAP + "(?!" + stop + ")" + STREET_PART + "){0,5}+";
         return STREET + "(?:" + name + "|" + NUMBERED_STREET + ")" + SEPARATOR;
     }

@@ -107,11 +107,13 @@ class SpanishAddressTests {
 
     @Test
     void includesHouseNumbersAfterAnUnpunctuatedPostalLocality() {
-        String town = "Calle Sol 12, 00001 Villa Azul";
-        for (String street : List.of("Calle La Plaza 12", "Calle José Carrera 12", "Plaza Mayor 15")) {
-            assertThat(spanish.detect(town + " " + street)).as(street).containsExactly(
-                    new Detector.Hit("ADDRESS", 0, town.length()),
-                    new Detector.Hit("ADDRESS", town.length() + 1, town.length() + 1 + street.length()));
+        for (String town : List.of("Calle Sol 12, 00001 Villa Azul", "Calle Sol 12, 00001 Plaza Mayor")) {
+            for (String street : List.of("Calle La Plaza 12", "Calle José Carrera 12", "Plaza Mayor 15",
+                    "Calle 25 de Mayo 15", "Avenida 9 de Julio 88", "Carrera 7 # 12-34")) {
+                assertThat(spanish.detect(town + " " + street)).as("%s %s", town, street).containsExactly(
+                        new Detector.Hit("ADDRESS", 0, town.length()),
+                        new Detector.Hit("ADDRESS", town.length() + 1, town.length() + 1 + street.length()));
+            }
         }
     }
 
