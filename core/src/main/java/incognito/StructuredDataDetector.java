@@ -1,5 +1,6 @@
 package incognito;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -53,11 +54,17 @@ final class StructuredDataDetector implements Detector {
     private static final String BR_SUBSCRIBER = "(?:" + LOCAL_NUMBER + "(?=" + OcrPhone.NEXT_VALUE + ")|(?:\\d" + SPACE
             + ")?" + LOCAL_NUMBER + ")";
 
+    private static final Detector POSTAL = new PostalAddressDetector();
+    private static final Detector FIELDS = Detector.combine(
+            new OcrFieldDetector(),
+            match("PHONE", PHONE_CUE + "(\\d{10,11}|" + digits(10) + "(?:(?!" + OcrPhone.NEXT_VALUE + ")"
+                    + SPACE + "\\d)?|\\d{3,5}-\\d{4}|" + CPF + ")(?!\\d)"));
+    private static final Pattern LOCAL_AND_HOUSE = Pattern.compile("(" + OcrPhone.SPACED_LOCAL + ")" + BREAK + "(?=\\d)");
+
     private static final Detector RULES = Detector.combine(
-            new PostalAddressDetector(),
+            StructuredDataDetector::contactFields,
             new IpAddressDetector(),
             new BirthDateDetector(),
-            new OcrFieldDetector(),
             match("CEP", CEP_CUE + "(" + digits(8) + ")(?!\\d)"),
             match("DOCUMENT", "\\b(?:cns|cart[aã]o (?:do sus|sus|nacional de sa[uú]de))"
                     + CONNECTOR + "(" + digits(15) + ")(?!\\d)"),
@@ -91,14 +98,43 @@ final class StructuredDataDetector implements Detector {
             match("PHONE", "(?<![\\p{L}\\d])((?:55[.\\h-])?\\d{2}[.\\h-]\\d{4,5}[.\\h-]\\d{4})(?!\\d)"),
             match("PHONE", "(?<!\\d)((?:1" + BREAK + ")?" + area(3) + BREAK + digits(3)
                     + BREAK + digits(4) + ")(?!\\d)"),
-            match("PHONE", PHONE_CUE + "(\\d{10,11}|" + digits(10) + "(?:(?!" + OcrPhone.NEXT_VALUE + ")"
-                    + SPACE + "\\d)?|\\d{3,5}-\\d{4}|" + CPF + ")(?!\\d)"),
             match("PHONE", "(?<!\\d)(\\+" + SPACE + "(?:1" + PHONE_SEP + area(3) + PHONE_SEP + digits(3)
                     + PHONE_SEP + digits(4) + "|5" + SPACE + "5" + PHONE_SEP + area(2) + PHONE_SEP
                     + BR_SUBSCRIBER + "))(?!\\d)"),
             match("PHONE", "(?<!\\d)((?:1[.\\h-])?" + area(3) + PHONE_SEP + digits(3) + SPACE + "[-.]" + SPACE + digits(4) + ")(?!\\d)"),
             match("PHONE", "(?<!\\d)(\\(" + SPACE + digits(2) + SPACE + "\\)" + PHONE_SEP
                     + BR_SUBSCRIBER + ")(?!\\d)"));
+
+    // In "Phone: 555 O123 123 Main Street" the phone rule can take the house number.
+    // Conversely a short house number may pull the last phone group into the address.
+    // Resolve only actual overlaps before combining types and assigning restoration rights.
+    private static List<Hit> contactFields(String text) {
+        var addresses = POSTAL.detect(text);
+        var fields = FIELDS.detect(text);
+        if (addresses.isEmpty() || fields.isEmpty()) {
+            return addresses.isEmpty() ? fields : addresses;
+        }
+        var result = new ArrayList<>(addresses);
+        int cursor = 0;
+        for (var field : fields) {
+            while (cursor < addresses.size() && addresses.get(cursor).start() <= field.start()) {
+                cursor++;
+            }
+            if (field.type().equals("PHONE") && cursor < addresses.size()) {
+                var address = addresses.get(cursor);
+                if (address.type().equals("ADDRESS") && address.start() < field.end() && address.end() > field.end()) {
+                    var local = LOCAL_AND_HOUSE.matcher(text).region(field.start(), address.end());
+                    if (local.lookingAt() && local.end() >= address.start()
+                            && PostalAddressDetector.isStreet(text, local.end(), address.end())) {
+                        result.set(cursor, new Hit("ADDRESS", local.end(), address.end()));
+                        field = new Hit("PHONE", field.start(), local.end(1));
+                    }
+                }
+            }
+            result.add(field);
+        }
+        return result;
+    }
 
     static boolean hasPostalCue(String text, int start) {
         return CEP_PREFIX.matcher(text).region(Math.max(0, start - 48), start).useTransparentBounds(true).find();

@@ -47,9 +47,11 @@ final class OcrPhone {
     private static final String GAP = SPACE + "(?:" + DASH + SPACE + ")?+" + BREAK;
     private static final String DIVIDER = SPACE + DASH + SPACE + BREAK;
 
-    static final String NEXT_VALUE = WORD_GAP + "\\d(?:[:hH][0-5]\\d(?!\\d)|"
-            + WORD_GAP + "(?iu:times?|vez|vezes)\\b)";
-    private static final String LAST = digits(3) + "(?!" + NEXT_VALUE + ")" + SPACE + DIGIT;
+    // "Time" often heads the next form field, including the Portuguese word for team.
+    private static final String CLOCK = WORD_GAP + "\\d[:hH][0-5]\\d(?!\\d)";
+    static final String NEXT_VALUE = "(?:" + CLOCK + "|" + WORD_GAP + "\\d" + WORD_GAP
+            + "(?iu:times|vez|vezes|time(?=" + SPACE + "(?:$|[.,;!?])))\\b)";
+    private static final String LAST = digits(3) + "(?!" + CLOCK + ")" + SPACE + DIGIT;
     private static final String BR_COUNTRY = "(?:(?:[0Oo]{2}" + SPACE + ")?5" + SPACE + "5|"
             + optionallyParenthesized("\\+" + SPACE + "[5S]" + SPACE + "[5S]") + ")";
     private static final String BR_AREA = optionallyParenthesized("(?:[0Oo]" + SPACE + ")?" + digits(2));
@@ -80,9 +82,10 @@ final class OcrPhone {
 
     // Without a label require literal country digits, an area code, and a separate last group.
     static final String INTERNATIONAL_CUE = "(?=\\+)(?<![\\p{L}\\p{M}\\p{N}_@#+.\\p{Pd}])"
-            + "(?<![0-9=+*/]\\h{0,8})(?<!\\b(?:sku|id|ref|code|c[oó]digo)[\\h:#=]{1,8})";
+            + "(?<![0-9=+*/]\\h{0,8})(?<!\\b(?:sku|id|ref|code|c[oó]d(?:igo)?)[.\\h:#=]{1,8})";
     private static final String GROUP_GAP = "(?=[\\h\\p{Pd}.·\\v])" + GAP;
-    private static final String FINAL_GROUP = GROUP_GAP + "(?=(?:" + DIGIT + SPACE + "){0,3}[0-9])" + LAST;
+    private static final String FINAL_GROUP = GROUP_GAP + "(?=(?:" + DIGIT + SPACE + "){0,3}[0-9])"
+            + digits(3) + "(?!" + NEXT_VALUE + ")" + SPACE + DIGIT;
     static final String INTERNATIONAL = "\\+(?:1" + GAP + optionallyParenthesized(digits(3))
             + GAP + digits(3) + FINAL_GROUP
             + "|55" + GAP + optionallyParenthesized(digits(2))

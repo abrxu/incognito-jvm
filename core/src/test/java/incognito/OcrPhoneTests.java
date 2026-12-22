@@ -183,6 +183,40 @@ class OcrPhoneTests {
     }
 
     @Test
+    void preservesASeparatedFinalDigitBeforeATimeField() {
+        for (var profile : DetectionProfile.values()) {
+            var detector = profile.detector(ignored -> List.of());
+            for (String line : List.of("Telephone: 555-O12 3", "Phone: (2O2) 555-O12 3", "Fone: 38O4-5O0 8",
+                    "Phone: 1 2O2 555 O12 3", "Fone: 2I 9 9780 112 3", "+1 2O2 555 O12 3")) {
+                int start = line.startsWith("+") ? 0 : line.indexOf(": ") + 2;
+                var phone = new Detector.Hit("PHONE", start, line.length());
+                for (String next : List.of(" Time of call: 10:00", " Time Zone: ET", " Time: 9:00",
+                        " Time responsável: Vendas", " Fuso Horário: UTC")) {
+                    assertThat(detector.detect(line + next)).as("%s %s", profile, line + next).containsExactly(phone);
+                }
+            }
+        }
+    }
+
+    @Test
+    void keepsAnAdjacentHouseNumberInItsOwnAddress() {
+        for (String cue : List.of("Voicemail: ", "Phone: ")) {
+            for (String phone : List.of("555 O1Z3", "555 0123", "555 01Z3")) {
+                for (String house : List.of("8", "12", "123", "1234")) {
+                    String address = house + " Main Street";
+                    String text = cue + phone + " " + address;
+                    for (var profile : DetectionProfile.values()) {
+                        var detector = profile.detector(ignored -> List.of());
+                        assertThat(detector.detect(text)).as("%s %s", profile, text).containsExactly(
+                                new Detector.Hit("PHONE", cue.length(), cue.length() + phone.length()),
+                                new Detector.Hit("ADDRESS", text.indexOf(address), text.length()));
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     void leavesTimesAndAdjacentMailboxesOutsideScannedNumbers() {
         for (var profile : DetectionProfile.values()) {
             var detector = profile.detector(ignored -> List.of());
@@ -233,6 +267,7 @@ class OcrPhoneTests {
         for (String text : List.of("1 2O2 555 O123", "55 (I1) 9 4Z18-33O4", "+I 2O2 555 O123",
                 "+5S 2I 3O42-1Z34", "+1 (2O2) 555 O12", "+55 (I1) 9 4Z18-33O", "+1 2O2 555 O123A",
                 "REF+1 2O2 555 O123", "SKU-+1 2O2 555 O123", "SKU: +1 2O2 555 O123",
+                "Ref.: +1 2O2 555 O123", "Cód.: +55 (I1) 9 4Z18-3304",
                 "12 +1 2O2 555 O123", "2 + 1 2O2 555 O123", "x + 1 2O2 555 O123", "x + 1 2O2 555 O123 = y",
                 "x=+1 2O2 555 O123", "+55 (I1) 9 4Z18-33O4-REF", "+1.2O2.555.O123.csv", "+1 2O2 555 O123/4",
                 "+1 (OOO) III-1Z3O", "+1 2O2 555 BOSS", "+1 2O2 555 O12 9:30", "+1 2O2 555 O12 3 times",
