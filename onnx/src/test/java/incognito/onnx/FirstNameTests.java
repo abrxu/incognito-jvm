@@ -58,7 +58,7 @@ class FirstNameTests {
     @Test
     void usesTheWholeWordWhenTokenizedIntoSeveralPieces() {
         String text = "Amparo encontrou no coral o amparo de que precisava.";
-        var pieces = new CasedWordPiece(List.of("Am", "##paro")).encode(text);
+        var pieces = new CasedWordPiece(List.of("Am", "##paro", "[UNK]")).encode(text);
         assertThat(pieces).startsWith(new CasedWordPiece.Piece(0, 0, 6), new CasedWordPiece.Piece(1, 0, 6));
         assertThat(PtBrDetector.isRepeatedName(text, pieces.getFirst().end(), new float[]{3, 2, 0})).isTrue();
     }

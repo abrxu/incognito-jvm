@@ -1,4 +1,4 @@
-# Local detection in Brazilian Portuguese and English
+# Local detection in Brazilian Portuguese, English and Spanish
 
 The optional `incognito-onnx` module runs a CPU token classifier through Microsoft ONNX Runtime Java 1.22.0. Select the model for the language of the **input**. Spring Boot and Quarkus default to Brazilian Portuguese. Neither detects the language automatically.
 
@@ -6,8 +6,9 @@ The optional `incognito-onnx` module runs a CPU token classifier through Microso
 |---|---|---|---|---:|
 | `pii-br` | `incognito.onnx.PtBrDetector` | [PII-BR](https://huggingface.co/brennocm/PII-BR/tree/42f9202e1431c0daf8f1a8e7ab98db9097a3c280) | `model_int8.onnx` and `vocab.txt` | 194,075,589 |
 | `pii-distilbert-en` | `incognito.onnx.EnglishDetector` | [PII DistilBERT v5](https://huggingface.co/ChadTollison/pii-distilbert-v5/tree/65dff25ab51fd09349796ef93223d0f88e9a8951) | `model_quantized.onnx` and `vocab.txt` | 65,848,774 |
+| `ner-es` (Java API) | `incognito.onnx.SpanishDetector` | [Spanish name recognition](SPANISH.md#recognize-spanish-names-locally) | `model_quantized.onnx` and `vocab.txt` | 110,563,283 |
 
-In an independent Spring Boot application using `balanced`, each model masked only the email in the [example for its language](#java-usage). When given `Envie para demo@example.org.`, the English model also masked the verb `Envie` as `PERSON`. [Combining both detectors](STARTER.md#both-local-models) runs both on every input and can retain that false positive. The [cross-language diagnostic](onnx/evaluation/cross-language/README.md) measures this on invented PT-BR, English and mixed messages.
+In an independent Spring Boot application using `balanced`, each of the two recommended models masked only the email in the [example for its language](#java-usage). When given `Envie para demo@example.org.`, the English model also masked the verb `Envie` as `PERSON`. [Combining both detectors](STARTER.md#both-local-models) runs both on every input and can retain that false positive. The [cross-language diagnostic](onnx/evaluation/cross-language/README.md) measures this on invented PT-BR, English and mixed messages.
 
 ## Compare profiles on your messages
 
@@ -29,10 +30,11 @@ Review the [model terms](THIRD-PARTY.md) before downloading. From a checkout wit
 ./setup-models                        # Install the recommended PT-BR and English models
 ./setup-models pii-br                 # Only Brazilian Portuguese
 ./setup-models pii-distilbert-en      # Only English
+./setup-models ner-es                  # Optional Spanish person recognition
 ./setup-models --offline              # Verify both cached models without a network request
 ```
 
-The [setup tool](model-setup/src/main/java/incognito/setup/ModelSetup.java) and both frameworks share `~/.cache/incognito/models/<model>` under the JVM user's home. Setup verifies the weights and vocabulary, including on cache hits. The first online run also caches the Maven distribution and build dependencies required by the offline command. Installing both models takes about 248 MiB for weights. Each managed detector opens **one** model. Installing both does not select a language automatically.
+The [setup tool](model-setup/src/main/java/incognito/setup/ModelSetup.java) and both frameworks share `~/.cache/incognito/models/<model>` under the JVM user's home. Setup verifies the weights and vocabulary, including on cache hits. The first online run also caches the Maven distribution and build dependencies required by the offline command. Installing the recommended models takes about 248 MiB for weights. Each managed detector opens **one** model. Installing both does not select a language automatically.
 
 ## Install at startup
 

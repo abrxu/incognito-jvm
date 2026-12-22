@@ -19,10 +19,16 @@ class CasedWordPieceTests {
 
     @Test
     void discardsPartialMatchesWhenTheLastPieceCannotContinueTheWord() {
-        var tokenizer = new CasedWordPiece(List.of("a", "##a", "b"));
+        var tokenizer = new CasedWordPiece(List.of("a", "##a", "b", "[UNK]"));
 
         assertThat(tokenizer.encode("a aab b")).containsExactly(
-                new Piece(0, 0, 1), new Piece(100, 2, 5), new Piece(2, 6, 7));
+                new Piece(0, 0, 1), new Piece(3, 2, 5), new Piece(2, 6, 7));
+    }
+
+    @Test
+    void readsSpecialTokenIdsFromTheSpanishVocabulary() {
+        var tokenizer = new CasedWordPiece(List.of("[MASK]", "[PAD]", "[EOS]", "[UNK]", "[CLS]", "[SEP]"));
+        assertThat(tokenizer.encode("🙂")).containsExactly(new Piece(3, 0, 2));
     }
 
     @Test
