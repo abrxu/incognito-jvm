@@ -22,9 +22,12 @@ final class OcrPhone {
     private static final String SEPARATOR = "(?:" + MARK + "{0,8}+\\R" + MARK + "{0,8}+|" + MARK + "{1,8}+|(?=[(+]))";
 
     // A hyphen glued to an identifier on either side of TEL can be part of a public code.
-    static final String CUE = "(?<![\\p{L}\\p{N}]-)(?:" + PREFIX + LABEL + QUALIFIER
-            + AREA_LABEL + NUMBER + "|" + REQUEST + ")"
-            + LINK + "(?!-[\\p{L}\\p{N}])" + SEPARATOR;
+    private static final String FIELD = PREFIX + LABEL + QUALIFIER + AREA_LABEL + NUMBER;
+    private static final String START = "(?<![\\p{L}\\p{N}]-)";
+    private static final String END = LINK + "(?!-[\\p{L}\\p{N}])" + SEPARATOR;
+    static final String CUE = START + "(?:" + FIELD + "|" + REQUEST + ")" + END;
+    // Verbs like Call and Dial are also surnames. Only field labels can end an adjacent name.
+    static final String FIELD_CUE = START + FIELD + END;
 
     // Keep lookalikes local to the number. Only group boundaries can wrap to another line.
     private static final String DIGIT = "[0-9OoIlSB]";
@@ -36,16 +39,23 @@ final class OcrPhone {
     private static final String BR_COUNTRY = "(?:(?:[0Oo]{2}" + SPACE + ")?5" + SPACE + "5|"
             + optionallyParenthesized("\\+" + SPACE + "[5S]" + SPACE + "[5S]") + ")";
     private static final String BR_AREA = optionallyParenthesized("(?:[0Oo]" + SPACE + ")?" + digits(2));
-    private static final String BR = "(?:" + BR_COUNTRY + GAP + ")?" + BR_AREA + "(?:" + SPACE + "/"
-            + SPACE + "|" + GAP + ")(?:9" + GAP + ")?" + digits(4) + GAP + LAST;
+    private static final String BR_PREFIX = "(?:" + BR_COUNTRY + GAP + ")?" + BR_AREA + "(?:" + SPACE + "/"
+            + SPACE + "|" + GAP + ")";
+    private static final String BR = BR_PREFIX + "(?:9" + GAP + ")?" + digits(4) + GAP + LAST;
     private static final String US = "(?:(?:\\+" + SPACE + "[1Il]|1)" + GAP + ")?"
             + optionallyParenthesized(digits(3)) + GAP + digits(3) + GAP + LAST;
 
     // Without an area code require explicit punctuation before the last four digits.
     private static final String LOCAL = "(?:(?:9" + SPACE + ")?" + digits(4) + "|" + digits(3) + ")" + DIVIDER + LAST;
-    // Prefer a complete compact number before an independent count or clock time.
-    private static final String COMPACT = DIGIT + "{10}(?=" + WORD_GAP + DIGIT + "(?![\\p{L}\\p{N}]))";
-    static final String VALUE = "(?:" + COMPACT + "|" + BR + "|" + US + "|" + LOCAL + ")";
+    // A US area ending in 9 or a Brazilian landline starting in 9 can look like a mobile number.
+    // Prefer complete groups before a following word, time or email. A separated final digit
+    // can still belong to an eleven-digit mobile, so a space alone is insufficient.
+    static final String NEXT_VALUE = WORD_GAP + "\\d(?:[:hH][0-5]\\d(?!\\d)|"
+            + WORD_GAP + "(?iu:times?|vez|vezes)\\b|"
+            + EmailPatterns.LOCAL + "{0,63}+\\h{0,4}(?:@|\\[(?i:at|arroba)\\]))";
+    private static final String COMPLETE = "(?:" + BR_PREFIX + digits(4) + GAP + LAST
+            + "|" + US + ")(?=" + NEXT_VALUE + "|" + WORD_GAP + "[OoIlSB](?![\\p{L}\\p{N}]))";
+    static final String VALUE = "(?:" + COMPLETE + "|" + BR + "|" + US + "|" + LOCAL + ")";
 
     private OcrPhone() {}
 

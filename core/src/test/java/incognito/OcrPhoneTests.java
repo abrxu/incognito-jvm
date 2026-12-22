@@ -29,6 +29,8 @@ class OcrPhoneTests {
                 arguments("Pode me ligar no ", "4I 9 56I8-457O"),
                 arguments("Meu celular é ", "9 678O-12l4"),
                 arguments("Me ligue no ", "(O1) 31I2 - 3884"),
+                arguments("Tel: ", "I1 9 22O7 86I 3"),
+                arguments("Fone: ", "2I 9 9780 112 3"),
                 arguments("Ligue para ", "38O4-5O08"),
                 arguments("Ph0ne No. # ", "+1 (2 O 2) 55 5-Ol73"),
                 arguments("Work phone: ", "+I (2O2) 555-01S4"),
@@ -75,6 +77,44 @@ class OcrPhoneTests {
             for (var profile : DetectionProfile.values()) {
                 assertThat(profile.detector(ignored -> List.of()).detect(label + email)).as("%s %s", profile, email)
                         .containsExactly(new Detector.Hit("EMAIL", label.length(), label.length() + email.length()));
+            }
+        }
+    }
+
+    @Test
+    void aRequestVerbCanBePartOfANameBeforeAnAddress() {
+        for (String name : List.of("Dana Call", "Ana Dial", "Lena Landline")) {
+            String label = "Full Name: ";
+            String address = "123 Elm Street";
+            String text = label + name + " " + address;
+            for (var profile : DetectionProfile.values()) {
+                assertThat(profile.detector(ignored -> List.of()).detect(text)).as("%s %s", profile, name)
+                        .containsExactly(new Detector.Hit("PERSON", label.length(), label.length() + name.length()),
+                                new Detector.Hit("ADDRESS", text.indexOf(address), text.length()));
+            }
+        }
+    }
+
+    @Test
+    void aCompletePhoneDoesNotTakeTheFirstLetterOfAnArticleOrMailbox() {
+        for (var profile : DetectionProfile.values()) {
+            var detector = profile.detector(ignored -> List.of());
+            for (String phone : List.of("(11) 9234 5678", "(I1) 9234 5678", "(I1) 9234 56 78", "2O9 555 0123")) {
+                String prefix = "Fone: " + phone;
+                var number = new Detector.Hit("PHONE", 6, prefix.length());
+                assertThat(detector.detect(prefix + " o canal")).as("%s %s", profile, phone)
+                        .containsExactly(number);
+                for (String mailbox : List.of("1@example.org", "I.Silva@example.org", "O+tag@example.org",
+                        "1 [at] example [dot] org")) {
+                    String text = prefix + " " + mailbox;
+                    assertThat(detector.detect(text)).as("%s %s", profile, text).containsExactly(number,
+                            new Detector.Hit("EMAIL", prefix.length() + 1, text.length()));
+                    try (var scope = new Scope()) {
+                        var candidate = scope.detectAndProtect(text, detector);
+                        assertThat(scope.restore(candidate.tokens().getLast(), scope.referencesFor("EMAIL", mailbox)))
+                                .isEqualTo(mailbox);
+                    }
+                }
             }
         }
     }
