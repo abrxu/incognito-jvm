@@ -121,6 +121,11 @@ try (var local = new EnglishDetector(models.resolve("pii-distilbert-en"));
 
 In a service, reuse a detector until shutdown. Each detector owns one CPU session. The defaults are two intra-op threads and one active inference at a time. Use a separate scope or authorized conversation for each security context. A failure stops processing. The local candidate still requires review. Choose a [guarded client](ADVISOR.md) for reviewed dispatch.
 
+Both detectors enable ONNX Runtime's [`session.x64quantprecision`](https://github.com/microsoft/onnxruntime/blob/v1.22.0/include/onnxruntime/core/session/onnxruntime_session_options_config_keys.h#L122-L126).
+On x64 CPUs with AVX2 or AVX-512 and no VNNI, [integer saturation](https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html#when-and-why-do-i-need-to-try-u8u8) can cause the PT-BR model to miss entire names.
+ONNX Runtime selects a slower multiplication path on affected CPUs. Check detection quality and latency on the deployment CPU.
+Even with the same model hashes, predictions can differ across architectures. In the [OCR sample](onnx/evaluation/ocr/README.md), Linux x64 with AVX2 masked seven more public UTF-16 units in PT-BR Balanced and five more in English Balanced and Strict than macOS Arm64. Both runs covered the same labeled units.
+
 ## Parallel calls
 
 The second constructor argument caps simultaneous calls on that session. Both detector classes accept a positive integer. The existing one-argument constructors keep the limit at one.
