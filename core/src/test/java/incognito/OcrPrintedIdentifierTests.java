@@ -23,6 +23,10 @@ class OcrPrintedIdentifierTests {
                 arguments("PHONE", "Call back on mobile ", "404/555-0158"),
                 arguments("PHONE", "Work ph0ne: ", "4O4 / 555‑O158"),
                 arguments("PHONE", "Cliente–Mobile: ", "4O4/555-O158"),
+                arguments("PHONE", "No caller ID—Call back at ", "4O4-555-O158"),
+                arguments("PHONE", "Area code—Phone: ", "4O4-555-O158"),
+                arguments("PHONE", "No caller ID—Call back at ", "4O4/555-O158"),
+                arguments("PHONE", "Area code—Phone: ", "4O4/555-O158"),
                 arguments("SSN", "SSN (nine digits): ", "000450000"),
                 arguments("SSN", "SSN (9 digits) ", "OOO-45-678l"),
                 arguments("SSN", "Social Security Number (9 digits): ", "OOO45678l"));
@@ -98,7 +102,7 @@ class OcrPrintedIdentifierTests {
     @MethodSource("printedFields")
     void keepsValuesGluedToAConfirmedMailboxLabel(String type, String label, String value) {
         String mailbox = "caixa+teste@example.org";
-        for (String cue : List.of("E-mail: ", "EMAIL=")) {
+        for (String cue : List.of("E-mail: ", "EMAIL=", "-Email: ")) {
             String text = label + value + cue + mailbox;
             for (var profile : DetectionProfile.values()) {
                 var detector = profile.detector(ignored -> List.of());
@@ -114,6 +118,7 @@ class OcrPrintedIdentifierTests {
         for (String text : List.of(
                 "Reference 4O4/555-O158", "SKU-Mobile: 4O4/555-O158", "Mobile ID: 4O4/555-O158",
                 "SKU–Mobile: 4O4/555-O158", "REF—Phone 4O4/555-O158", "Mobile: 4O4/555-O158Email: unavailable",
+                "Phone: 4O4/555-O158-ABC", "CPF: OOO,123.456-7l-42", "SSN (9 digits): OOO45678l–ABC",
                 "Mobile 4O4/555-O158/2", "Phone 4O4/555-O158.csv", "Phone 4O4/555-O1589",
                 "Mobile 4O4/555-O15 9:30", "Phone 4O4/555-O15 9 months", "Phone 4O4/555-BOSS",
                 "Order (9 digits): OOO45678l", "REF-SSN (9 digits): OOO45678l", "SSN (8 digits): OOO45678l",

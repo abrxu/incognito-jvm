@@ -31,8 +31,7 @@ final class OcrPhone {
 
     // A hyphen glued to an identifier on either side of TEL can be part of a public code.
     private static final String FIELD = PREFIX + LABEL + QUALIFIER + AREA_LABEL + NUMBER;
-    private static final String REFERENCE = "\\b(?:sku|id|ref|code|c[oó]d(?:igo)?)";
-    private static final String START = "(?<![\\p{L}\\p{N}]-)(?<!" + REFERENCE + "\\p{Pd})";
+    private static final String START = "(?<![\\p{L}\\p{N}]-)";
     private static final String END = LINK + "(?!-[\\p{L}\\p{N}])" + SEPARATOR;
     static final String CUE = START + "(?:" + FIELD + "|" + REQUEST + ")" + END;
     // Verbs like Call and Dial are also surnames. Only field labels can end an adjacent name.
@@ -62,9 +61,12 @@ final class OcrPhone {
             + SPACE + "|" + GAP + ")";
     private static final String BR = BR_PREFIX + "(?:9" + GAP + ")?" + digits(4) + GAP + LAST;
     private static final String US = optionallyParenthesized(digits(3)) + GAP + digits(3) + GAP + LAST;
-    // A slash can also divide references. Require three intact groups and a hyphen.
-    private static final String US_SLASH = intact(3) + SPACE + "/" + SPACE + intact(3) + SPACE
-            + "\\p{Pd}" + SPACE + intact(4) + "(?![./\\p{Pd}][\\p{L}\\p{N}])";
+    // A slash can also divide references. Restrict only this format, allowing
+    // unrelated headings such as "No caller ID—Call back at" before a number.
+    private static final String NOT_REFERENCE = "(?<!\\b(?:sku|ref)\\p{Pd})";
+    static final String SLASH_CUE = NOT_REFERENCE + CUE;
+    static final String US_SLASH = intact(3) + SPACE + "/" + SPACE + intact(3) + SPACE
+            + "\\p{Pd}" + SPACE + intact(4);
     private static final String US_WITH_COUNTRY = "(?:\\+" + SPACE + "[1Il]|1)" + GAP + US;
 
     // Local numbers under general cues require punctuation before the final four digits.
@@ -76,19 +78,19 @@ final class OcrPhone {
     private static final String TEN = "(?:" + BR_PREFIX + digits(4) + GAP + LAST + "|" + US + ")";
     private static final String COMPLETE = TEN + "(?=" + NEXT_VALUE + "|" + WORD_GAP + "[OoIlSBZ]"
             + WORD_GAP + "(?!(?iu:at|às)\\b)\\p{L})";
-    static final String VALUE = "(?:" + COMPLETE + "|" + US_WITH_COUNTRY + "|" + BR + "|" + US + "|"
-            + US_SLASH + "|" + LOCAL + ")";
+    static final String VALUE = "(?:" + COMPLETE + "|" + US_WITH_COUNTRY + "|" + BR + "|" + US + "|" + LOCAL + ")";
 
     // With no area code or punctuation, require a specific English phone cue and two intact groups.
     private static final String GROUP_END = "(?![.\\p{Pd}/][\\p{L}\\p{N}])"
             + "(?!" + WORD_GAP + "[0-9]{2,4}" + SPACE + "(?:$|[,;]|\\.(?!\\w)))";
     static final String SPACED_LOCAL = intact(3) + WORD_GAP + intact(4) + GROUP_END;
     static final String NEXT_FIELD = FIELD_CUE + "(?=\\+\\h{0,3}\\d|(?-i:" + VALUE + "))|"
+            + NOT_REFERENCE + FIELD_CUE + "(?=(?-i:" + US_SLASH + "))|"
             + START + ENGLISH_FIELD + END + "(?=(?-i:" + SPACED_LOCAL + "))";
 
     // Without a label require literal country digits, an area code, and a separate last group.
     static final String INTERNATIONAL_CUE = "(?=\\+)(?<![\\p{L}\\p{M}\\p{N}_@#+.\\p{Pd}])"
-            + "(?<![0-9=+*/]\\h{0,8})(?<!" + REFERENCE + "[.\\h:#=]{1,8})";
+            + "(?<![0-9=+*/]\\h{0,8})(?<!\\b(?:sku|id|ref|code|c[oó]d(?:igo)?)[.\\h:#=]{1,8})";
     private static final String GROUP_GAP = "(?=[\\h\\p{Pd}.·\\v])" + GAP;
     private static final String FINAL_GROUP = GROUP_GAP + "(?=(?:" + DIGIT + SPACE + "){0,3}[0-9])"
             + digits(3) + "(?!" + NEXT_VALUE + ")" + SPACE + DIGIT;

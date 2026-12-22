@@ -19,7 +19,8 @@ final class OcrFieldDetector implements Detector {
     private static final String GROUP_SEPARATOR = "(?:\\.|" + SPACE + "," + SPACE + ")";
     private static final String SSN_HINT = "\\h{0,4}\\((?:nine|9)\\h{1,4}digits\\)";
     private static final String FIELD_START = "(?<![\\p{L}\\p{N}]\\p{Pd})";
-    private static final String FIELD_END = "(?![./\\p{Pd}][\\p{L}\\p{N}])";
+    // compileFields handles ASCII '-' separately so a confirmed next label can follow it.
+    private static final String FIELD_END = "(?![./\\p{Pd}&&[^-]][\\p{L}\\p{N}])";
     // A glued CEP prefix can also be a product code in prose. Allow it only at the start of a line.
     static final String POSTAL_CUE = "(?:c\\h{0,2}e\\h{0,2}p" + FIELD_GAP + "|(?m:^cep))";
     private static final String DATE_SEPARATOR = "(?:" + BirthDateDetector.FORM_SEPARATOR + "|" + FIELD_GAP + ")";
@@ -58,6 +59,7 @@ final class OcrFieldDetector implements Detector {
             new Field("SSN", FIELD_START + SSN_CUE + SSN_HINT + FIELD_GAP,
                     "(?:" + DIGIT + "{9}|" + DIGIT + "{3}-" + DIGIT + "{2}-" + DIGIT + "{4})" + FIELD_END),
             new Field("PHONE", OcrPhone.CUE, OcrPhone.VALUE),
+            new Field("PHONE", OcrPhone.SLASH_CUE, OcrPhone.US_SLASH + FIELD_END),
             new Field("PHONE", OcrPhone.LOCAL_CUE, OcrPhone.SPACED_LOCAL),
             new Field("PHONE", OcrPhone.INTERNATIONAL_CUE, OcrPhone.INTERNATIONAL, 6),
             new Field("DATE_OF_BIRTH", DATE_CUE, YEAR + DATE_GAP + DATE_PART + DATE_GAP + DATE_PART
