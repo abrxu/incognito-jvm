@@ -22,8 +22,8 @@ final class OcrFieldDetector implements Detector {
     private static final String FIELD_END = "(?![./\\p{Pd}][\\p{L}\\p{N}])";
     // A glued CEP prefix can also be a product code in prose. Allow it only at the start of a line.
     static final String POSTAL_CUE = "(?:c\\h{0,2}e\\h{0,2}p" + FIELD_GAP + "|(?m:^cep))";
-    private static final String DATE_CUE = "(?:nasc(?:im(?:ento)?)?|d\\.?o\\.?b|b[i1]rthdate|date of b[i1]rth)"
-            + "(?:\\h{0,4}\\((?:mm/dd|dd/mm)/yyyy\\))?";
+    private static final String DATE_SEPARATOR = "(?:" + BirthDateDetector.FORM_SEPARATOR + "|" + FIELD_GAP + ")";
+    private static final String DATE_CUE = BirthDateDetector.FIELD + DATE_SEPARATOR;
     private static final String SSN_CUE = "(?:ssn(?:/t[i1l]n)?|social security number|soc\\.? sec\\.? n[o0])";
     private static final String DATE_DIGIT = "[0-9OoIlB]";
     private static final String DATE_PART = DATE_DIGIT + SPACE + DATE_DIGIT;
@@ -32,6 +32,15 @@ final class OcrFieldDetector implements Detector {
     private record Field(String type, String cue, String value, int minimumDigits) {
         Field(String type, String cue, String value) {
             this(type, cue, value, 3);
+        }
+
+        String nameBoundary() {
+            if (type.equals("DATE_OF_BIRTH")) {
+                // In a name, bare Nascimento can be a surname. Require a real date before excluding it.
+                String bare = "nascimento" + DATE_SEPARATOR + "(?-i:" + DATE_DIGIT + ")";
+                return BirthDateDetector.NAME_BOUNDARY + "|(?!" + bare + ")" + cue + "(?=(?-i:" + value + "))";
+            }
+            return cue + "(?=[(+]?[OoIl]{0,3}[0-9]|(?-i:" + value + "))";
         }
     }
 
@@ -51,14 +60,17 @@ final class OcrFieldDetector implements Detector {
             new Field("PHONE", OcrPhone.CUE, OcrPhone.VALUE),
             new Field("PHONE", OcrPhone.LOCAL_CUE, OcrPhone.SPACED_LOCAL),
             new Field("PHONE", OcrPhone.INTERNATIONAL_CUE, OcrPhone.INTERNATIONAL, 6),
-            new Field("DATE_OF_BIRTH", DATE_CUE + FIELD_GAP, YEAR + DATE_GAP + DATE_PART + DATE_GAP + DATE_PART
+            new Field("DATE_OF_BIRTH", DATE_CUE, YEAR + DATE_GAP + DATE_PART + DATE_GAP + DATE_PART
                     + "|" + DATE_PART + DATE_GAP + DATE_PART + DATE_GAP + YEAR));
+
+    private static final String FOLLOWING_CUE = FIELDS.stream().map(Field::cue)
+            .collect(Collectors.joining("|", "(?=-?(?iu:", "))"));
 
     // A complete OCR value may have no real digit until after the first separator or area code.
     // Keep the shorter digit cue for other formats. NameFields matches labels case-insensitively.
     static final String NEXT_FIELD = FIELDS.stream()
             .filter(field -> !field.type.equals("PHONE"))
-            .map(field -> field.cue + "(?=[(+]?[OoIl]{0,3}[0-9]|(?-i:" + field.value + "))")
+            .map(Field::nameBoundary)
             .collect(Collectors.joining("|", "(?:" + OcrPhone.NEXT_FIELD + "|", ")"));
 
     private static final Pattern VALUES = compileFields();
@@ -67,8 +79,7 @@ final class OcrFieldDetector implements Detector {
     private static Pattern compileFields() {
         String fields = FIELDS.stream().map(field -> "(?iu:" + field.cue + ")(" + field.value + ")")
                 .collect(Collectors.joining("|"));
-        String next = FIELDS.stream().map(Field::cue).collect(Collectors.joining("|"));
-        String boundary = "(?:(?![\\p{L}\\p{M}\\p{N}_]|-[\\p{L}\\p{N}])|(?=(?iu:" + next + ")))";
+        String boundary = "(?:(?![\\p{L}\\p{M}\\p{N}_]|-[\\p{L}\\p{N}])|" + FOLLOWING_CUE + ")";
         // All labels start with a letter (or OCR '1' for 'l'). Skip expensive alternatives
         // after a word and within numeric values, except for the explicit international cue.
         return Pattern.compile("(?=[\\p{L}1+])(?:\\b|\\G|(?=\\+))(?:" + fields + ")" + boundary);

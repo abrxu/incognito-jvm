@@ -85,6 +85,19 @@ All authors and reviewers share a model family, with no human adjudication. The 
 sets differ in content. These results cannot predict performance on photographs, handwriting,
 production documents, different fonts or OCR engines. Treat any later use as regression testing.
 
+## Checks after tuning
+
+These inputs informed the following changes. The [latest regression results](known-results.tsv)
+use the same metrics as the unmodified [first run](first-results.tsv). Each count below
+is out of 32, in clean / clear / reduced order.
+
+After adding role-qualified birth fields, format hints and dotted leaders (`8527338`),
+Performance covered **28/24/19 PT-BR** and **24/24/20 English** values. English Balanced
+and Strict both reached **31/31/29**, with six fewer exposed UTF-16 units per reading.
+PT-BR model-backed coverage stayed at 32/28/27. Among all 1,152 records, 17 gained full
+and exact coverage, with no losses, increases in exposure or excess, or new control alarms.
+A birth label read as `Dos` remains ambiguous and the English rules missed that reduced line.
+
 ## Reproduce the detector comparison
 
 The [current checks](../../CHALLENGE.md#printed-ocr-evaluation) need no rendering tools.
