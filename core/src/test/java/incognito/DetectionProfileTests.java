@@ -11,6 +11,26 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class DetectionProfileTests {
 
     @Test
+    void distinguishesLabeledEquipmentFromPrivateSerialNumbersAndMixedRecords() {
+        var detector = DetectionProfile.PERFORMANCE.detector(null);
+        for (var text : List.of("The forklift asset tag 000-19-6748 is on the left.",
+                "Check the warehouse shelf label 010-48-2156 before unloading.",
+                "The replacement belt stock no. 000-19-6748 is discontinued.")) {
+            assertThat(detector.detect(text)).as(text).isEmpty();
+        }
+        for (var text : List.of("Serial number: 000-39-4852.", "My machine serial number 000-39-4852.",
+                "The machine serial number 000-39-4852 is also a bank routing number.",
+                "The warehouse bin code 000-39-4852 is the card number.",
+                "The equipment ID 000-39-4852 is also an account number.",
+                "Reference for this warehouse SKU: 000-39-4852.", "Machine ID: 000-39-4852.")) {
+            int start = text.indexOf("000");
+            assertThat(detector.detect(text)).as(text).containsExactly(new Detector.Hit("SSN", start, start + 11));
+        }
+        assertThat(detector.detect("The forklift asset tag 415-555-0191 is on the left."))
+                .containsExactly(new Detector.Hit("PHONE", 23, 35));
+    }
+
+    @Test
     void keepsLabeledWarehouseCodesVisibleWithoutRemovingPhonesOrAmbiguousLots() {
         var detector = DetectionProfile.PERFORMANCE.detector(null);
         for (var text : List.of("Warehouse SKU: 415-555-0135.", "Support line for this SKU: 415-555-0135.",

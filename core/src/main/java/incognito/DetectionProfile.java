@@ -13,22 +13,32 @@ public enum DetectionProfile {
     // A contact or personal identifier cue anywhere in the message vetoes the exception.
     private static final Pattern PERSONAL_ID = Pattern.compile(
             "(?iu)s[\\W_]*+s[\\W_]*+n|social|soc[\\W_]*+sec|tax|(?<![a-z])(?:i?tin|ein|ss|tel|sms)(?![a-z])");
-    private static final Pattern CONTACT_CUE = Pattern.compile(
+    private static final String EQUIPMENT = "(?:warehouse|equipment|machinery|machine|forklift|conveyor|"
+            + "pallet|pump|compressor|generator|motor|valve|filter|belt|gasket|carton|tool|spare part)";
+    private static final Pattern PRIVATE_CUE = Pattern.compile(
             "(?iu)phone|call|mobile|cell|fax|text|dial|reach|contact|landline|hotline|whatsapp|voicemail"
                     + "|support|direct|line|ring|help|message|extension|emergency|customer|client|employee|patient"
                     + "|personal|passport|account|license|birth|identity|password|telefone|tel[eé]fono|fone|celular"
-                    + "|contato|m[oó]vil|ligue|liga|ll[aá]m|marque|mensaj|mensag|l[ií]nea|ramal|atendimento");
+                    + "|contato|m[oó]vil|ligue|liga|ll[aá]m|marque|mensaj|mensag|l[ií]nea|ramal|atendimento"
+                    + "|\\b(?:for|to|para|de|of)\\h{1,4}(?:(?:this|the|that|este|esse|el|o)\\h{1,4})?" + EQUIPMENT + "\\b"
+                    + "|bank|card|credit|debit|financ|pay|routing|wallet|loan|iban|swift|insur|deposit|salary"
+                    + "|conta|cuenta|banc|tarjeta|cart[aã]o|medical|private|member|owner|address|licence|credential"
+                    + "|\\b(?:my|mine|your|his|her|their|meu|minha|mi|pin|dob|cpf|rg|dni|vin)\\b");
     // Only an explicit field or instruction qualifies. Never exclude a 3-3-4 phone.
     private static final String GROUPED_CODE = "\\d{3}-\\d{2}-\\d{4}";
     private static final String PRODUCT_LABEL = "(?:sku|(?:stock|part|catalog(?:ue)?|inventory|product)"
             + "\\h{1,4}(?:no\\.?|number|code|label|item)|(?:shelf|bin)\\h{1,4}(?:label|code)"
             + "|warehouse\\h{1,4}(?:bin|lot))";
+    // Inside prose the physical object must directly qualify the label.
+    private static final String EQUIPMENT_LABEL = "\\b(?:(?:equipment|warehouse)\\h{1,4}id|" + EQUIPMENT
+            + "(?:['’]s)?[\\h,:]{1,4}(?:" + PRODUCT_LABEL + "|asset tag|(?:serial|part|equipment|asset|warehouse)"
+            + "\\h{1,4}(?:no\\.?|number|id|code)))[\\h:#]{1,6}";
     private static final Pattern PRODUCT_CODE = Pattern.compile(
-            "(?i)(?:\\A|[,;|\\t\\r\\n])\\h{0,4}(?:(?:warehouse\\h{1,4})?" + PRODUCT_LABEL + "[\\h:#]{1,6}"
+            "(?i)(?:" + EQUIPMENT_LABEL + "|(?:\\A|[,;|\\t\\r\\n])\\h{0,4}(?:" + PRODUCT_LABEL + "[\\h:#]{1,6}"
                     + "(?=" + GROUPED_CODE + "(?:[;,]?\\h{1,4}(?:sold|priced|in stock)\\b|[.]?\\h{0,4}\\z|[.]\\h))"
                     + "|use\\h{1,4}part\\h{1,4}(?=\\d{3}-\\d{2}-\\d{4}\\h{1,4}for\\b)"
                     + "|part\\h{1,4}(?=\\d{3}-\\d{2}-\\d{4}\\h{1,4}(?:supersedes|replaces|fits)\\b))"
-                    + "(" + GROUPED_CODE + ")");
+                    + ")(" + GROUPED_CODE + ")(?=[.,;:]?(?:\\s|\\z))");
 
     private static final Set<String> NUMBER_TYPES = Set.of("PHONE", "CPF", "CNPJ", "RG", "SSN", "CEP",
             "DOCUMENT", "DRIVER_LICENSE", "PASSPORT", "CREDIT_CARD", "IBAN");
@@ -85,7 +95,7 @@ public enum DetectionProfile {
             return Set.of();
         }
         var codes = PRODUCT_CODE.matcher(text);
-        if (!codes.find() || PERSONAL_ID.matcher(text).find() || CONTACT_CUE.matcher(text).find()) {
+        if (!codes.find() || PERSONAL_ID.matcher(text).find() || PRIVATE_CUE.matcher(text).find()) {
             return Set.of();
         }
         var matches = new HashSet<Detector.Hit>();

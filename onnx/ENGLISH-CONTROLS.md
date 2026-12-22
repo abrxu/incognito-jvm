@@ -2,8 +2,12 @@
 
 The built-in rules and English model can mistake a product code for an SSN.
 They keep some hyphenated codes visible in explicit inventory fields and
-replacement instructions. A label must start the record or follow a field
-separator, so a phrase such as `Reference for this SKU` does not qualify.
+replacement instructions. A product label normally starts the record or
+follows a field separator. In prose, a physical object can qualify an adjacent
+label, as in `The forklift asset tag 000-19-6748 is on the left.` A bare
+serial number or `Reference for this SKU` does not qualify. For ungrouped
+equipment numbers, the exception applies only to a complete model prediction
+of type `DOCUMENT` with six to nine digits.
 
 The inventory exception never removes a 3-3-4 phone number, even in a field
 such as `Warehouse SKU: 415-555-0135.` For other formats like
@@ -12,7 +16,7 @@ Only phone and identifier predictions inside a qualifying code can be removed.
 Predictions crossing its boundary retain protection.
 
 The exception skips bare numbers and ambiguous labels like `Lot`. A recognized
-contact, SSN or tax identifier cue anywhere in the message preserves protection
+contact, personal identifier or financial cue anywhere in the message preserves protection
 for every matching code, even across line breaks. This can also mask unrelated
 stock numbers. Custom detectors can still protect a product code.
 

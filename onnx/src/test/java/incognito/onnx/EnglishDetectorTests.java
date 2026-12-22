@@ -20,6 +20,24 @@ class EnglishDetectorTests {
 
     @Test
     @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
+    void recognizesEquipmentLabelsInProseButKeepsPrivateSerialsAndPhones() {
+        try (var detector = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
+            for (var text : List.of("The forklift asset tag 000-19-6748 is on the left.",
+                    "The machine serial number 014859372 was scratched.",
+                    "The pump part ID 31-19-7811 is obsolete.",
+                    "Check the warehouse shelf label 010-48-2156 before unloading.")) {
+                assertThat(detector.detect(text)).as(text).isEmpty();
+            }
+            assertThat(detector.detect("Serial number: 000-39-4852.")).containsExactly(new Hit("SSN", 15, 26));
+            assertThat(detector.detect("The machine serial number 000-39-4852 is also my bank routing number."))
+                    .containsExactly(new Hit("SSN", 26, 37));
+            assertThat(detector.detect("The forklift asset tag 415-555-0191 is on the left."))
+                    .extracting(Hit::start, Hit::end).containsExactly(org.assertj.core.api.Assertions.tuple(23, 35));
+        }
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
     void distinguishesWarehouseLabelsFromContactNumbersAndBareLots() {
         try (var detector = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
             for (var text : List.of("Warehouse SKU: 415-555-0135.", "Support line for this SKU: 415-555-0135.",
