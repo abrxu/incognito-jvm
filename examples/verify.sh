@@ -3,6 +3,10 @@ root=$(CDPATH='' cd "$(dirname "$0")/.." && pwd)
 repository="$root/examples/target/repository"
 cache=${MAVEN_REPO_LOCAL:-$HOME/.m2/repository}
 version=0.1.0
+build='./mvnw -pl starter,model-setup -am package'
+if [ "${1:-}" = plain ]; then
+    build='./mvnw -q -pl core -am package -DskipTests'
+fi
 
 usage() {
     printf 'Usage: sh examples/verify.sh [models | plain [-o] | kotlin [-o] | local [-o] | reference [-o]]\n' >&2
@@ -22,7 +26,7 @@ stage() {
     if [ "$2" != . ]; then
         jar="$root/$2/target/$artifact-$version.jar"
         if [ ! -f "$jar" ]; then
-            printf 'Missing %s. Run ./mvnw -pl starter,model-setup -am package first.\n' "$jar" >&2
+            printf 'Missing %s. Run %s first.\n' "$jar" "$build" >&2
             exit 1
         fi
         cp "$jar" "$destination/"

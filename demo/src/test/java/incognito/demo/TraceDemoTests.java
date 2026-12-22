@@ -73,7 +73,10 @@ class TraceDemoTests {
         assertThat(scenario.path("protectedText").asText()).isEqualTo(sent);
         var reply = new StringBuilder();
         assertThat(scenario.path("chunks").size()).isGreaterThan(1);
-        scenario.path("chunks").forEach(chunk -> reply.append(chunk.asText()));
+        scenario.path("chunks").forEach(chunk -> {
+            assertThat(chunk.asText()).doesNotContain(person);
+            reply.append(chunk.asText());
+        });
         assertThat(reply.toString()).isEqualTo("Registro de " + person + " recibido.");
         assertThat(scenario.path("restored").asText()).isEmpty();
     }
