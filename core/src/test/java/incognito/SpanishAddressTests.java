@@ -25,6 +25,9 @@ class SpanishAddressTests {
                 "Calle Brisa Núm. 40, Casa 2, Urb. Luz, CP 00000 San Río",
                 "Jr. del Alba 12, San Sol, CP 00004",
                 "Calle Luz 321, 1000 Río del Sol",
+                "Calle Sol 12, 00001 Barrio Nuevo",
+                "Calle Sol 12, 00001 Torre del Mar",
+                "Calle Sol 12, 00001 Distrito Federal",
                 "Av. Bruma 8, oficina 3A, Bogotá D.C.",
                 "Calle Sol 51, piso 3º B, puerta C, Barrio El Lago",
                 "Calle Sol 20, colonia Brisa Norte, CP 00003")) {
@@ -51,7 +54,7 @@ class SpanishAddressTests {
     void preservesNotesInstructionsAndPublicText() {
         for (String suffix : List.of(", Observaciones de entrega: timbre roto.", ", Nota: tocar una vez.",
                 ", Entregar a la vecina.", ", No llamar.", ", Dejar En Portería.", ", Pedido 123.",
-                ", Referencia de acceso: verde.", ", Aviso Público: obras.", ", El parque abre a las diez.",
+                ", Referencia de acceso: verde.", ", Aviso Público: obras.", ", El parque abre a las diez.", ", Uso Interno",
                 ", Información Pública.", ", Horario de Atención.", ", Llamar Antes.", ", Documento de identidad: n/a",
                 ", Instrucción: llamar.", ", Entrega Programada.", ", Observación adicional: timbre roto.",
                 "\nBarrio La Bruma", ", Nube@example.org")) {

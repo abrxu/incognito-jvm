@@ -88,6 +88,27 @@ class SpanishContactTests {
     }
 
     @Test
+    void retainsDocumentsAndPhonesNextToEmphasisAndBullets() {
+        for (String number : List.of("00000000Z", "00000000", "X0000000Z", "+34 000 00 00 00")) {
+            String cue = number.startsWith("+") ? "Tel" : number.startsWith("X") ? "NIE" : "DNI";
+            String type = cue.equals("Tel") ? "PHONE" : "DOCUMENT";
+            String prefix = "**" + cue + ": ";
+            assertThat(spanish.detect(prefix + number + "**")).as(cue).containsExactly(
+                    new Detector.Hit(type, prefix.length(), prefix.length() + number.length()));
+        }
+        String text = "DNI: 00000000Z•Tel: +34 000 000 000";
+        assertThat(spanish.detect(text)).containsExactly(new Detector.Hit("DOCUMENT", 5, 14),
+                new Detector.Hit("PHONE", text.indexOf('+'), text.length()));
+    }
+
+    @Test
+    void coversAnEntireGroupedNumberWhenOnlyItsLastPartIsAnEmail() {
+        var combined = Detector.combine(DetectionProfile.PERFORMANCE.detector(null), spanish);
+        String text = "Tel: +34 000 00 00 00+tag@example.org";
+        assertThat(combined.detect(text)).containsExactly(new Detector.Hit("SENSITIVE", 5, text.length()));
+    }
+
+    @Test
     void leavesNumericMailboxesToTheEmailRule() {
         var combined = Detector.combine(DetectionProfile.PERFORMANCE.detector(null), spanish);
         for (String text : List.of("Tel: 0000000000+tag@example.org", "DNI: 00000000Z%tag@example.org",

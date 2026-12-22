@@ -34,6 +34,17 @@ class SpanishNameTests {
     }
 
     @Test
+    void distinguishesSurnamesFromStreetsAndArticles() {
+        person("Nombre: ", "Ana Calle Peña", ".");
+        person("Apellido: ", "La Rosa", ".");
+        person("Apellido paterno: ", "El Valle", ".");
+        person("Nombre: ", "Ana Carrera Sol", " DNI: pendiente");
+        person("Nombre: ", "Pilar Plaza", ".");
+        visible("Saludos, Recursos Humanos", "Atentamente, Departamento de Ventas",
+                "Cliente: La Empresa", "Nombre: El Cliente");
+    }
+
+    @Test
     void readsPersonalFieldsAndKeepsTheirValuesSeparate() {
         person("Nombre completo de la beneficiaria: ", "María Sol", " Código Postal: 00000");
         person("Nombre de contacto: ", "Ámbar Peña", " Ref. ZZ-21");

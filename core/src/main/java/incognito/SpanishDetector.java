@@ -52,8 +52,7 @@ final class SpanishDetector implements Detector {
             + GAP + DIGIT + "{5,9}|" + DIGIT + "{6,10})";
     private static final String NUMBER_VALUE = "(?:" + VALUE + "(?:" + MARK + SPACE + "[:=#]?" + SPACE
             + ")?|#" + SPACE + ")";
-    // A mailbox can start with a number and continue with a tag, e.g. 0000000000+tag@example.org.
-    private static final String NUMBER_END = END + "(?![*•]|" + EmailPatterns.LOCAL + "{1,64}+@)";
+    private static final String NUMBER_END = WORD_END + "(?![.-][\\p{L}\\p{N}])";
 
     private static final String MONTH = "(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|sep?tiembre|"
             + "octubre|noviembre|diciembre)";
@@ -88,7 +87,7 @@ final class SpanishDetector implements Detector {
     private static final String SEPARATOR = "(?:" + COMMA + "|" + GAP + ")";
     private static final String MARKER = "(?:#|n\\.?[º°o]\\.?|n" + U + "m(?:ero|\\.)?)";
     private static final String ADDRESS_BREAK = "(?:observaci" + O + "n(?:es)?|notas?|instrucci" + O + "n(?:es)?"
-            + "|turno|por" + GAP + "favor|comentarios?|detalles?|contacto|mensaje"
+            + "|turno|por" + GAP + "favor|comentarios?|detalles?|contacto|mensaje|uso" + GAP + "interno"
             + "|referencia|aviso|pedido|informaci" + O + "n|horario|entrega|entregar|dejar|llamar|tocar|no"
             + "|correo|tel" + E + "fono|nombre|fecha|documento|direcci" + O + "n)" + WORD_END;
     private static final String ADDRESS_LABEL = "(?:" + NEXT_LABEL + "|" + ADDRESS_BREAK + ")";
@@ -109,8 +108,8 @@ final class SpanishDetector implements Detector {
     private static final String ADDRESS_END = "(?:(?=\\." + NEXT_LABEL + ")|" + END + ")";
     private static final String UNIT = "(?:" + UNIT_LABEL + "\\.?" + GAP + "(?:#" + SPACE + ")?"
             + "(?:" + FLOOR + "|\\d{1,4}(?:-?[a-z])?|[a-z])|" + FLOOR + ")" + ADDRESS_END;
-    private static final Pattern ADDRESS = Pattern.compile("(?iu)" + START + STREET
-            + "(?:" + STREET_NAME + "|" + NUMBERED_STREET + ")" + SEPARATOR + HOUSE
+    private static final String STREET_PREFIX = STREET + "(?:" + STREET_NAME + "|" + NUMBERED_STREET + ")" + SEPARATOR;
+    private static final Pattern ADDRESS = Pattern.compile("(?iu)" + START + STREET_PREFIX + HOUSE
             + "(?:" + SEPARATOR + UNIT + "){0,4}+" + ADDRESS_END);
 
     private static final String AREA_LABEL = "(?:barrio|colonia|col|urb|urbanizaci" + O + "n|distrito|comuna)";
@@ -123,6 +122,10 @@ final class SpanishDetector implements Detector {
             + "|" + AREA_LABEL + "|" + POSTAL_LABEL + ")" + WORD_END + ")" + STREET_PART + PART_END;
     private static final Pattern PLACE = Pattern.compile("(?iu)(?:(?<comma>" + COMMA + ")|" + GAP + ")"
             + CITY_PART + "(?:" + GAP + CITY_PART + "){0,5}+(?:" + GAP + "d\\.c\\.)?+");
+    // After a postcode the locality itself can begin with a unit or district word, e.g. Torre del Mar.
+    private static final Pattern POSTAL_CITY = Pattern.compile("(?iu)" + SEPARATOR
+            + "(?:(?!" + ADDRESS_LABEL + "|" + STREET + ")" + STREET_PART + PART_END + ")"
+            + "(?:" + GAP + CITY_PART + "){0,5}+(?:" + GAP + "d\\.c\\.)?+");
     private static final Pattern PLACE_END = Pattern.compile("(?iu)(?:" + SPACE
             + "(?:$|[.,;!?|\"'”’)}\\]–—]|\\v)|" + GAP + ADDRESS_LABEL + ")");
 
@@ -149,9 +152,11 @@ final class SpanishDetector implements Detector {
     // Stop at fields, references and street names without changing how cities end.
     private static final String NEXT_PERSON_FIELD = "(?:" + PERSON_FIELD + "|" + PHONE + ")" + FIELD
             + "|(?:ref|referencia|pedido|lote|folio|ticket|caso|c" + O + "digo|correo|e-?mail|direcci" + O + "n|domicilio)"
-            + WORD_END + "|" + STREET + "(?=" + PARTICLE + "(?-i:\\p{Lu})|\\d)";
+            + WORD_END + "|" + STREET_PREFIX + "(?:" + MARKER + SPACE + ")?\\d";
     private static final String NOT_PERSON = "(?:pendiente|desconocid[oa]|no|sin|null|por|ver|escrib(?:[ae]|ir)"
-            + "|introduzca|introducir|ingres(?:e|ar)|indique|complet(?:e|ar)|rellen(?:e|ar)|el|la|un[ao]?"
+            + "|introduzca|introducir|ingres(?:e|ar)|indique|complet(?:e|ar)|rellen(?:e|ar)|un[ao]?"
+            + "|(?:el|la)(?!" + GAP + "(?-i:\\p{Lu}))|(?:el|la)" + GAP + "(?:cliente|empresa|usuario|equipo)"
+            + "|recursos humanos|departamento de"
             + "|cliente|usuario|plan|producto|empresa|equipo|servicio|soporte|atenci" + O + "n"
             + "|(?:mesa|centro) de ayuda|firma digital)" + WORD_END;
     private static final String INITIALS = "(?-i:(?:\\p{Lu}\\p{M}{0,3}(?:\\." + SPACE + "|" + GAP + ")){1,2}+)";
@@ -227,7 +232,7 @@ final class SpanishDetector implements Detector {
         int code = componentEnd(tail, POSTCODE, end);
         if (code > end) {
             boolean marked = tail.start("marked") >= 0;
-            int city = componentEnd(tail, PLACE, code);
+            int city = componentEnd(tail, POSTAL_CITY, code);
             return marked || city > code ? city : end;
         }
 
@@ -279,11 +284,40 @@ final class SpanishDetector implements Detector {
     }
 
     private static Detector numericMatch(String type, String before, String value) {
-        var rule = match(type, before + "(" + value + ")" + NUMBER_END);
+        var pattern = Pattern.compile("(?iu)" + START + before + "(" + value + ")" + NUMBER_END);
         return text -> {
-            var hits = rule.detect(text);
-            return hits.isEmpty() ? hits : hits.stream().filter(hit -> hasDigit(text, hit)).toList();
+            var matcher = pattern.matcher(text);
+            if (!matcher.find()) {
+                return List.of();
+            }
+            var hits = new ArrayList<Hit>();
+            do {
+                // Defer to EMAIL only when it covers the number from the very first character.
+                // A grouped phone can have just its final group mistaken for a mailbox.
+                int start = matcher.start(1);
+                if (!EmailPatterns.PLAIN.matcher(text).region(start, text.length()).lookingAt()) {
+                    var hit = new Hit(type, start, numberEnd(text, matcher));
+                    if (hasDigit(text, hit)) {
+                        hits.add(hit);
+                    }
+                }
+            } while (matcher.find());
+            return hits;
         };
+    }
+
+    // Optional mask characters can also be the closing delimiter of a bold field.
+    private static int numberEnd(String text, Matcher match) {
+        int end = match.end(1);
+        if (text.startsWith("**", match.start() - 2) && !text.startsWith("**", end)) {
+            if (text.startsWith("**", end - 1)) {
+                return end - 1;
+            }
+            if (text.startsWith("**", end - 2)) {
+                return end - 2;
+            }
+        }
+        return end;
     }
 
     private static boolean hasDigit(String text, Hit hit) {
@@ -310,7 +344,7 @@ final class SpanishDetector implements Detector {
             field("DATE_OF_BIRTH", BIRTH, "(?:" + BirthDateDetector.NUMERIC + "|" + WRITTEN_DATE + ")"),
             SpanishDetector::people,
             SpanishDetector::addresses,
-            match("PHONE", "(\\+" + INTERNATIONAL_PHONE + ")" + NUMBER_END),
+            numericMatch("PHONE", "", "\\+" + INTERNATIONAL_PHONE),
             // Without a phone cue, a leading 00 can also belong to a public reference.
             number("PHONE", PHONE_LABEL, "(?:00" + INTERNATIONAL_PHONE + "|" + LOCAL_PHONE + ")"),
             numericMatch("PHONE", PHONE_LABEL + NUMBER_VALUE + LOCAL_PHONE + SPACE + "/" + SPACE, LOCAL_PHONE));
