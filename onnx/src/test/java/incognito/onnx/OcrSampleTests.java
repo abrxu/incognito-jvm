@@ -64,7 +64,7 @@ class OcrSampleTests {
     void portugueseModelKeepsLabeledFieldCoverage() throws IOException {
         try (var model = new PtBrDetector(Path.of(System.getProperty("incognito.ptbr.directory")))) {
             BATCH.check("portuguese", DetectionProfile.BALANCED, model, 60, 54, 44, new ScoreLimits(47, 36, 7, 203));
-            BATCH.check("portuguese", DetectionProfile.STRICT, model, 60, 54, 37, new ScoreLimits(45, 52, 10, 558));
+            BATCH.check("portuguese", DetectionProfile.STRICT, model, 60, 54, 37, new ScoreLimits(46, 49, 10, 535));
         }
     }
 
@@ -73,7 +73,7 @@ class OcrSampleTests {
     void englishModelKeepsLabeledFieldCoverage() throws IOException {
         try (var model = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
             BATCH.check("english", DetectionProfile.BALANCED, model, 44, 36, 76, new ScoreLimits(29, 43, 9, 156));
-            BATCH.check("english", DetectionProfile.STRICT, model, 44, 36, 76, new ScoreLimits(23, 133, 11, 1277));
+            BATCH.check("english", DetectionProfile.STRICT, model, 44, 36, 76, new ScoreLimits(24, 132, 11, 1269));
         }
     }
 }

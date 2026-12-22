@@ -56,6 +56,11 @@ class NameDisclosureTests {
         assertForm("Nome Do Titular: ", "Ana", " Data De Nascimento: ", "01/01/1999", "DATE_OF_BIRTH");
         assertForm("Full Name: ", "Dana", " Phone Number: ", "312-555-0188", "PHONE");
         assertForm("Full Name: ", "Dana", " Phone No.: ", "312-555-O188", "PHONE");
+        assertForm("Full Name: ", "Dana", " Phone No. ", "(2O2) 555-O118", "PHONE");
+        assertForm("Full Name: ", "Dana", " Date of B1rth: ", "O1/1O/1999", "DATE_OF_BIRTH");
+        assertForm("Full Name: ", "Dana", " Date of Birth (MM/DD/YYYY): ", "O1/1O/1999", "DATE_OF_BIRTH");
+        assertForm("Full Name: ", "Dana", " Soc. Sec. No.: ", "9O1-O1-23l4", "SSN");
+        assertForm("Full Name: ", "Dana", " Phone No. ", "O12-555-O118", "PHONE");
         assertDeclaration("Full Name: ", "Dana", " Product Name: ECHO");
         assertDeclaration("First Name: ", "Dana", " Company Name: TIDAL LLC");
     }
