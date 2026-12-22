@@ -31,8 +31,12 @@ class EnglishDetectorTests {
     @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
     void keepsInventoryCodesVisibleAndPersonalIdentifiersPrivate() {
         try (var detector = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
+            assertThat(detector.detect("My SSN doubles as a U.S. stock number: 000-50-1342."))
+                    .containsExactly(new Hit("SSN", 39, 50));
+            assertThat(detector.detect("Use part 000-23-3359 for my Social  Security number."))
+                    .containsExactly(new Hit("SSN", 9, 20));
             var mixed = "Stock number: 000-50-1342. Buyer SSN: 000-48-4573.";
-            assertThat(detector.detect(mixed)).containsExactly(new Hit("SSN", 38, 49));
+            assertThat(detector.detect(mixed)).containsExactly(new Hit("SSN", 14, 25), new Hit("SSN", 38, 49));
             assertThat(detector.detect("Use part 000-23-3359 for the stove.")).isEmpty();
             assertThat(detector.detect("Part 000-02-9875 is my SSN.")).containsExactly(new Hit("SSN", 5, 16));
         }

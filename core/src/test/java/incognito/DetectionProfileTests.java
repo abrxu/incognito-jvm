@@ -11,6 +11,19 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class DetectionProfileTests {
 
     @Test
+    void protectsProductShapedIdentifiersAcrossPunctuationWhitespaceAndLines() {
+        var rules = DetectionProfile.PERFORMANCE.detector(null);
+        for (var cue : List.of("SSN", "S.S.N.", "social-security", "Social  Security", "Soc. Sec.",
+                "Social\\nSecurity", "tax id", "Taxpayer Identification Number", "ITIN", "TIN")) {
+            var prefix = "My " + cue + " doubles as a U.S. stock number: ";
+            assertThat(rules.detect(prefix + "000-50-1342.")).as(cue)
+                    .containsExactly(new Detector.Hit("SSN", prefix.length(), prefix.length() + 11));
+            assertThat(rules.detect("Use part 000-23-3359 for my " + cue + " number.")).as(cue)
+                    .containsExactly(new Detector.Hit("SSN", 9, 20));
+        }
+    }
+
+    @Test
     void distinguishesProductCodesFromSocialSecurityNumbersWithoutOverridingCustomEvidence() {
         var rules = DetectionProfile.PERFORMANCE.detector(null);
         String inventory = "Stock number: 000-50-1342.";
@@ -23,7 +36,7 @@ class DetectionProfileTests {
         assertThat(rules.detect("Part 000-23-3359 replaces the old filter.")).isEmpty();
         assertThat(rules.detect("Part 000-02-9875 is my SSN.")).containsExactly(new Detector.Hit("SSN", 5, 16));
         assertThat(rules.detect("Stock number: 000-50-1342. Buyer SSN: 000-48-4573."))
-                .containsExactly(new Detector.Hit("SSN", 38, 49));
+                .containsExactly(new Detector.Hit("SSN", 14, 25), new Detector.Hit("SSN", 38, 49));
         var custom = Detector.pattern("CUSTOM", Pattern.compile("000-50-1342"));
         assertThat(DetectionProfile.BALANCED.detector(custom).detect(inventory))
                 .containsExactly(new Detector.Hit("CUSTOM", 14, 25));

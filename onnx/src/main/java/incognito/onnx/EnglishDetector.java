@@ -13,13 +13,15 @@ public final class EnglishDetector extends WordPieceDetector {
 
     // Both DetectionProfile and EnglishDetector independently predict SSN here.
     // Require a product field or a part in a replacement instruction, never bare "part".
-    private static final String PERSONAL_ID = "\\b(?:ssn|social security|tax id|tin)\\b";
+    // Any personal identifier cue vetoes the exception across fields and line breaks.
+    private static final Pattern PERSONAL_ID = Pattern.compile(
+            "(?iu)s[\\W_]*+s[\\W_]*+n|social|soc[\\W_]*+sec|tax|(?<![a-z])(?:i?tin|ein|ss)(?![a-z])");
     private static final Pattern PRODUCT_CODE = Pattern.compile(
-            "(?i)\\b(?<!" + PERSONAL_ID + "[^.\\r\\n]{0,64})(?:(?:stock|part|catalog|inventory)\\h{1,4}(?:no\\.?|number|code)[\\h:#]{1,6}"
+            "(?i)\\b(?:(?:stock|part|catalog|inventory)\\h{1,4}(?:no\\.?|number|code)[\\h:#]{1,6}"
                     + "(?=\\d{3}-\\d{2}-\\d{4}(?:\\h{1,4}(?:sold|priced|in stock)\\b|[.]?\\h{0,4}\\z|[.]\\h))"
                     + "|use\\h{1,4}part\\h{1,4}(?=\\d{3}-\\d{2}-\\d{4}\\h{1,4}for\\b)"
                     + "|part\\h{1,4}(?=\\d{3}-\\d{2}-\\d{4}\\h{1,4}(?:supersedes|replaces|fits)\\b))"
-                    + "(\\d{3}-\\d{2}-\\d{4})(?![^.\\r\\n]{0,64}" + PERSONAL_ID + ")");
+                    + "(\\d{3}-\\d{2}-\\d{4})");
     // Address predictions can stop at different words in the name of the issuing organization.
     private static final Pattern ORGANIZATION_NOTICE = Pattern.compile(
             "((?:[A-Z][a-z]{1,24}\\h{1,4}){2,4}(?:District|Supply|Utilities|Transit|Authority))"
@@ -90,7 +92,10 @@ public final class EnglishDetector extends WordPieceDetector {
     @Override
     List<Hit> filter(String text, List<Hit> hits) {
         boolean ignored = isCountOrStatus(text, hits) || isAudioConnectorLabel(text, hits);
-        return addRoleNames(text, ignored ? List.of() : hits.stream().filter(hit -> !isPublicValue(text, hit)).toList());
+        if (!ignored && !hits.isEmpty() && !PERSONAL_ID.matcher(text).find()) {
+            hits = hits.stream().filter(hit -> !isPublicValue(text, hit)).toList();
+        }
+        return addRoleNames(text, ignored ? List.of() : hits);
     }
 
     private static boolean isPublicValue(String text, Hit hit) {

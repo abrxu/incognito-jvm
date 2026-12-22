@@ -1,6 +1,6 @@
 package incognito;
 
-import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -11,13 +11,15 @@ public enum DetectionProfile {
 
     // Both DetectionProfile and EnglishDetector independently predict SSN here.
     // Require a product field or a part in a replacement instruction, never bare "part".
-    private static final String PERSONAL_ID = "\\b(?:ssn|social security|tax id|tin)\\b";
+    // Any personal identifier cue vetoes the exception across fields and line breaks.
+    private static final Pattern PERSONAL_ID = Pattern.compile(
+            "(?iu)s[\\W_]*+s[\\W_]*+n|social|soc[\\W_]*+sec|tax|(?<![a-z])(?:i?tin|ein|ss)(?![a-z])");
     private static final Pattern PRODUCT_CODE = Pattern.compile(
-            "(?i)\\b(?<!" + PERSONAL_ID + "[^.\\r\\n]{0,64})(?:(?:stock|part|catalog|inventory)\\h{1,4}(?:no\\.?|number|code)[\\h:#]{1,6}"
+            "(?i)\\b(?:(?:stock|part|catalog|inventory)\\h{1,4}(?:no\\.?|number|code)[\\h:#]{1,6}"
                     + "(?=\\d{3}-\\d{2}-\\d{4}(?:\\h{1,4}(?:sold|priced|in stock)\\b|[.]?\\h{0,4}\\z|[.]\\h))"
                     + "|use\\h{1,4}part\\h{1,4}(?=\\d{3}-\\d{2}-\\d{4}\\h{1,4}for\\b)"
                     + "|part\\h{1,4}(?=\\d{3}-\\d{2}-\\d{4}\\h{1,4}(?:supersedes|replaces|fits)\\b))"
-                    + "(\\d{3}-\\d{2}-\\d{4})(?![^.\\r\\n]{0,64}" + PERSONAL_ID + ")");
+                    + "(\\d{3}-\\d{2}-\\d{4})");
 
     private static final Set<String> NUMBER_TYPES = Set.of("PHONE", "CPF", "CNPJ", "RG", "SSN", "CEP",
             "DOCUMENT", "DRIVER_LICENSE", "PASSPORT", "CREDIT_CARD", "IBAN");
@@ -43,8 +45,12 @@ public enum DetectionProfile {
         Detector model = this == PERFORMANCE ? text -> List.of() :
                 Detector.combine(Objects.requireNonNull(local, "Local detector required"));
         return text -> {
-            var fallback = excludeProductCodes(text, FALLBACK.detect(text));
-            var fields = OcrPhone.separateMailboxes(text, excludeProductCodes(text, STRUCTURED.detect(text)), fallback);
+            var raw = FALLBACK.detect(text);
+            var parsed = STRUCTURED.detect(text);
+            var codes = productCodes(text, parsed);
+            var fallback = codes.isEmpty() ? raw : raw.stream().filter(hit -> !codes.contains(hit)).toList();
+            var fields = OcrPhone.separateMailboxes(text,
+                    codes.isEmpty() ? parsed : parsed.stream().filter(hit -> !codes.contains(hit)).toList(), fallback);
             // A numeric or date-shaped mailbox must retain its original EMAIL authorization.
             var structured = fields.isEmpty() || fallback.isEmpty() ? fields
                     : DetectionText.additional(fallback, fields, (hit, candidate) ->
@@ -65,25 +71,19 @@ public enum DetectionProfile {
         };
     }
 
-    private static List<Detector.Hit> excludeProductCodes(String text, List<Detector.Hit> hits) {
-        if (hits.stream().noneMatch(hit -> hit.type().equals("SSN"))) {
-            return hits;
+    private static Set<Detector.Hit> productCodes(String text, List<Detector.Hit> fields) {
+        if (fields.stream().noneMatch(hit -> hit.type().equals("SSN"))) {
+            return Set.of();
         }
         var codes = PRODUCT_CODE.matcher(text);
-        if (!codes.find()) {
-            return hits;
+        if (!codes.find() || PERSONAL_ID.matcher(text).find()) {
+            return Set.of();
         }
-        boolean found = true;
-        var kept = new ArrayList<Detector.Hit>(hits.size());
-        for (var hit : hits) {
-            while (found && codes.start(1) < hit.start()) {
-                found = codes.find();
-            }
-            if (!found || !hit.equals(new Detector.Hit("SSN", codes.start(1), codes.end(1)))) {
-                kept.add(hit);
-            }
-        }
-        return List.copyOf(kept);
+        var matches = new HashSet<Detector.Hit>();
+        do {
+            matches.add(new Detector.Hit("SSN", codes.start(1), codes.end(1)));
+        } while (codes.find());
+        return matches;
     }
 
     private static boolean preferNumber(Detector.Hit structured, Detector.Hit candidate) {
