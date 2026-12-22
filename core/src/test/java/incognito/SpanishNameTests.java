@@ -82,6 +82,10 @@ class SpanishNameTests {
             }
         }
         visible("Recibe: Acuse de Recibo", "Recibe: Aviso de Entrega", "Recibe: Tarjeta de Crédito");
+        person("Firma aclarada: Yo, ", "Ana Luz", ", me identifico.");
+        person("Nombre: ", "F. Nacimiento López", ".");
+        person("Soy ", "Ana F. Nacimiento", " y vivo en Madrid.");
+        visible("Firma aclarada: Firma Electrónica", "Firma aclarada: Firma Manuscrita");
     }
 
     @Test

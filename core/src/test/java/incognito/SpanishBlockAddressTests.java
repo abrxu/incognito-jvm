@@ -17,6 +17,8 @@ class SpanishBlockAddressTests {
                 ". Abre temprano.");
         assertAddress("Nos mudamos a ", "Urbanización del Lago Manzana C-2 Lote 9", " hace un mes.");
         assertAddress("La entrada está en ", "Mz. F Lt. 3 Urb. El Prado, San Lucero", ". Toca dos veces.");
+        assertAddress("La tienda está en ", "Mz. B, lote 8, urb. Los Sauces, San Río, Lima", ".");
+        assertAddress("La tienda está en ", "Mz. B, lote 8, urb. Los Sauces, San Río", ", Referencia: puerta roja.");
     }
 
     @Test

@@ -209,6 +209,23 @@ class SpanishDetectorTests {
     }
 
     @Test
+    void separatesDottedNationalIdentifiersAcrossCopiedFields() {
+        for (String label : List.of("R.U.T.", "R.U.N.")) {
+            assertAdjacent("F. de nac.: ", "DATE_OF_BIRTH", "12/06/1987", "." + label + ": ", "DOCUMENT", "00.000.001-9");
+        }
+        for (String label : List.of("C.U.I.L.", "C.U.I.T.")) {
+            assertAdjacent("DNI peruano: ", "DOCUMENT", "00000000", "." + label + ": ", "DOCUMENT", "00-00000001-0");
+        }
+        assertValue("DOCUMENT", "RFC de la solicitante: ", "XXXX000000XX0");
+        assertValue("DOCUMENT", "RFC del cliente: ", "XXXX000000XX1");
+        assertValue("PHONE", "Anoté mi número anterior, ", "000 000 00XX");
+        assertValue("PHONE", "Mi número viejo. El nuevo es ", "099 000 0XX");
+        assertValue("PHONE", "Que me timbre al ", "9XX 000 184");
+        assertVisible("El código viejo. El nuevo es 099 000 000", "En el timbre figura 000000000",
+                "Número anterior, 000 000 000", "RFC del trámite: XXXX000000XX1");
+    }
+
+    @Test
     void recognizesLabeledCorrectionsAndRegionalDocumentFormats() {
         assertValue("DOCUMENT", "Cédula de identidad: ", "0.000.000-8");
         assertValue("DOCUMENT", "RUC de persona natural ", "10000000000");

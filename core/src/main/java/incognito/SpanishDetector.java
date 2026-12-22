@@ -45,7 +45,10 @@ final class SpanishDetector implements Detector {
     private static final String DNI_LABEL = DNI + "(?:" + SPACE + "/" + SPACE + "nie)?(?:," + GAP + "el)?";
     private static final String PERUVIAN_DNI = DNI + JOIN + "peruano";
     private static final String ECUADORIAN_CEDULA = "c" + E + "dula" + JOIN + "ecuatoriana";
-    private static final String RFC = "rfc(?:" + JOIN + "(?:del|de(?:" + JOIN + "la)?)" + JOIN + "titular)?";
+    private static final String RFC = "rfc(?:" + JOIN + "(?:del|de(?:" + JOIN + "la)?)" + JOIN
+            + "(?:titular|solicitante|client[ea]))?";
+    private static final String RUT = "r\\.?u\\.?[tn]\\.?";
+    private static final String CUIT = "c\\.?u\\.?i\\.?[tl]\\.?";
     private static final String ELECTOR = "clave" + JOIN + "de" + JOIN + "elector(?:" + JOIN + "mexicana)?";
     private static final String ELECTOR_NUMBER = LETTER + "{6}" + DIGIT + "{8}[hmx*•]" + DIGIT + "{3}";
     private static final String RUC = "r\\.?u\\.?c\\.?(?: de persona natural)?";
@@ -84,7 +87,9 @@ final class SpanishDetector implements Detector {
     private static final String PHONE = "(?:tel" + E + "fono(?:" + JOIN + "(?:m" + O + "vil|fijo|celular|de"
             + JOIN + "(?:contacto|casa)))?|celular(?:" + JOIN + "de" + JOIN + "contacto)?"
             + "|m" + O + "vil|tel\\.?|whatsapp|(?:mi|el)" + GAP + "fijo"
-            + "|mi" + GAP + "n" + U + "mero(?:" + JOIN + "anterior(?:" + GAP + "era)?)?"
+            + "|mi" + GAP + "n" + U + "mero(?:" + JOIN + "(?:anterior|viejo)"
+            + "(?:" + GAP + "era|\\." + GAP + "el nuevo es|,)?)?"
+            + "|(?:me" + GAP + "timbre|t" + I + "mbrame)" + GAP + "al"
             + "|ll" + A + "ma(?:me|nos)? al|llamar al)";
 
     private static final String COMMA = SPACE + "," + SPACE;
@@ -112,12 +117,13 @@ final class SpanishDetector implements Detector {
     // Require a field separator or a plausible value after it so "Rut" remains a possible name.
     private static final String NUMBER_LABEL = "(?:" + PHONE_LABEL + "|" + CEDULA_LABEL + "|" + ECUADORIAN_CEDULA
             + "|" + DNI_LABEL + "|" + PERUVIAN_DNI + "|n\\.?i\\.?[fe]\\.?|" + PASSPORT_CUE + "|" + RUC
-            + "|" + RFC + "|" + ELECTOR + "|curp|ru[tn]|cui[tl])";
+            + "|" + RFC + "|" + ELECTOR + "|curp|" + RUT + "|" + CUIT + ")";
     private static final String NEXT_NUMBER = NUMBER_LABEL + "(?:" + FIELD + "|" + NUMBER_VALUE
             + "(?=[(+\\d*•]|xx|" + RFC_LETTER + "{1,4}[- ]?[\\d*•]|" + ELECTOR_NUMBER + "))";
+    private static final String NEXT_BIRTH = "(?:" + BIRTH_LABEL + "(?=\\d|primero)|" + BIRTH + FIELD + ")";
     private static final String NEXT_LABEL = "(?:(?:" + PERSON_FIELD + "|" + INVERTED_LABEL + "|" + RECEIPT
             + "|correo electr" + O + "nico"
-            + "|direcci" + O + "n de env" + I + "o)" + FIELD + "|" + BIRTH_LABEL + "(?=\\d|primero)|" + BIRTH + FIELD
+            + "|direcci" + O + "n de env" + I + "o)" + FIELD + "|" + NEXT_BIRTH
             + "|" + NEXT_NUMBER + ")";
     private static final String NUMBER_END = WORD_END + "(?:(?![.-][\\p{L}\\p{N}])|(?=\\." + NEXT_LABEL + "))";
     private static final String PART_END = "(?:(?=\\." + NEXT_LABEL + ")|(?![+%]|" + SPACE + "[:=])" + END + ")";
@@ -214,8 +220,9 @@ final class SpanishDetector implements Detector {
             + "|(?:el|la)(?!" + GAP + "(?-i:\\p{Lu}))|(?:el|la)" + GAP + "(?:cliente|empresa|usuario|equipo)"
             + "|recursos humanos|departamento|fundaci" + O + "n|asociaci" + O + "n|transferencia"
             + "|cliente|usuario|plan|producto|empresa|equipo|servicio|soporte|atenci" + O + "n"
-            + "|(?:mesa|centro) de ayuda|firma digital|acuse de recibo|aviso de entrega|tarjeta de cr" + E + "dito)" + WORD_END;
-    private static final String INITIALS = "(?:(?!" + BIRTH_FIELD + WORD_END + ")(?-i:\\p{Lu}\\p{M}{0,3}(?:\\."
+            + "|(?:mesa|centro) de ayuda|firma (?:digital|electr" + O + "nica|manuscrita)"
+            + "|acuse de recibo|aviso de entrega|tarjeta de cr" + E + "dito)" + WORD_END;
+    private static final String INITIALS = "(?:(?!" + NEXT_BIRTH + ")(?-i:\\p{Lu}\\p{M}{0,3}(?:\\."
             + SPACE + "|" + GAP + "))){1,2}+";
     private static final String PERSON_PART = "(?!" + NEXT_LABEL + "|" + NEXT_PERSON_FIELD + "|" + NOT_PERSON + ")"
             + PARTICLE + "(?-i:" + NameFields.NAME_PART + ")" + PART_END;
@@ -226,12 +233,13 @@ final class SpanishDetector implements Detector {
     // Only an explicit "Apellidos, nombres" label lets the name continue across a comma.
     private static final String INVERTED = INVERTED_LABEL + FIELD + "(?<surname>" + PERSON_PART
             + "(?:" + MORE_PART + "){0,3}+)" + COMMA + "(?!" + COMPANY + ")";
+    private static final String SELF = "yo" + COMMA;
     private static final Pattern IDENTIFICATION = Pattern.compile("(?iu)" + COMMA + "me" + GAP + "identifico" + WORD_END);
     private static final Pattern PERSON = Pattern.compile("(?iu)" + START
             + "(?:" + INVERTED + "|" + PERSON_FIELD + FIELD + "|" + SPEAKER + AFTER_VERB
-            + "|(?<other>" + OTHER_CUE + "|" + RECEIPT + FIELD + "|(?<self>yo" + COMMA + "))(?!del?" + GAP + "))"
+            + "|(?<other>" + OTHER_CUE + "|" + RECEIPT + FIELD + "|(?<self>" + SELF + "))(?!del?" + GAP + "))"
             // A pasted declaration after a label ("Firma: Fdo. Ana Sol") supplies its own cue.
-            + TITLE + "(?!" + FILE + "|" + SPEAKER + AFTER_VERB + "|" + OTHER_CUE + ")"
+            + TITLE + "(?!" + FILE + "|" + SPEAKER + AFTER_VERB + "|" + OTHER_CUE + "|" + SELF + ")"
             + "(?<name>(?<initial>" + INITIALS + ")?+" + PERSON_PART
             + "(?<more>" + MORE_PART + "){0,5}+)"
             + "(?!,?" + GAP + COMPANY + ")");
@@ -299,7 +307,15 @@ final class SpanishDetector implements Detector {
                 continue;
             }
             int start = street.start("cue") >= 0 ? street.start("plot") : street.start();
-            next = addressEnd(tail, area > next ? componentEnd(tail, DISTRICT, area) : next);
+            int district = area > next ? componentEnd(tail, DISTRICT, area) : next;
+            // An urbanization after a block and lot can be followed by both district and city.
+            if (street.start("plot") >= 0 && area > next && district == area) {
+                int locality = componentEnd(tail, PLACE, area);
+                if (locality > area && componentEnd(tail, PLACE, locality) > locality) {
+                    district = locality;
+                }
+            }
+            next = addressEnd(tail, district);
             hits.add(new Hit("ADDRESS", start, next));
         } while (street.find(next));
         return hits;
@@ -411,9 +427,9 @@ final class SpanishDetector implements Detector {
             number("DOCUMENT", ECUADORIAN_CEDULA, DIGIT + "{10}"),
             number("DOCUMENT", PERUVIAN_DNI, EIGHT),
             number("DOCUMENT", RUC, DIGIT + "{11}(?:" + DIGIT + "{2})?"),
-            number("DOCUMENT", "r\\.?u\\.?[tn]\\.?", "(?:" + DIGIT + "{7,8}|" + DIGIT
+            number("DOCUMENT", RUT, "(?:" + DIGIT + "{7,8}|" + DIGIT
                     + "{1,2}(?:\\." + DIGIT + "{3}){2})-?[\\dkx*•]"),
-            number("DOCUMENT", "c\\.?u\\.?i\\.?[tl]\\.?", DIGIT + "{2}-?" + DIGIT + "{8}-?" + DIGIT),
+            number("DOCUMENT", CUIT, DIGIT + "{2}-?" + DIGIT + "{8}-?" + DIGIT),
             number("DOCUMENT", "curp", LETTER + "{4}" + DIGIT + "{6}[hmx*•]" + LETTER + "{5}[a-z0-9*•]" + DIGIT),
             number("DOCUMENT", ELECTOR, ELECTOR_NUMBER),
             number("DOCUMENT", RFC, "(?:" + RFC_LETTER + "|[*•]){3,4}" + DIGIT + "{6}[a-z0-9*•]{3}"),
