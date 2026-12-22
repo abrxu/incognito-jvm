@@ -27,10 +27,8 @@ final class OcrFieldDetector implements Detector {
 
         String nameBoundary() {
             if (type.equals("DATE_OF_BIRTH")) {
-                // Nascimento is also a surname. Prefer protecting it over interpreting a placeholder as a date.
-                String digits = "(?=(?:[OoIlB\\h./,-]{0,24}+[0-9]){3})";
-                return cue + "(?=(?:" + BirthDateDetector.VALUE + "|" + digits + "(?-i:" + value + "))"
-                        + "(?:" + BirthDateDetector.END + "|" + FOLLOWING_CUE + "))";
+                // In a name, bare Nascimento can be a surname. Require a real date before excluding it.
+                return BirthDateDetector.NAME_BOUNDARY + "|(?!nascimento\\b)" + cue + "(?=(?-i:" + value + "))";
             }
             return cue + "(?=[(+]?[OoIl]{0,3}[0-9]|(?-i:" + value + "))";
         }

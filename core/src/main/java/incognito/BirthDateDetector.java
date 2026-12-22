@@ -28,7 +28,7 @@ final class BirthDateDetector implements Detector {
     private static final String MONTH_NUMBER = "(?:" + UNIT + "|dez|onze|doze|0?[1-9]|1[0-2])";
     private static final String PORTUGUESE = PT_DAY + "(?: de " + PT_MONTH + "| do " + MONTH_NUMBER
             + ") de (?:" + YEAR + "|" + SPOKEN_YEAR + "|" + TWO_DIGITS + ")";
-    static final String VALUE = "(?:" + NUMERIC + "|" + PORTUGUESE + "|" + ENGLISH + ")";
+    private static final String VALUE = "(?:" + NUMERIC + "|" + PORTUGUESE + "|" + ENGLISH + ")";
     private static final String JOIN = "(?:[_-]|\\h{1,4}+)?";
     // Qualify field labels with a person role, without skipping arbitrary words or another field.
     private static final String PT_FIELD = "(?:(?:dia|data)" + JOIN + "(?:de" + JOIN + ")?)?nasc(?:im(?:ento)?|\\.)?"
@@ -47,7 +47,8 @@ final class BirthDateDetector implements Detector {
     // A copied form can use a hyphen before a time or a neighboring field, e.g. "1978-SSN:".
     private static final String NEXT_CELL = "-(?:\\d{1,2}[:h]\\d{2}|[\\p{L}.]{1,24}(?:" + GAP + "[\\p{L}.]{1,24}){0,2}"
             + SPACE + "[:=])";
-    static final String END = "(?=T\\d{2}:|" + NEXT_CELL + "|(?![\\p{L}\\p{M}\\p{N}_]|-[\\p{L}\\p{N}]))";
+    private static final String END = "(?=T\\d{2}:|" + NEXT_CELL + "|(?![\\p{L}\\p{M}\\p{N}_]|-[\\p{L}\\p{N}]))";
+    static final String NAME_BOUNDARY = FIELD + "(?=(?:" + LINK + "|" + FORM_SEPARATOR + ")" + VALUE + END + ")";
     private static final Pattern LABELED = Pattern.compile("(?iu)\\b(?:" + CUE + LINK + "|" + FIELD + FORM_SEPARATOR + ")"
             + "(" + VALUE + ")" + END);
 

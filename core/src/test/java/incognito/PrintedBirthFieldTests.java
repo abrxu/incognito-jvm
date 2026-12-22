@@ -50,7 +50,7 @@ class PrintedBirthFieldTests {
     void keepsASurnameBeforeAnUnrelatedNumber() {
         String prefix = "Nome completo: ";
         for (String tail : List.of("300", "1ª via", "1.234,50", "212 912 3456", "OO/OO/OOOO", "03.12.2000kg",
-                "O1.O2.OOOO", "01/01/1998_id")) {
+                "O1.O2.OOOO", "01/01/1998_id", "OO/OO/OOOO 300", "OO/OO/OOOO, 300")) {
             String name = "Davi Nascimento";
             String text = prefix + name + " ............ " + tail;
             for (var profile : DetectionProfile.values()) {
@@ -66,7 +66,7 @@ class PrintedBirthFieldTests {
         String portuguese = "Nome completo: Eva Data de nascimento da paciente por extenso: ";
         for (var profile : DetectionProfile.values()) {
             var detector = profile.detector(ignored -> List.of());
-            for (String label : List.of(english, portuguese)) {
+            for (String label : List.of(english, portuguese, "Nome completo: Eva Data de nascimento em ")) {
                 String text = label + (label.equals(english) ? "July 14, 1987" : "seis de abril de 1978");
                 int name = label.indexOf("Eva");
                 assertThat(detector.detect(text)).as("%s %s", profile, label).containsExactly(
