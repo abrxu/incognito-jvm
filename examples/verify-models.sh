@@ -21,7 +21,12 @@ reference() {
 }
 reference -Dincognito.setup.model=pii-br "-Dincognito.setup.directory=$models/pii-br" generate-resources
 reference -Dincognito.setup.model=pii-distilbert-en "-Dincognito.setup.directory=$english" generate-resources
-./mvnw -B -ntp clean verify -Dincognito.holdout=true -Dincognito.breakdown=true \
+# The Spanish download is optional. Qualify it when an operator has provisioned it.
+set -- -DexcludedGroups=spanish-model
+if [ -d "$models/ner-es" ]; then
+    set -- "-Dincognito.es.directory=$models/ner-es"
+fi
+./mvnw -B -ntp clean verify "$@" -Dincognito.holdout=true -Dincognito.breakdown=true \
     "-Dincognito.ptbr.directory=$models/pii-br" "-Dincognito.en.directory=$english"
 
 # Stage the verified JARs again and require the exact templates on all 42 turns.
@@ -31,7 +36,8 @@ reference clean verify "-Dincognito.ptbr.directory=$models/pii-br" "-Dincognito.
 
 # Maven treats disabled tests as successful. Require actual execution of
 # the model suites as well as a clean reactor build.
-python3 - <<'PY'
+python3 - "$models" <<'PY'
+import sys
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -55,6 +61,9 @@ required = {
     'demo': {'TraceDemoTests.producesLocalReplayThroughTheBootConsumer'},
     'examples/reference': {'MixedLoadTests.acceptsEveryTurnWithBothModels'},
 }
+if (Path(sys.argv[1]) / 'ner-es').is_dir():
+    required['onnx'].add('PrintedSampleTests.spanishNames')
+    required['onnx'].add('SpanishDetectorTests.addsPeopleAlongsideSpanishRulesWhileKeepingPublicText')
 for module, expected in required.items():
     reports = Path(module, 'target/surefire-reports').glob('TEST-*.xml')
     suites = [ET.parse(report).getroot() for report in reports]

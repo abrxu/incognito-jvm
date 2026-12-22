@@ -33,6 +33,14 @@ final class CasedWordPiece {
         maxPieceLength = longest;
     }
 
+    int special(String token) {
+        var id = initial.get(token);
+        if (id == null) {
+            throw new IllegalArgumentException("Missing vocabulary token " + token);
+        }
+        return id;
+    }
+
     List<Piece> encode(String text) {
         var result = new ArrayList<Piece>();
         var matcher = WORD.matcher(text);
@@ -60,7 +68,7 @@ final class CasedWordPiece {
                 }
                 if (id == null) {
                     result.subList(previous, result.size()).clear();
-                    result.add(new Piece(100, matcher.start(), matcher.end()));
+                    result.add(new Piece(special("[UNK]"), matcher.start(), matcher.end()));
                     break;
                 }
                 result.add(new Piece(id, matcher.start(), matcher.end()));

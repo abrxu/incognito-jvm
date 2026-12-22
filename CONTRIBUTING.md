@@ -64,7 +64,7 @@ sh examples/verify.sh local
 
 For model-dependent changes, review [third-party terms](THIRD-PARTY.md) and use JDK 21 or 25 with Python 3. The following command [provisions](ONNX.md#provision-during-a-build) and verifies both pinned models and runs all reactor tests including the holdout batches. It also tests the packaged reference application, requiring both a call and a stream to match the exact template for each of the [42 mixed turns](examples/reference/MIXED.md). It fails on missing required tests or skips in ONNX, starter, demo and reference.
 
-A fresh directory gets `pii-br` and `pii-en`. To reuse the [setup tool's cache](ONNX.md#provision-once), pass `"$HOME/.cache/incognito/models"` instead. The script uses `pii-distilbert-en` there unless `pii-en` also exists. Relative paths start at the repository root. Keep the cache outside all build output directories because Maven cleans them before verification.
+A fresh directory gets `pii-br` and `pii-en`. If you also provision `ner-es` under the same root, the script requires the optional [Spanish inference test](SPANISH.md#recognize-spanish-names-locally). Otherwise it excludes the `spanish-model` tag and still requires zero skipped tests. To reuse the [setup tool's cache](ONNX.md#provision-once), pass `"$HOME/.cache/incognito/models"` instead. The script uses `pii-distilbert-en` there unless `pii-en` also exists. Relative paths start at the repository root. Keep the cache outside all build output directories because Maven cleans them before verification.
 
 ```sh
 sh examples/verify-models.sh "$PWD/../models"
