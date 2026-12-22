@@ -99,6 +99,9 @@ class OcrMailboxTests {
             "'Correo personal: ', alba.surWcorreo.test",
             "'E-mail pessoal ', folha.sulWcaixa.org",
             "'Email address for ', jo@office.org",
+            "'Email address for ', jo@office org",
+            "'Send to shared ', user@office org",
+            "'Enviar para particular ', cliente@office org",
             "'Email: work ', paper.northWoffice.org",
             "'Email: ', maya li@office org",
             "'Email: ', jo li@office org",
@@ -197,6 +200,15 @@ class OcrMailboxTests {
                 assertThat(detector.detect(text)).as("%s %s", profile, text).containsExactly(
                         new Detector.Hit("EMAIL", text.indexOf("team"), text.length() - suffix.length()));
             }
+        }
+    }
+
+    @Test
+    void qualifiersDoNotTurnPublicDomainsIntoPersonalAddresses() {
+        var detector = Detector.combine(DetectionProfile.PERFORMANCE.detector(null), Detector.spanish());
+        for (String line : List.of("Email: work helpCenter.org", "Buzón compartido equipoWarchivo.test",
+                "E-mail pessoal portalOnline.org", "Send to shared helpCenter.org", "Email address for helpCenter.org")) {
+            assertThat(detector.detect(line)).as(line).isEmpty();
         }
     }
 

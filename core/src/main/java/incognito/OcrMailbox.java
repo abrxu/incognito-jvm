@@ -11,7 +11,7 @@ final class OcrMailbox {
     // Start at a field boundary. URL parameters and flags such as --email can hold public values.
     private static final String START = "(?iu)(?<![^\\h\\v,;|\\[(])";
     private static final String LABEL = "(?:e[- ]?mail(?:\\h{1,4}address)?"
-            + "|(?:endere[çc]o|correio)\\h{1,4}eletr[oô]nico)(?:\\h{1,4}(?:para|to|is|é|a))?";
+            + "|(?:endere[çc]o|correio)\\h{1,4}eletr[oô]nico)(?:\\h{1,4}(?:para|to|for|is|é|a))?";
     // A short object can separate the delivery verb from the destination.
     private static final String OBJECT = "(?:\\h{1,4}+[\\p{L}\\p{M}]{1,20}+){0,5}?\\h{1,4}+";
     private static final String DELIVERY = "(?:(?:reply|send|sent|write|forward|forwarded)" + OBJECT + "to"
@@ -33,7 +33,7 @@ final class OcrMailbox {
     private static final String HOST = "[\\p{L}0-9][\\p{L}\\p{M}0-9-]{0,62}+(?<!-)";
     private static final String PART = "[\\p{L}0-9][\\p{L}\\p{M}0-9._+'’-]{1,62}";
     // A split local part must never extend a complete @host.tld.
-    private static final String FIRST = "(?!(?:to|is|a|para|es|é|send|email|address)\\h)"
+    private static final String FIRST = "(?!(?:to|for|is|a|para|es|é|send|email|address)\\h)"
             + "\\p{L}(?:[\\p{L}\\p{M}]{1,23}+\\.?|\\.)" + SPACE;
     private static final String SPLIT = EmailPatterns.LOCAL + "{1,64}+@" + HOST + "\\.?" + SPACE;
 
@@ -71,8 +71,10 @@ final class OcrMailbox {
     private OcrMailbox() {}
 
     private static Pattern fields(String label, String delivery, String suffix) {
-        String field = label + GAP + "(?:" + QUALIFIER + GAP + ")?";
-        return Pattern.compile(START + "(?:(?:" + field + "|" + delivery + GAP + ")"
+        // A consumed qualifier must not backtrack into the restoration permission.
+        String separator = GAP + "(?:" + QUALIFIER + GAP + ")?+";
+        String field = label + separator;
+        return Pattern.compile(START + "(?:(?:" + label + "|" + delivery + ")" + separator
                 + "((?:(?:" + FIRST + ")?" + SPLIT + "|" + DAMAGED + ")" + suffix + ")"
                 + "|" + field + "(" + LABELED + suffix + "))" + END);
     }
