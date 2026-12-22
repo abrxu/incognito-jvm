@@ -10,8 +10,19 @@ import java.util.regex.PatternSyntaxException;
 public interface Detector {
     record Hit(String type, int start, int end) {
         private static final Pattern LABEL = Pattern.compile("[A-Z][A-Z0-9_]{0,47}");
+
+        void validate(String text) {
+            if (type == null || !LABEL.matcher(type).matches() || !DetectionText.validSpan(text, start, end)) {
+                throw new IllegalArgumentException("Invalid detection");
+            }
+        }
     }
 
+    /**
+     * Return nonempty spans in the original text using Java UTF-16 indices,
+     * start inclusive and end exclusive. Neither endpoint may split a surrogate
+     * pair, even if another hit covers the entire pair.
+     */
     List<Hit> detect(String text);
 
     static Detector pattern(String type, Pattern pattern) {
@@ -60,10 +71,7 @@ public interface Detector {
             ordered.sort(Comparator.comparingInt(Hit::start));
             var merged = new ArrayList<Hit>(ordered.size());
             for (var hit : ordered) {
-                if (hit.start() < 0 || hit.end() <= hit.start() || hit.end() > text.length()
-                        || !Hit.LABEL.matcher(hit.type()).matches()) {
-                    throw new IllegalArgumentException("Invalid detection");
-                }
+                hit.validate(text);
                 if (merged.isEmpty() || hit.start() >= merged.getLast().end()) {
                     merged.add(hit);
                 }

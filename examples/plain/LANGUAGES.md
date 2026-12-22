@@ -8,7 +8,7 @@
 2. Run the [consumer tests](../README.md) from the repository root. Check both the complete protected text and the exact restored text. The example also checks that allowing only the email cannot restore the policy number.
 3. Adapt the pattern to the actual identifier format. Add near misses, names with diacritics, punctuation, mixed languages and cases where another detector could match the same span. Use synthetic data only.
 
-The factory quotes the field label and captures only the value. For another format, implement [`Detector`](../../core/src/main/java/incognito/Detector.java) and return one `Hit` per sensitive span. Use offsets into the original Java string, in UTF-16 code units, with an inclusive start and an exclusive end. The emoji before the label in each fixture catches many offset mistakes. Keep the same type across languages for the same concept. The second test checks that the same policy number retains its token when a conversation switches languages.
+The factory quotes the field label and captures only the value. For another format, implement [`Detector`](../../core/src/main/java/incognito/Detector.java) and return one `Hit` per sensitive span. Use offsets into the original Java string, in UTF-16 code units, with an inclusive start and an exclusive end. The emoji before the label in each fixture occupies two code units. Neither endpoint may fall between them, even when hits overlap. See the [span example](../../USAGE.md#what-the-prototype-guarantees). Keep the same type across languages for the same concept. The second test checks that the same policy number retains its token when a conversation switches languages.
 
 ## Choose how to run it
 
