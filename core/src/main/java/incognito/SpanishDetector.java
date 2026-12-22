@@ -30,6 +30,7 @@ final class SpanishDetector implements Detector {
     // A label scopes each format. In particular, a bare serial ending in a letter is not enough.
     private static final String DNI = "(?:d\\.?n\\.?i\\.?|documento nacional de identidad)";
     private static final String EIGHT = "(?:\\d{8}|\\d{2}\\.\\d{3}\\.\\d{3})";
+    private static final String RFC_LETTER = "(?:[a-zñ&]|n\\x{303})";
     private static final String NIE = "[xyz][- ]?\\d{7}[- ]?[a-z]";
     private static final String CEDULA = "c" + E + "dula(?: de (?:ciudadan" + I + "a"
             + "|identidad|extranjer" + I + "a))?";
@@ -54,45 +55,54 @@ final class SpanishDetector implements Detector {
             + "|n\\.?i\\.?[fe]\\.?|pasaporte|rfc|curp|ru[tn]|cui[tl])";
     private static final String NEXT_LABEL = "(?:(?:" + NAME + "|correo electr" + O + "nico"
             + "|direcci" + O + "n de env" + I + "o)" + FIELD
-            + "|" + NUMBER_LABEL + "(?:" + FIELD + "|" + VALUE + "(?=[(+\\d]|[a-zñ&]{1,4}-?\\d)))";
-    private static final String PART_END = "(?![+%]|" + SPACE + "[:=])" + END;
+            + "|" + NUMBER_LABEL + "(?:" + FIELD + "|" + VALUE + "(?=[(+\\d]|" + RFC_LETTER + "{1,4}[- ]?\\d)))";
+    private static final String PART_END = "(?:(?=\\." + NEXT_LABEL + ")|(?![+%]|" + SPACE + "[:=])" + END + ")";
     private static final String PERSON_PART = "(?!" + NEXT_LABEL + ")"
             + "(?!(?:pendiente|desconocid[oa]|no|sin|null)" + WORD_END + ")"
             + "(?-i:(?:\\p{Lu}\\.?" + GAP + "){0,2}" + NameFields.NAME_PART + ")" + PART_END;
     // Reject the whole file name before a name match can stop just short of the extension.
     private static final String FILE = "(?-i:(?:" + NameFields.NAME_PART + GAP + "){1,5}" + NameFields.NAME_PART + ")"
-            + "\\.[a-z0-9]{2,5}" + END;
+            + "\\.(?!" + NEXT_LABEL + ")[a-z0-9]{2,5}" + END;
     private static final String PARTICLE = "(?:(?:del|de(?:" + GAP + "l[ao]s?)?)" + GAP + ")?";
     private static final String PERSON = PARTICLE + PERSON_PART + "(?:" + GAP + PARTICLE + PERSON_PART + "){0,5}";
 
     // Require a named street or a numbered street with a # marker, then a house number.
     private static final String STREET = "(?:(?:calle|avenida|av\\.?|paseo|plaza|camino|carrera|pasaje)"
             + GAP + "|c/" + SPACE + ")";
-    private static final String PLACE_PART = PARTICLE + "(?!" + NEXT_LABEL + ")"
-            + "(?-i:" + NameFields.NAME_PART + ")" + PART_END;
-    private static final String PLACE = PLACE_PART + "(?:" + GAP + PLACE_PART + "){0,5}";
+    // The house number delimits the street. Only a trailing city needs the next-field check.
+    private static final String STREET_PART = PARTICLE + "(?-i:" + NameFields.NAME_PART + ")";
+    private static final String STREET_NAME = STREET_PART + "(?:" + GAP + STREET_PART + "){0,5}";
+    private static final String CITY_PART = "(?!" + NEXT_LABEL + ")" + STREET_PART + PART_END;
+    private static final String CITY = CITY_PART + "(?:" + GAP + CITY_PART + "){0,5}";
     private static final String SEPARATOR = "(?:" + SPACE + "," + SPACE + "|" + GAP + ")";
     private static final String HOUSE = "(?:#|n\\.?[º°]|n" + U + "mero)?" + SPACE + "\\d{1,6}(?:-\\d{1,5}|[a-z])?";
     private static final String DISTANCE = SPACE + "(?:k|km|m|kil" + O + "metros?|metros?|millas?)" + WORD_END;
     private static final String UNIT = "(?:" + SEPARATOR + "(?:(?:piso|puerta|depto|apto|apartamento|interior)"
             + "\\.?" + GAP + "(?:\\d{1,4}[a-z]?|[a-z])|\\d{1,2}\\.?[ºª°]" + SPACE + "[a-z])\\b){0,2}";
-    private static final String ADDRESS = STREET + "(?:" + PLACE + "|\\d{1,3}[a-z]?(?=" + GAP + "#))"
-            + SEPARATOR + HOUSE + "(?!" + DISTANCE + ")" + UNIT + "(?:," + SPACE + "\\d{5}" + GAP + PLACE + ")?";
+    private static final String ADDRESS = STREET + "(?:" + STREET_NAME + "|\\d{1,3}[a-z]?(?=" + GAP + "#))"
+            + SEPARATOR + HOUSE + "(?!" + DISTANCE + ")" + UNIT + "(?:," + SPACE + "\\d{5}" + GAP + CITY + ")?";
 
     // National numbers need a phone cue. A recognized international prefix supplies its own context.
     private static final String PHONE_SEP = "[.\\h-]?";
 
-    private static String national(int digits) {
+    // Stop before a separate time or date only once a complete phone number is available.
+    // A slash directly after the number can introduce another phone or an availability note.
+    private static final String SCHEDULE = GAP + "(?:\\d{1,2}:\\d{2}|\\d{1,2}/"
+            + "(?!\\d(?:" + PHONE_SEP + "\\d){7})(?:\\d|0\\d|1[0-2])" + WORD_END + ")";
+    private static final String LOCAL_PHONE = national(8, 11);
+
+    private static String national(int min, int max) {
         var formats = new StringJoiner("|", "(?:", ")");
-        formats.add(digitSequence(digits));
+        formats.add(digitSequence(min, max));
         for (int area = 2; area <= 4; area++) {
-            formats.add("\\(\\d{" + area + "}\\)" + PHONE_SEP + digitSequence(digits - area));
+            formats.add("\\(\\d{" + area + "}\\)" + PHONE_SEP + digitSequence(min - area, max - area));
         }
         return formats.toString();
     }
 
-    private static String digitSequence(int digits) {
-        return "\\d(?:" + PHONE_SEP + "\\d){" + (digits - 1) + "}";
+    private static String digitSequence(int min, int max) {
+        String required = "\\d(?:" + PHONE_SEP + "\\d){" + (min - 1) + "}";
+        return min == max ? required : required + "(?:(?!" + SCHEDULE + ")" + PHONE_SEP + "\\d){0," + (max - min) + "}";
     }
 
     private static Detector international(String prefixes, String number) {
@@ -108,18 +118,17 @@ final class SpanishDetector implements Detector {
             field("DOCUMENT", "ru[tn]", "(?:\\d{7,8}|\\d{1,2}\\.\\d{3}\\.\\d{3})-?[\\dk]"),
             field("DOCUMENT", "cui[tl]", "\\d{2}-?\\d{8}-?\\d"),
             field("DOCUMENT", "curp", "[a-z]{4}\\d{6}[hm][a-z]{5}[a-z0-9]\\d"),
-            field("DOCUMENT", "rfc", "[a-zñ&]{3,4}\\d{6}[a-z0-9]{3}"),
+            field("DOCUMENT", "rfc", RFC_LETTER + "{3,4}\\d{6}[a-z0-9]{3}"),
             field("PASSPORT", "pasaporte", "(?:[a-z]{1,3}-?\\d{5,9}|\\d{6,10})"),
             field("DATE_OF_BIRTH", BIRTH, "(?:" + BirthDateDetector.NUMERIC + "|" + WRITTEN_DATE + ")"),
             match("PERSON", "(?:" + NAME + FIELD + "(?!" + FILE + ")|" + INTRO + AFTER_VERB + ")(" + PERSON + ")"),
             match("ADDRESS", "(" + ADDRESS + ")" + END),
-            international("53|50[2-7]|591|598", national(8)),
-            international("34|51|56|593|595", national(9)),
-            international("52|57|58", national(10)),
-            international("54", "(?:" + national(11) + "|" + national(10) + ")"),
-            // Longer alternatives can run into a following time or date. Retry at the preceding space.
-            field("PHONE", PHONE, "(?:" + national(11) + "|" + national(10) + "|" + national(9)
-                    + "|" + national(8) + ")(?![:/]\\d)"));
+            international("53|50[2-7]|591|598", national(8, 8)),
+            international("34|51|56|593|595", national(9, 9)),
+            international("52|57|58", national(10, 10)),
+            international("54", national(10, 11)),
+            field("PHONE", PHONE, LOCAL_PHONE),
+            match("PHONE", PHONE + VALUE + LOCAL_PHONE + SPACE + "/" + SPACE + "(" + LOCAL_PHONE + ")" + END));
 
     private static Detector field(String type, String cue, String value) {
         return match(type, "(?:" + cue + ")" + VALUE + "(" + value + ")" + END);

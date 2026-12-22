@@ -66,6 +66,22 @@ class SpanishDetectorTests {
     }
 
     @Test
+    void separatesAlternateNumbersFromHoursAndAvailability() {
+        assertAdjacent("Teléfono: ", "PHONE", "600 00 00 00", "/", "PHONE", "600 00 00 01");
+        assertAdjacent("Teléfono: ", "PHONE", "55 0000 00 00", "/", "PHONE", "11 0000 0001");
+        assertAdjacent("Teléfono: ", "PHONE", "(55) 0000-0002", " / ", "PHONE", "55 0000 0003");
+        String cue = "Teléfono: ";
+        for (String number : List.of("600 00 00 00", "+54 (11) 0000 0000", "55 0000 00 00")) {
+            for (String suffix : List.of("/24h", "/24/7", " 9:30-14:30")) {
+                String text = cue + number + suffix;
+                assertThat(spanish.detect(text)).as(text).containsExactly(
+                        new Detector.Hit("PHONE", cue.length(), cue.length() + number.length()));
+            }
+        }
+        assertVisible("Lote 600 00 00 00/600 00 00 01");
+    }
+
+    @Test
     void recognizesInternationalNumbersAndCuedLocalNumbers() {
         assertValue("PHONE", "Llama al ", "600 00 00 00");
         assertValue("PHONE", "Teléfono móvil: ", "600-000-001");
@@ -118,6 +134,17 @@ class SpanishDetectorTests {
         assertAdjacent("Nombre: ", "PERSON", "Ámbar", " Pasaporte número ", "PASSPORT", "ZZZ000007");
         assertAdjacent("", "ADDRESS", "Calle Sol 12, 00000 Villanube", " Teléfono: ", "PHONE", "600 00 00 00");
         assertAdjacent("", "ADDRESS", "Calle Sol 12, 00000 Villanube", " DNI ", "DOCUMENT", "00000000Z");
+    }
+
+    @Test
+    void acceptsFieldWordsInsideStreetsAndKeepsAdjacentDocumentCuesVisible() {
+        assertValue("ADDRESS", "Domicilio: ", "Calle del Nacimiento 12");
+        assertValue("ADDRESS", "Dirección: ", "Calle del Teléfono 12");
+        assertAdjacent("Nombre: ", "PERSON", "Ana", " NIE ", "DOCUMENT", "X 0000000 R");
+        assertAdjacent("Nombre: ", "PERSON", "Ana Sol", ".DNI: ", "DOCUMENT", "00000000Z");
+        assertAdjacent("Nombre: ", "PERSON", "Ana Sol", ".Teléfono: ", "PHONE", "600 00 00 00");
+        assertAdjacent("Nombre: ", "PERSON", "Luz", " RFC ", "DOCUMENT", "N\u0303ZZZ000000AA0");
+        assertValue("DOCUMENT", "RFC: ", "N\u0303ZZZ000000AA0");
     }
 
     @Test
