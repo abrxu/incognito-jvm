@@ -14,8 +14,7 @@ final class OcrFieldDetector implements Detector {
     private static final String FIELD_GAP = "[\\h.:=#~\"']{1,8}+";
     // A glued CEP prefix can also be a product code in prose. Allow it only at the start of a line.
     static final String POSTAL_CUE = "(?:c\\h{0,2}e\\h{0,2}p" + FIELD_GAP + "|(?m:^cep))";
-    private static final String DATE_CUE = "(?:nasc(?:im(?:ento)?)?|d\\.?o\\.?b|b[i1]rthdate|date of b[i1]rth)"
-            + "(?:\\h{0,4}\\((?:mm/dd|dd/mm)/yyyy\\))?";
+    private static final String DATE_CUE = BirthDateDetector.FIELD + "(?:" + BirthDateDetector.LEADER + "|" + FIELD_GAP + ")";
     private static final String SSN_CUE = "(?:ssn(?:/t[i1l]n)?|social security number|soc\\.? sec\\.? n[o0])";
     private static final String DATE_DIGIT = "[0-9OoIlB]";
     private static final String DATE_PART = DATE_DIGIT + SPACE + DATE_DIGIT;
@@ -38,7 +37,7 @@ final class OcrFieldDetector implements Detector {
             new Field("PHONE", OcrPhone.CUE, OcrPhone.VALUE),
             new Field("PHONE", OcrPhone.LOCAL_CUE, OcrPhone.SPACED_LOCAL),
             new Field("PHONE", OcrPhone.INTERNATIONAL_CUE, OcrPhone.INTERNATIONAL, 6),
-            new Field("DATE_OF_BIRTH", DATE_CUE + FIELD_GAP, YEAR + DATE_GAP + DATE_PART + DATE_GAP + DATE_PART
+            new Field("DATE_OF_BIRTH", DATE_CUE, YEAR + DATE_GAP + DATE_PART + DATE_GAP + DATE_PART
                     + "|" + DATE_PART + DATE_GAP + DATE_PART + DATE_GAP + YEAR));
 
     // A complete OCR value may have no real digit until after the first separator or area code.

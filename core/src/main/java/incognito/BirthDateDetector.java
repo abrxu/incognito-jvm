@@ -29,13 +29,22 @@ final class BirthDateDetector implements Detector {
     private static final String PORTUGUESE = PT_DAY + "(?: de " + PT_MONTH + "| do " + MONTH_NUMBER
             + ") de (?:" + YEAR + "|" + SPOKEN_YEAR + "|" + TWO_DIGITS + ")";
     private static final String JOIN = "(?:[_-]|\\h{1,4}+)?";
-    private static final String CUE = "(?:(?:(?:dia|data)" + JOIN + "(?:de" + JOIN + ")?)?nasc(?:imento)?|nasci|nascid[oa]|nasceu|"
-            + "nacid[oa]|anivers[áa]rio|birth" + JOIN + "date|date" + JOIN + "of" + JOIN + "birth|birthday|born|dob)";
+    // Qualify field labels with a person role, without skipping arbitrary words or another field.
+    private static final String PT_FIELD = "(?:(?:dia|data)" + JOIN + "(?:de" + JOIN + ")?)?nasc(?:im(?:ento)?|\\.)?"
+            + "(?:" + GAP + "d[ao]" + GAP + "(?:dependente|paciente|titular|segurad[ao]|benefici[áa]ri[ao]))?"
+            + "(?:" + GAP + "por" + GAP + "extenso)?";
+    private static final String EN_FIELD = "(?:b[i1]rth" + JOIN + "date|date" + JOIN + "of" + JOIN + "b[i1]rth|d\\.?o\\.?b\\.?)"
+            + "(?:" + GAP + "of" + GAP + "(?:the" + GAP + ")?(?:dependent|patient|insured|beneficiary|applicant))?";
+    private static final String TEMPLATE = SPACE + "\\((?:dd/mm/(?:aaaa|yyyy)|mm/dd/yyyy|(?:yyyy|aaaa)-mm-dd)\\)";
+    static final String FIELD = "(?:" + PT_FIELD + "|" + EN_FIELD + ")(?![\\p{L}\\p{M}\\p{N}_])(?:" + TEMPLATE + ")?";
+    static final String LEADER = SPACE + "\\.{2,64}+" + SPACE;
+    private static final String CUE = "(?:" + FIELD + "|(?:nasci|nascid[oa]|nasceu|nacid[oa]|anivers[áa]rio|birthday|born)\\b)";
     private static final String LINK = "(?:(?:\\h{1,4}+(?:de|da|do|dela|dele|el|foi|consta|como|teste|test|marquei|registrad[oa]|"
             + "correç[ãa]o|corrigid[ao]|correction|corrected|is|was|as|é|em|para|on|to)){0,4}"
             + "|[^\\d\\r\\n]{1,48}\\b(?:should (?:be|read)|corrected to|corret[ao] [eé]))[\\h:=,#\"'>–—-]{1,8}+";
-    private static final Pattern LABELED = Pattern.compile("(?iu)\\b" + CUE + "\\b" + LINK
-            + "(" + NUMERIC + "|" + PORTUGUESE + "|" + ENGLISH + ")(?=T\\d{2}:|(?![\\p{L}\\d]))");
+    private static final Pattern LABELED = Pattern.compile("(?iu)\\b" + CUE + "(?:" + LINK + "|" + LEADER + ")"
+            + "(" + NUMERIC + "|" + PORTUGUESE + "|" + ENGLISH + ")"
+            + "(?=T\\d{2}:|(?![\\p{L}\\p{M}\\p{N}_]|-[\\p{L}\\p{N}]))");
 
     @Override
     public List<Hit> detect(String text) {
