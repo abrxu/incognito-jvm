@@ -1,5 +1,26 @@
 # Try the library from a separate Maven application
 
+## Plain Java in two commands
+
+From the repository root with [JDK 21 or 25 and a Unix shell](../README.md#try-it-locally), run
+
+```sh
+./mvnw -q -pl core -am package -DskipTests
+sh examples/verify.sh plain
+```
+
+The script stages the parent POM and core in `examples/target/repository` and runs the [plain Maven consumer](plain/pom.xml). After the first run, add `-o` to the end of both commands for offline use. The [example](plain/src/test/java/example/TryItLocallyTests.java) reads no user input and needs no models, provider or API keys. Only print invented data. Keep real prompts, candidates, token mappings and replies out of logs.
+
+Read across each row to see the input, the candidate with token IDs hidden for display, the number of in-memory calls and the local reply.
+
+- **PT-BR OCR and EN OCR** use `DetectionProfile.PERFORMANCE.detector(null)` on text with scanning errors. The rules recognize the labeled CPF and phone even with `O` for zero and `l` for one.
+- **ES off and ES on** compare those rules with `Detector.combine(rules, Detector.spanish())`. Spanish is opt-in. The first candidate exposes the DNI and gets zero calls. The second fits the approved template.
+- **ES on, DNI/RG** shows a [collision](../SPANISH.md) between a Spanish DNI and a Brazilian RG. The combined type is `SENSITIVE`. Review requires `DOCUMENT` in this position, so the candidate stays local.
+
+The example checks the entire candidate against fixed templates before committing the batch. A list records each approved message with its full tokens. The application authorizes one email token for local restoration. A reply containing both tokens is rejected. Adapt both decisions to your application.
+
+## Other consumers
+
 For the HTTP service with a local ONNX detector, Actuator and Prometheus, see [the Spring Boot reference application](reference/README.md).
 
 For Spring Boot in Kotlin, see the [packaged Kotlin consumer](kotlin/README.md). It checks local pseudonymization, record annotations and the guarded client with `sh examples/verify.sh kotlin`.

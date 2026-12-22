@@ -79,9 +79,20 @@ final class LoopbackProvider implements AutoCloseable {
                     event(exchange, Map.of("content", "enviou o comprovante?"), "stop");
                 }
                 else {
-                    boolean english = current.startsWith("Please contact ");
-                    String begin = english ? "Contact request for " : followUp ? "A conta de " : "Cadastro de ";
-                    String end = english ? " received." : followUp ? " está ativa." : " recebido.";
+                    String begin;
+                    String end;
+                    if (current.startsWith("Me llamo ")) {
+                        begin = "Registro de ";
+                        end = " recibido.";
+                    }
+                    else if (current.startsWith("Please contact ")) {
+                        begin = "Contact request for ";
+                        end = " received.";
+                    }
+                    else {
+                        begin = followUp ? "A conta de " : "Cadastro de ";
+                        end = followUp ? " está ativa." : " recebido.";
+                    }
                     event(exchange, Map.of("role", "assistant", "content", begin), null);
                     event(exchange, Map.of("content", token.group().substring(0, 12)), null);
                     event(exchange, Map.of("content", token.group().substring(12)), null);
