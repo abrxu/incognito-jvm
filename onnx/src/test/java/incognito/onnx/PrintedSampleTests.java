@@ -19,24 +19,31 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class PrintedSampleTests {
-    private record Suite(String language, String condition, String profile) {}
+    private record Suite(PrintedSample sample, String language, String condition, String profile) {}
     private record Limits(ScoreLimits scores, int exposed, Set<Integer> incomplete, Set<Integer> alarms) {}
     private static final Map<Suite, Limits> LIMITS = new HashMap<>();
 
     @BeforeAll
     static void verify() throws Exception {
-        PrintedSample.verifyInputs();
-        for (String line : Files.readAllLines(PrintedSample.ROOT.resolve("limits.tsv")).stream().skip(1).toList()) {
+        for (var sample : PrintedSample.values()) {
+            sample.verifyInputs();
+            readLimits(sample);
+        }
+    }
+
+    private static void readLimits(PrintedSample sample) throws IOException {
+        int initial = LIMITS.size();
+        for (String line : Files.readAllLines(sample.root.resolve("limits.tsv")).stream().skip(1).toList()) {
             var data = line.split("\t");
             assertThat(data).hasSize(9);
-            var suite = new Suite(data[0], data[1], data[2]);
+            var suite = new Suite(sample, data[0], data[1], data[2]);
             var alarms = numbers(data[8]);
             var scores = new ScoreLimits(Integer.parseInt(data[3]), Integer.parseInt(data[4]),
                     alarms.size(), Integer.parseInt(data[6]));
             var limits = new Limits(scores, Integer.parseInt(data[5]), numbers(data[7]), alarms);
             assertThat(LIMITS.put(suite, limits)).as("duplicate %s", suite).isNull();
         }
-        assertThat(LIMITS).hasSize(24);
+        assertThat(LIMITS).as("limits including %s", sample).hasSize(initial + 24);
     }
 
     private static Set<Integer> numbers(String cell) {
@@ -45,10 +52,15 @@ class PrintedSampleTests {
     }
 
     private static void check(String language, String condition, String profile, Detector detector) throws IOException {
-        var suite = new Suite(language, condition, profile);
+        for (var sample : PrintedSample.values()) {
+            check(new Suite(sample, language, condition, profile), detector);
+        }
+    }
+
+    private static void check(Suite suite, Detector detector) throws IOException {
         var limits = LIMITS.get(suite);
         assertThat(limits).as("limits for %s", suite).isNotNull();
-        var result = PrintedSample.score(language, condition, profile, detector);
+        var result = suite.sample().score(suite.language(), suite.condition(), suite.profile(), detector);
         limits.scores().verify(suite.toString(), result.scores());
         assertThat(result.scores().exposedUnits).as("exposed units in %s", suite).isLessThanOrEqualTo(limits.exposed());
         // A gain on a different line must not compensate for a new leak or false alarm.
@@ -58,12 +70,18 @@ class PrintedSampleTests {
 
     @Test
     void readingsKeepAllLabelsAndControlsInOrder() throws Exception {
+        for (var sample : PrintedSample.values()) {
+            checkReadings(sample);
+        }
+    }
+
+    private static void checkReadings(PrintedSample sample) throws IOException {
         for (String language : PrintedSample.LANGUAGES) {
-            var clean = PrintedSample.rows(language, "clean");
+            var clean = sample.rows(language, "clean");
             assertThat(clean).hasSize(48);
             assertThat(clean.stream().filter(row -> row.expected().isEmpty())).hasSize(16);
             for (String condition : PrintedSample.CONDITIONS) {
-                var rows = PrintedSample.rows(language, condition);
+                var rows = sample.rows(language, condition);
                 assertThat(rows).hasSameSizeAs(clean);
                 for (var row : rows) {
                     var original = clean.get(row.line() - 1);
@@ -93,7 +111,7 @@ class PrintedSampleTests {
     void portuguese() throws Exception {
         var directory = Path.of(System.getProperty("incognito.ptbr.directory"));
         if (Boolean.getBoolean("incognito.ocr.pairs")) {
-            PrintedSample.reportModel("portuguese", directory, "model_int8.onnx");
+            PrintedSample.reportModel("portuguese", directory, "model_int8.onnx", PrintedSample.values());
         }
         try (var model = new PtBrDetector(directory)) {
             checkModel("portuguese", model);
@@ -105,7 +123,7 @@ class PrintedSampleTests {
     void english() throws Exception {
         var directory = Path.of(System.getProperty("incognito.en.directory"));
         if (Boolean.getBoolean("incognito.ocr.pairs")) {
-            PrintedSample.reportModel("english", directory, "model_quantized.onnx");
+            PrintedSample.reportModel("english", directory, "model_quantized.onnx", PrintedSample.values());
         }
         try (var model = new EnglishDetector(directory)) {
             checkModel("english", model);

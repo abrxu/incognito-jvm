@@ -12,42 +12,53 @@ import incognito.DetectionProfile;
 import incognito.Detector;
 
 /** One fixed scorer for clean lines and both OCR readings, including historical core builds. */
-final class PrintedSample {
-    static final Path ROOT = Path.of("evaluation/scans");
+enum PrintedSample {
+    SCANS("evaluation/scans", "407717bfcd0d5b662f314c95b46a5c87dd4771a8909350f8cd50fd9c30fd125e"),
+    RECHECK("evaluation/scans/recheck", "be94edea723b151476569eebea7727f00e700ebf803f9a56c52fd149e90f74b2");
+
+    final Path root;
+    private final String prefix;
+    private final String manifest;
+
     static final List<String> LANGUAGES = List.of("portuguese", "english", "spanish");
     static final List<String> CONDITIONS = List.of("clean", "clear", "reduced");
-    private static final String MANIFEST = "407717bfcd0d5b662f314c95b46a5c87dd4771a8909350f8cd50fd9c30fd125e";
     private static final boolean PAIRS = Boolean.getBoolean("incognito.ocr.pairs");
 
-    static void verifyInputs() throws Exception {
-        verify("SHA256SUMS", MANIFEST);
+    PrintedSample(String directory, String manifest) {
+        root = Path.of(directory);
+        prefix = root.getFileName().toString();
+        this.manifest = manifest;
+    }
+
+    void verifyInputs() throws Exception {
+        verify("SHA256SUMS", manifest);
         for (String file : List.of("SHA256SUMS", "SOURCE_SHA256SUMS")) {
-            for (String entry : Files.readAllLines(ROOT.resolve(file))) {
+            for (String entry : Files.readAllLines(root.resolve(file))) {
                 var parts = entry.split("  ", 2);
                 verify(parts[1], parts[0]);
             }
         }
         if (PAIRS) {
-            System.out.printf("scans revision=%s java=%s arch=%s manifestSha256=%s%n",
-                    System.getProperty("incognito.revision", "unrecorded"), System.getProperty("java.runtime.version"),
-                    System.getProperty("os.arch"), MANIFEST);
+            System.out.printf("%s revision=%s java=%s arch=%s manifestSha256=%s%n",
+                    prefix, System.getProperty("incognito.revision", "unrecorded"), System.getProperty("java.runtime.version"),
+                    System.getProperty("os.arch"), manifest);
         }
     }
 
-    private static void verify(String file, String expected) throws Exception {
-        if (!OcrBatch.sha256(ROOT.resolve(file)).equals(expected)) {
+    private void verify(String file, String expected) throws Exception {
+        if (!OcrBatch.sha256(root.resolve(file)).equals(expected)) {
             throw new IllegalStateException("Changed printed sample file " + file);
         }
     }
 
-    static List<Corpus.Example> rows(String language, String condition) throws IOException {
-        return condition.equals("clean") ? Corpus.loadBracketed(ROOT, List.of(language))
-                : Corpus.load(ROOT, List.of(language + "-" + condition));
+    List<Corpus.Example> rows(String language, String condition) throws IOException {
+        return condition.equals("clean") ? Corpus.loadBracketed(root, List.of(language))
+                : Corpus.load(root, List.of(language + "-" + condition));
     }
 
     record Result(Corpus.Scores scores, Set<Integer> incomplete, Set<Integer> alarms) {}
 
-    static Result score(String language, String condition, String profile, Detector detector) throws IOException {
+    Result score(String language, String condition, String profile, Detector detector) throws IOException {
         var scores = new Corpus.Scores();
         var incomplete = new HashSet<Integer>();
         var alarms = new HashSet<Integer>();
@@ -69,8 +80,8 @@ final class PrintedSample {
                 alarms.add(row.line());
             }
             if (PAIRS) {
-                System.out.printf(Locale.ROOT, "scans pair %s %s %s %d %s covered=%d exact=%d exposed=%d excess=%d alarm=%d%n",
-                        language, condition, profile, row.line(), control ? "CONTROL" : row.expected().getFirst().type(),
+                System.out.printf(Locale.ROOT, "%s pair %s %s %s %d %s covered=%d exact=%d exposed=%d excess=%d alarm=%d%n",
+                        prefix, language, condition, profile, row.line(), control ? "CONTROL" : row.expected().getFirst().type(),
                         mask.fullyCovered().size(), !control && hits.contains(row.expected().getFirst()) ? 1 : 0,
                         mask.exposedUnits(), mask.excessUnits(), control && !hits.isEmpty() ? 1 : 0);
             }
@@ -78,8 +89,8 @@ final class PrintedSample {
         if (scores.expected != 32 || scores.controls != 16) {
             throw new IllegalStateException("Unexpected printed sample size for " + language + " " + condition);
         }
-        System.out.printf("scans %s %s %s %s incompleteWithHits=%d%n",
-                language, condition, profile, scores, incompleteWithHits);
+        System.out.printf("%s %s %s %s %s incompleteWithHits=%d%n",
+                prefix, language, condition, profile, scores, incompleteWithHits);
         return new Result(scores, incomplete, alarms);
     }
 
@@ -88,25 +99,30 @@ final class PrintedSample {
         if (args.length != 2 && !(args.length == 3 && args[2].equals("--before-spanish"))) {
             throw new IllegalArgumentException("Expected PT_DIRECTORY EN_DIRECTORY [--before-spanish]");
         }
-        verifyInputs();
+        var sample = Boolean.getBoolean("incognito.ocr.recheck") ? RECHECK : SCANS;
+        sample.verifyInputs();
         var rules = DetectionProfile.PERFORMANCE.detector(null);
         for (String language : LANGUAGES) {
-            run(language, "PERFORMANCE", rules);
+            sample.run(language, "PERFORMANCE", rules);
         }
         if (args.length == 2) {
-            run("spanish", "PERFORMANCE+SPANISH", Detector.combine(rules, Detector.spanish()));
+            sample.run("spanish", "PERFORMANCE+SPANISH", Detector.combine(rules, Detector.spanish()));
         }
-        runModel("portuguese", Path.of(args[0]), "model_int8.onnx");
-        runModel("english", Path.of(args[1]), "model_quantized.onnx");
+        sample.runModel("portuguese", Path.of(args[0]), "model_int8.onnx");
+        sample.runModel("english", Path.of(args[1]), "model_quantized.onnx");
     }
 
-    static void reportModel(String language, Path directory, String weights) throws Exception {
-        System.out.printf("scans %s weights=%s sha256=%s vocabSha256=%s%n", language, weights,
-                OcrBatch.sha256(directory.resolve(weights)), OcrBatch.sha256(directory.resolve("vocab.txt")));
+    static void reportModel(String language, Path directory, String weights, PrintedSample... samples) throws Exception {
+        var model = OcrBatch.sha256(directory.resolve(weights));
+        var vocab = OcrBatch.sha256(directory.resolve("vocab.txt"));
+        for (var sample : samples) {
+            System.out.printf("%s %s weights=%s sha256=%s vocabSha256=%s%n",
+                    sample.prefix, language, weights, model, vocab);
+        }
     }
 
-    private static void runModel(String language, Path directory, String weights) throws Exception {
-        reportModel(language, directory, weights);
+    private void runModel(String language, Path directory, String weights) throws Exception {
+        reportModel(language, directory, weights, this);
         try (var model = language.equals("portuguese") ? new PtBrDetector(directory) : new EnglishDetector(directory)) {
             for (var profile : List.of(DetectionProfile.BALANCED, DetectionProfile.STRICT)) {
                 run(language, profile.name(), profile.detector(model));
@@ -114,7 +130,7 @@ final class PrintedSample {
         }
     }
 
-    private static void run(String language, String profile, Detector detector) throws IOException {
+    private void run(String language, String profile, Detector detector) throws IOException {
         for (String condition : CONDITIONS) {
             score(language, condition, profile, detector);
         }
