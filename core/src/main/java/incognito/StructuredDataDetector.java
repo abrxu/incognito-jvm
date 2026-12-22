@@ -60,6 +60,7 @@ final class StructuredDataDetector implements Detector {
             match("PHONE", PHONE_CUE + "(\\d{10,11}|" + digits(10) + "(?:(?!" + OcrPhone.NEXT_VALUE + ")"
                     + SPACE + "\\d)?|\\d{3,5}-\\d{4}|" + CPF + ")(?!\\d)"));
     private static final Pattern LOCAL_AND_HOUSE = Pattern.compile("(" + OcrPhone.SPACED_LOCAL + ")" + BREAK + "(?=\\d)");
+    private static final Pattern HOUSE_AFTER_PHONE = Pattern.compile(BREAK + "(?=\\d)");
 
     private static final Detector RULES = Detector.combine(
             StructuredDataDetector::contactFields,
@@ -120,15 +121,26 @@ final class StructuredDataDetector implements Detector {
             while (cursor < addresses.size() && addresses.get(cursor).start() <= field.start()) {
                 cursor++;
             }
-            if (field.type().equals("PHONE") && cursor < addresses.size()) {
-                var address = addresses.get(cursor);
-                if (address.type().equals("ADDRESS") && address.start() < field.end() && address.end() > field.end()) {
-                    var local = LOCAL_AND_HOUSE.matcher(text).region(field.start(), address.end());
-                    if (local.lookingAt() && local.end() >= address.start()
-                            && PostalAddressDetector.isStreet(text, local.end(), address.end())) {
-                        result.set(cursor, new Hit("ADDRESS", local.end(), address.end()));
-                        field = new Hit("PHONE", field.start(), local.end(1));
-                    }
+            if (!field.type().equals("PHONE") || cursor == addresses.size()) {
+                result.add(field);
+                continue;
+            }
+            var address = addresses.get(cursor);
+            if (!address.type().equals("ADDRESS") || address.start() >= field.end() || address.end() <= field.end()) {
+                result.add(field);
+                continue;
+            }
+            // Prefer the complete number if a distinct house number still follows.
+            var gap = HOUSE_AFTER_PHONE.matcher(text).region(field.end(), address.end());
+            if (gap.lookingAt() && PostalAddressDetector.isStreet(text, gap.end(), address.end())) {
+                result.set(cursor, new Hit("ADDRESS", gap.end(), address.end()));
+            }
+            else {
+                var local = LOCAL_AND_HOUSE.matcher(text).region(field.start(), address.end());
+                if (local.lookingAt() && local.end() >= address.start()
+                        && PostalAddressDetector.isStreet(text, local.end(), address.end())) {
+                    result.set(cursor, new Hit("ADDRESS", local.end(), address.end()));
+                    field = new Hit("PHONE", field.start(), local.end(1));
                 }
             }
             result.add(field);

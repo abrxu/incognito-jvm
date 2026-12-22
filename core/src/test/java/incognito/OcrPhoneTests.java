@@ -217,6 +217,25 @@ class OcrPhoneTests {
     }
 
     @Test
+    void prefersAnIntactPhoneWhenTheHouseNumberStartsAfterIt() {
+        for (String phone : List.of("011 3456 7890", "011 3O56 7890", "11 93756 7890")) {
+            String cue = "Telefone: ";
+            for (String number : List.of("1", "23", "123")) {
+                String address = number + " Main Street";
+                String text = cue + phone + " " + address;
+                assertThat(DetectionProfile.PERFORMANCE.detector(null).detect(text)).as(text).containsExactly(
+                        new Detector.Hit("PHONE", cue.length(), cue.length() + phone.length()),
+                        new Detector.Hit("ADDRESS", text.indexOf(address), text.length()));
+            }
+        }
+        String command = "Call 2O9 555 1234";
+        for (String count : List.of(" 1 time per day", " 1 time.", " 2 times daily", " 2 vezes por dia")) {
+            assertThat(DetectionProfile.PERFORMANCE.detector(null).detect(command + count))
+                    .as(count).containsExactly(new Detector.Hit("PHONE", 5, command.length()));
+        }
+    }
+
+    @Test
     void leavesTimesAndAdjacentMailboxesOutsideScannedNumbers() {
         for (var profile : DetectionProfile.values()) {
             var detector = profile.detector(ignored -> List.of());
