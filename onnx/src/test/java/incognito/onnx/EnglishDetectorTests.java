@@ -19,6 +19,98 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class EnglishDetectorTests {
 
     @Test
+    @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
+    void recognizesEquipmentLabelsInProseButKeepsPrivateSerialsAndPhones() {
+        try (var detector = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
+            for (var text : List.of("The forklift asset tag 000-19-6748 is on the left.",
+                    "Move the cabinet with asset tag 000-18-4243 to storage.",
+                    "The inventory lists the cabinet under asset tag 000-18-4243.",
+                    "A replacement for catalog number 000-18-4243 is available.",
+                    "The machine serial number 014859372 was scratched.",
+                    "The pump part ID 31-19-7811 is obsolete.",
+                    "Check the warehouse shelf label 010-48-2156 before unloading.")) {
+                assertThat(detector.detect(text)).as(text).isEmpty();
+            }
+            assertThat(detector.detect("Serial number: 000-39-4852.")).containsExactly(new Hit("SSN", 15, 26));
+            assertThat(detector.detect("The machine serial number 000-39-4852 is also my bank routing number."))
+                    .containsExactly(new Hit("SSN", 26, 37));
+            assertThat(detector.detect("The forklift asset tag 415-555-0191 is on the left."))
+                    .extracting(Hit::start, Hit::end).containsExactly(org.assertj.core.api.Assertions.tuple(23, 35));
+        }
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
+    void distinguishesWarehouseLabelsFromContactNumbersAndBareLots() {
+        try (var detector = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
+            for (var text : List.of("Warehouse SKU: 415-555-0135.", "Support line for this SKU: 415-555-0135.",
+                    "Telefone para este SKU: 415-555-0135.", "Warehouse SKU: 415-555-0135. That’s also my direct line.",
+                    "Warehouse SKU: 415-555-0135. Ring me at that number.")) {
+                int start = text.indexOf("415");
+                assertThat(detector.detect(text)).as(text).contains(new Hit("PHONE", start, start + 12));
+            }
+            for (var label : List.of("Catalog item 00-19-6748.",
+                    "Inventory label: 00-1826745.", "Shelf label: 12-3456789.", "Warehouse SKU: 15-4928375.")) {
+                assertThat(detector.detect(label)).as(label).isEmpty();
+            }
+            assertThat(detector.detect("Phone for this SKU: 415-555-0135."))
+                    .containsExactly(new Hit("PHONE", 20, 32));
+            assertThat(detector.detect("Lot 00-18-6127.")).containsExactly(new Hit("PHONE", 4, 14));
+        }
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
+    void distinguishesShippingCodesFromPersonalDocuments() {
+        try (var detector = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
+            assertThat(detector.detect("The shipping label has a routing code. This batch reads 007271511.")).isEmpty();
+            assertThat(detector.detect("SSN: 000-12-4941.")).containsExactly(new Hit("SSN", 5, 16));
+        }
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
+    void keepsInventoryCodesVisibleAndPersonalIdentifiersPrivate() {
+        try (var detector = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
+            assertThat(detector.detect("My SSN doubles as a U.S. stock number: 000-50-1342."))
+                    .containsExactly(new Hit("SSN", 39, 50));
+            assertThat(detector.detect("Use part 000-23-3359 for my Social  Security number."))
+                    .containsExactly(new Hit("SSN", 9, 20));
+            var mixed = "Stock number: 000-50-1342. Buyer SSN: 000-48-4573.";
+            assertThat(detector.detect(mixed)).containsExactly(new Hit("SSN", 14, 25), new Hit("SSN", 38, 49));
+            assertThat(detector.detect("Use part 000-23-3359 for the stove.")).isEmpty();
+            assertThat(detector.detect("Part 000-02-9875 is my SSN.")).containsExactly(new Hit("SSN", 5, 16));
+        }
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
+    void distinguishesOrganizationsFromPrivateAddresses() {
+        try (var detector = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
+            assertThat(detector.detect("West Lake Water District is my home address."))
+                    .containsExactly(new Hit("ADDRESS", 0, 24));
+            assertThat(detector.detect("My address is 18 Rose Hill Road."))
+                    .containsExactly(new Hit("ADDRESS", 14, 31));
+            for (var notice : List.of("Rose Hill Dental Supply has discontinued this product.",
+                    "West Lake Water District reports a power failure.", "Clover Canyon Transit Adult monthly pass")) {
+                assertThat(detector.detect(notice)).as(notice).isEmpty();
+            }
+        }
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
+    void keepsEnergyMeasurementsVisible() {
+        try (var detector = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
+            assertThat(detector.detect("Final meter reading: 002174893 kWh.")).isEmpty();
+            var text = "Meter reading: 002174893 kWh. Send to meter@example.net.";
+            assertThat(detector.detect(text)).containsExactly(new Hit("EMAIL", 38, 55));
+            var account = "Final meter reading: 002174893 kWh. Account number: 001928439.";
+            assertThat(detector.detect(account)).containsExactly(new Hit("DOCUMENT", 52, 61));
+        }
+    }
+
+    @Test
     void requiresPinnedArtifacts(@TempDir Path dir) throws Exception {
         assertThatThrownBy(() -> new EnglishDetector(dir)).isInstanceOf(UncheckedIOException.class);
         Files.writeString(dir.resolve("vocab.txt"), "unexpected");

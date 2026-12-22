@@ -53,6 +53,10 @@ class CorpusInventoryTests {
                 inventory.add(row);
             }
         }
+        var operations = List.of("english", "check");
+        for (var row : Corpus.load(Path.of("evaluation/scans/operations"), operations)) {
+            inventory.add(row);
+        }
         var ocrBatches = List.of(OcrSampleTests.BATCH, OcrHoldoutTests.BATCH);
         for (var batch : ocrBatches) {
             for (var row : batch.rows()) {
@@ -60,11 +64,20 @@ class CorpusInventoryTests {
             }
         }
         System.out.printf("corpus files=%d rows=%d controls=%d spans=%d uniqueRows=%d templates=%d%n",
-                files.size() + IntakeTests.LANGUAGES.size() + CrossLanguageEvaluation.INPUTS.size()
+                files.size() + operations.size() + IntakeTests.LANGUAGES.size() + CrossLanguageEvaluation.INPUTS.size()
                         + ocrBatches.size() * OcrBatch.LANGUAGES.size() + 1 + FieldSampleTests.DATASETS.size()
                         + PrintedSample.values().length * PrintedSample.LANGUAGES.size(),
                 inventory.rows, inventory.controls, inventory.spans,
                 inventory.texts.size(), inventory.templates.size());
+    }
+
+    @Test
+    void englishOperationalInputsRemainFrozen() throws Exception {
+        var root = Path.of("evaluation/scans/operations");
+        assertThat(OcrBatch.sha256(root.resolve("english.txt")))
+                .isEqualTo("e954c8790bfb92939e3f2c967a686ea4876658ae3264f497b1f26d89190a4b48");
+        assertThat(OcrBatch.sha256(root.resolve("check.txt")))
+                .isEqualTo("ea1e1448bd5be7549f815beaabce50a46f3512b9a1d484f612bb3a4ae4f41510");
     }
 
     @Test

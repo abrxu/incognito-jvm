@@ -11,6 +11,83 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class DetectionProfileTests {
 
     @Test
+    void distinguishesLabeledEquipmentFromPrivateSerialNumbersAndMixedRecords() {
+        var detector = DetectionProfile.PERFORMANCE.detector(null);
+        for (var text : List.of("The forklift asset tag 000-19-6748 is on the left.",
+                "Move the cabinet with asset tag 000-18-4243 to storage.",
+                "The inventory lists the cabinet under asset tag 000-18-4243.",
+                "A replacement for catalog number 000-18-4243 is available.",
+                "Check the warehouse shelf label 010-48-2156 before unloading.",
+                "The replacement belt stock no. 000-19-6748 is discontinued.")) {
+            assertThat(detector.detect(text)).as(text).isEmpty();
+        }
+        for (var text : List.of("Serial number: 000-39-4852.", "My machine serial number 000-39-4852.",
+                "The machine serial number 000-39-4852 is also a bank routing number.",
+                "The warehouse bin code 000-39-4852 is the card number.",
+                "The equipment ID 000-39-4852 is also an account number.",
+                "Reference for this warehouse SKU: 000-39-4852.", "Machine ID: 000-39-4852.")) {
+            int start = text.indexOf("000");
+            assertThat(detector.detect(text)).as(text).containsExactly(new Detector.Hit("SSN", start, start + 11));
+        }
+        assertThat(detector.detect("The forklift asset tag 415-555-0191 is on the left."))
+                .containsExactly(new Detector.Hit("PHONE", 23, 35));
+    }
+
+    @Test
+    void keepsLabeledWarehouseCodesVisibleWithoutRemovingPhonesOrAmbiguousLots() {
+        var detector = DetectionProfile.PERFORMANCE.detector(null);
+        for (var text : List.of("Warehouse SKU: 415-555-0135.", "Support line for this SKU: 415-555-0135.",
+                "Telefone para este SKU: 415-555-0135.", "Warehouse SKU: 415-555-0135. That’s also my direct line.",
+                "Warehouse SKU: 415-555-0135. Ring me at that number.", "Part number: 415-555-0135; sold individually.")) {
+            int start = text.indexOf("415");
+            assertThat(detector.detect(text)).as(text).containsExactly(new Detector.Hit("PHONE", start, start + 12));
+        }
+        for (var text : List.of("Reference for this SKU: 000-19-6748.", "Telefone para este SKU: 000-19-6748.",
+                "Warehouse SKU: 000-19-6748. Llámame.", "Stock no. 000-19-6748. Ligue para mim.")) {
+            int start = text.indexOf("000");
+            assertThat(detector.detect(text)).as(text).containsExactly(new Detector.Hit("SSN", start, start + 11));
+        }
+        assertThat(detector.detect("Shelf label: 000-19-6748.")).isEmpty();
+        assertThat(detector.detect("Lot 415-555-0135.")).containsExactly(new Detector.Hit("PHONE", 4, 16));
+        assertThat(detector.detect("Phone for this SKU: 415-555-0135."))
+                .containsExactly(new Detector.Hit("PHONE", 20, 32));
+        assertThat(detector.detect("SKU: 415-555-0135. Call 415-555-0148."))
+                .containsExactly(new Detector.Hit("PHONE", 5, 17), new Detector.Hit("PHONE", 24, 36));
+    }
+
+    @Test
+    void protectsProductShapedIdentifiersAcrossPunctuationWhitespaceAndLines() {
+        var rules = DetectionProfile.PERFORMANCE.detector(null);
+        for (var cue : List.of("SSN", "S.S.N.", "social-security", "Social  Security", "Soc. Sec.",
+                "Social\\nSecurity", "tax id", "Taxpayer Identification Number", "ITIN", "TIN")) {
+            var prefix = "My " + cue + " doubles as a U.S. stock number: ";
+            assertThat(rules.detect(prefix + "000-50-1342.")).as(cue)
+                    .containsExactly(new Detector.Hit("SSN", prefix.length(), prefix.length() + 11));
+            assertThat(rules.detect("Use part 000-23-3359 for my " + cue + " number.")).as(cue)
+                    .containsExactly(new Detector.Hit("SSN", 9, 20));
+        }
+    }
+
+    @Test
+    void distinguishesProductCodesFromSocialSecurityNumbersWithoutOverridingCustomEvidence() {
+        var rules = DetectionProfile.PERFORMANCE.detector(null);
+        String inventory = "Stock number: 000-50-1342.";
+        assertThat(rules.detect(inventory)).isEmpty();
+        assertThat(rules.detect("My SSN doubles as stock number: 000-50-1342."))
+                .containsExactly(new Detector.Hit("SSN", 32, 43));
+        assertThat(rules.detect("Use part 000-23-3359 for my SSN."))
+                .containsExactly(new Detector.Hit("SSN", 9, 20));
+        assertThat(rules.detect("Use part 000-23-3359 for the stove.")).isEmpty();
+        assertThat(rules.detect("Part 000-23-3359 replaces the old filter.")).isEmpty();
+        assertThat(rules.detect("Part 000-02-9875 is my SSN.")).containsExactly(new Detector.Hit("SSN", 5, 16));
+        assertThat(rules.detect("Stock number: 000-50-1342. Buyer SSN: 000-48-4573."))
+                .containsExactly(new Detector.Hit("SSN", 14, 25), new Detector.Hit("SSN", 38, 49));
+        var custom = Detector.pattern("CUSTOM", Pattern.compile("000-50-1342"));
+        assertThat(DetectionProfile.BALANCED.detector(custom).detect(inventory))
+                .containsExactly(new Detector.Hit("CUSTOM", 14, 25));
+    }
+
+    @Test
     void spanishRulesAreOptInAndRetainTheProfileForAllThreeModes() {
         String text = "Me llamo Luz. DNI: 00000000Z. demo@example.org";
         for (var profile : DetectionProfile.values()) {
