@@ -22,7 +22,9 @@ At startup the starter rejects old keys in configuration files, system propertie
 
 Use `true` or `false` (case-insensitive) for `incognito.enabled` and the `enabled` switches for `advisor`, `pseudonymization`, `spanish`, `conversation`, `metrics` and `onnx`. The global switch defaults to `true`. Each feature defaults to `false`. When ONNX is enabled, the same rule applies to `incognito.onnx.metrics-enabled`, which defaults to `false`.
 
-An invalid value on a recognized switch stops startup, even with lazy initialization. In a properties file, aliases such as `1`, `on` or `yes` are invalid. Setting `incognito.enabled=false` leaves application beans untouched and skips validation of subordinate switches. Check the property names too. A misspelled key can leave a feature at its default.
+An invalid value on a recognized switch stops startup, even with lazy initialization. In a properties file, aliases such as `1`, `on` or `yes` are invalid. Setting `incognito.enabled=false` leaves application beans untouched and skips validation of subordinate switches.
+
+For the global switch and the six feature switches above, using `.enable` in place of `.enabled` stops startup. For example, use `incognito.advisor.enabled=true` in a properties file or `INCOGNITO_SPANISH_ENABLED=true` in the environment. The error names the incorrect key and its replacement without printing the value. Other spelling errors can still leave a feature at its default.
 
 ## Local pseudonymization
 
@@ -245,6 +247,8 @@ The store keeps sensitive mappings in JVM memory. Call `store.remove(principal, 
 ## Updating a local build
 
 The examples stage each checkout in its own Maven repository. Keep the Spring Boot 3 and 4 builds in separate checkouts. They require different major versions of Spring AI. Replace the old snapshot coordinates in your application with the group and version above. Build the host against the matching framework line.
+
+Earlier builds ignored the `.enable` spelling on [feature switches](#feature-switches). Before upgrading, rename keys such as `incognito.advisor.enable` to `incognito.advisor.enabled` and `INCOGNITO_SPANISH_ENABLE` to `INCOGNITO_SPANISH_ENABLED`. If both spellings are present, remove the incorrect one from every active source. Confirm which features you intend to enable before restarting.
 
 For clients built against `f76582b`, check these changes when recompiling.
 
