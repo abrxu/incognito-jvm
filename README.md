@@ -4,7 +4,7 @@
 [![CI matrix on JDK 21 and 25](https://img.shields.io/badge/CI-JDK_21_%26_25-7351b1)](.github/workflows/verify.yml)
 [![Apache License 2.0](https://img.shields.io/badge/License-Apache_2.0-096b5c)](LICENSE)
 
-**Replace sensitive values with typed tokens before sending a prompt to an AI model.** Incognito JVM keeps the mapping in your application. Use plain Java, Spring Boot, Spring AI or Quarkus. Optional local models detect personal data in Brazilian Portuguese and English.
+**Replace sensitive values with typed tokens before sending a prompt to an AI model.** Incognito JVM keeps the mapping in your application. Use plain Java, Spring Boot, Spring AI or Quarkus. Optional local models detect personal data in Brazilian Portuguese and English. [Spanish rules](SPANISH.md) are available separately, without a model download.
 
 [Try it locally](#try-it-locally) · [Spring Boot quickstart](QUICKSTART.md) · [Integrations](#compatibility) · [Offline demo](demo/README.md) · [PT-BR and English results](#verify-both-languages)
 
@@ -152,6 +152,12 @@ var events = client.prompt().user("desk1234@example.org").stream().content();
 ```
 
 The stream starts on subscription. Return `events` from a streaming endpoint or subscribe once. The [runnable service](examples/reference/README.md) includes a [controller](examples/reference/src/main/java/example/reference/ChatController.java), local ONNX inference, a bounded queue and Prometheus.
+
+### Add Spanish fields
+
+For [selected Spanish names, identifiers and contact details](SPANISH.md), enable `incognito.spanish.enabled=true` in Spring Boot or `quarkus.incognito.spanish.enabled=true` in Quarkus. In plain Java use `Detector.combine(profile.detector(local), Detector.spanish())`. These rules are off by default. They add to the chosen profile and do not activate a client or select a language automatically.
+
+On [96 independent messages from eight Spanish-speaking settings](onnx/evaluation/spanish/README.md), the first opt-in rules increased coverage from 16 to 36 of 90 labeled values. Most names in conversation still escaped detection. Review the full candidate before sending it.
 
 ### Choose a local model
 

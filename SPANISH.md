@@ -38,7 +38,17 @@ class SpanishExample {
 
 For an existing profile and local detector, use `Detector.combine(profile.detector(local), Detector.spanish())`. `PERFORMANCE` ignores the local detector passed to `profile.detector(...)`. The outer `combine` runs both sets of rules in every mode. Reuse the Spanish detector across calls and keep each scope private to its operation.
 
-For framework configuration, see [Spring Boot](STARTER.md) and [Quarkus](QUARKUS.md). For a domain-specific identifier, see the [policy number example](examples/plain/LANGUAGES.md).
+## Enable in an application
+
+| Integration | Setting to add to the existing configuration |
+| --- | --- |
+| [Spring Boot and guarded Spring AI](STARTER.md) | `incognito.spanish.enabled=true` |
+| [Quarkus JVM](QUARKUS.md) | `quarkus.incognito.spanish.enabled=true` |
+
+Both switches default to `false`. Set the switch on the application that performs detection.
+Keep the usual profile, application rules and review policy. Balanced and Strict still require
+a local detector. There is no automatic language selection or Spanish model download.
+For a domain-specific identifier, see the [policy number example](examples/plain/LANGUAGES.md).
 
 ## What the rules recognize
 
@@ -54,6 +64,11 @@ For framework configuration, see [Spring Boot](STARTER.md) and [Quarkus](QUARKUS
 The international phone rule accepts `+34`, `+51`, `+52`, `+53`, `+54`, `+56`, `+57`, `+58`, `+502` through `+507`, `+591`, `+593`, `+595` and `+598`. The rules check shapes. They do not verify checksums, calendar validity, phone assignments or the existence of an address.
 
 ## Check your messages
+
+On the [first independent evaluation](onnx/evaluation/spanish/README.md), Performance with Spanish
+fully covered 36 of 90 values. It caught all 12 emails but only 1 of 25 names and 1 of 8 addresses.
+Three of 32 controls triggered a prediction, with or without the extra rules. Check your formats
+against full message templates before enabling dispatch.
 
 - The Spanish detector alone leaves `Lote 00000000Z`, `Nombre del producto: Luz Nueva` and `Fecha de entrega: 1991-01-02` visible. Other detectors can match those same messages, especially in `STRICT`.
 - A profile can recognize a different regional format in the same value. For example, the Spanish rules classify `00000000X` after `DNI:` as `DOCUMENT`. The profile also sees a Brazilian `RG`. Combining the two yields one `SENSITIVE` span covering the entire value. Test any type-specific review or restoration policy against the combined detector.

@@ -55,10 +55,14 @@ class SpanishEvaluationTests {
             var current = after.add(row, combined.detect(row.text()));
             assertThat(current.fullyCovered()).as("%s coverage", row).containsAll(previous.fullyCovered());
             assertThat(current.exposedUnits()).as("%s exposure", row).isLessThanOrEqualTo(previous.exposedUnits());
+            assertThat(current.excessUnits()).as("%s excess", row).isLessThanOrEqualTo(previous.excessUnits());
         }
         before.print("performance");
         after.print("with-spanish");
-        assertThat(after.total.full).isGreaterThan(before.total.full);
+        new ScoreLimits(32, 12, 3, 36).verify("Spanish composition", after.total);
+        assertThat(after.total.full).isGreaterThanOrEqualTo(36);
+        assertThat(after.total.exposedUnits).isLessThanOrEqualTo(964);
+        assertThat(after.total.leakedExamples).isLessThanOrEqualTo(47);
     }
 
     private static final class Report {
