@@ -2,6 +2,8 @@ incognito:
   pseudonymization:
     enabled: true
   profile: performance
+  spanish:
+    enabled: true
   rules:
     - type: BADGE
       pattern: '\bEMP-[0-9]{4}\b'
