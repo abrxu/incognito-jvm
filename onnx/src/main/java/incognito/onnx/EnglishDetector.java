@@ -23,6 +23,7 @@ public final class EnglishDetector extends WordPieceDetector {
                     + "|personal|passport|account|license|birth|identity|password|telefone|tel[eé]fono|fone|celular"
                     + "|contato|m[oó]vil|ligue|liga|ll[aá]m|marque|mensaj|mensag|l[ií]nea|ramal|atendimento"
                     + "|\\b(?:for|to|para|de|of)\\h{1,4}(?:(?:this|the|that|este|esse|el|o)\\h{1,4})?" + EQUIPMENT + "\\b"
+                    + "|worker|staff|badge|beneficiar|security|national|identif|pension"
                     + "|bank|card|credit|debit|financ|pay|routing|wallet|loan|iban|swift|insur|deposit|salary"
                     + "|conta|cuenta|banc|tarjeta|cart[aã]o|medical|private|member|owner|address|licence|credential"
                     + "|\\b(?:my|mine|your|his|her|their|meu|minha|mi|pin|dob|cpf|rg|dni|vin)\\b");
@@ -31,21 +32,34 @@ public final class EnglishDetector extends WordPieceDetector {
     private static final String PRODUCT_LABEL = "(?:sku|(?:stock|part|catalog(?:ue)?|inventory|product)"
             + "\\h{1,4}(?:no\\.?|number|code|label|item)|(?:shelf|bin)\\h{1,4}(?:label|code)"
             + "|warehouse\\h{1,4}(?:bin|lot))";
+    // A generic tag or marking qualifies only when attached to a physical object.
+    private static final String MARKED_OBJECT = "(?:" + EQUIPMENT
+            + "|truck|cart|cabinet|shelf|rack|crate|box|fan|gun|drill|saw|press|scale|wrench|scanner|printer|laptop)"
+            + "\\h{1,4}(?:marked|labell?ed|stamped|engraved|s/n"
+            + "|(?:with|bearing)\\h{1,4}(?:(?:a|the)\\h{1,4})?"
+            + "(?:(?:red|yellow|green|blue|black|white|orange|metal|plastic)\\h{1,4})?"
+            + "(?:tag|label|stamp|stencil|plate))";
     // Require a physical object or explicit inventory wording. Bare serials remain protected.
     private static final String EQUIPMENT_LABEL = "\\b(?:(?:equipment|warehouse)\\h{1,4}id"
             + "|(?:with|under|by|bearing)\\h{1,4}(?:the\\h{1,4})?(?:asset tag|inventory code|sku|barcode)"
             + "|catalog(?:ue)?\\h{1,4}(?:number|item|code|no\\.?)"
-            + "|" + EQUIPMENT
+            + "|(?:boxes|cartons|cases|pallets|crates|units)\\h{1,4}of\\h{1,4}product"
+            + "|" + MARKED_OBJECT + "|" + EQUIPMENT
             + "(?:['’]s)?[\\h,:]{1,4}(?:" + PRODUCT_LABEL + "|asset tag|(?:serial|part|equipment|asset|warehouse)"
             + "\\h{1,4}(?:no\\.?|number|id|code)))[\\h:#]{1,6}(?:is\\h{1,4})?";
     private static final Pattern EQUIPMENT_NUMBER = Pattern.compile(
-            "(?i)" + EQUIPMENT_LABEL + "(\\d{6,9})(?=[.,;:]?(?:\\s|\\z))");
+            "(?i)" + EQUIPMENT_LABEL + "(\\d{6,9})(?=\\)?[.,;:?!]?(?:\\s|\\z))");
+    // A bare asset field needs a maintenance status on its right.
+    private static final String ASSET_FIELD = "asset[\\h:#]{1,6}(?=" + GROUPED_CODE + "[,;|]\\h{1,4}"
+            + "(?:(?:awaiting|pending)\\h{1,4}(?:repair|inspection|calibration|maintenance)"
+            + "|in service|out of service|repaired|inspected)\\b)";
     private static final Pattern PRODUCT_CODE = Pattern.compile(
-            "(?i)(?:" + EQUIPMENT_LABEL + "|(?:\\A|[,;|\\t\\r\\n])\\h{0,4}(?:" + PRODUCT_LABEL + "[\\h:#]{1,6}"
-                    + "(?=" + GROUPED_CODE + "(?:[;,]?\\h{1,4}(?:sold|priced|in stock)\\b|[.]?\\h{0,4}\\z|[.]\\h))"
+            "(?i)(?:" + EQUIPMENT_LABEL + "|(?:\\A|[,;|\\t\\r\\n])\\h{0,4}(?:" + ASSET_FIELD
+                    + "|" + PRODUCT_LABEL + "[\\h:#]{1,6}(?=" + GROUPED_CODE
+                    + "(?:[;,]?\\h{1,4}(?:sold|priced|in stock)\\b|\\h{1,4}[-–—|]\\h{1,4}\\p{L}|[.]?\\h{0,4}\\z|[.]\\h))"
                     + "|use\\h{1,4}part\\h{1,4}(?=\\d{3}-\\d{2}-\\d{4}\\h{1,4}for\\b)"
                     + "|part\\h{1,4}(?=\\d{3}-\\d{2}-\\d{4}\\h{1,4}(?:supersedes|replaces|fits)\\b))"
-                    + ")(" + GROUPED_CODE + ")(?=[.,;:]?(?:\\s|\\z))");
+                    + ")(" + GROUPED_CODE + ")(?=\\)?[.,;:?!]?(?:\\s|\\z))");
 
     // Address predictions can stop at different words in the name of the issuing organization.
     private static final Pattern ORGANIZATION_NOTICE = Pattern.compile(
