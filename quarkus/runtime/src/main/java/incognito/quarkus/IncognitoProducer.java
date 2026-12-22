@@ -8,7 +8,6 @@ import java.util.Objects;
 import incognito.DetectionProfile;
 import incognito.Detector;
 import incognito.ModelProvider;
-import io.quarkus.arc.All;
 import io.quarkus.arc.DefaultBean;
 import io.quarkus.arc.InjectableInstance;
 import io.quarkus.runtime.StartupEvent;
@@ -28,7 +27,11 @@ public class IncognitoProducer {
     private final MetricsSupport metrics = new MetricsSupport();
     private OnnxSupport.Session session;
 
-    // Tie @Dependent providers to this singleton so CDI destroys them even if pseudonymizer creation fails.
+    // This singleton owns @Dependent rules and providers even if pseudonymizer creation fails.
+    @Inject
+    @Any
+    Instance<DetectionRule> rules;
+
     @Inject
     @Any
     Instance<ModelProvider> providers;
@@ -45,7 +48,7 @@ public class IncognitoProducer {
     @Singleton
     @DefaultBean
     Pseudonymizer pseudonymizer(IncognitoConfig config, SmallRyeConfig properties,
-            @Default Instance<Detector> detectors, @All List<DetectionRule> rules) {
+            @Default Instance<Detector> detectors) {
         validateSwitchNames(properties);
         var sources = new ArrayList<Detector>();
         if (config.spanish().enabled()) {
