@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-/** Allow digit lookalikes only within a labeled field. Keep the original spelling for restoration. */
+/** Allow digit lookalikes in labeled fields and explicitly international phones. */
 final class OcrFieldDetector implements Detector {
     private static final String DIGIT = "[0-9OoIl]";
     private static final String SPACE = "\\h{0,3}+";
@@ -21,7 +21,11 @@ final class OcrFieldDetector implements Detector {
     private static final String DATE_PART = DATE_DIGIT + SPACE + DATE_DIGIT;
     private static final String DATE_GAP = SPACE + "[-./,]" + SPACE;
     private static final String YEAR = DATE_DIGIT + "{4}";
-    private record Field(String type, String cue, String value) {}
+    private record Field(String type, String cue, String value, int minimumDigits) {
+        Field(String type, String cue, String value) {
+            this(type, cue, value, 3);
+        }
+    }
 
     private static final List<Field> FIELDS = List.of(
             new Field("CPF", "c\\h{0,2}p\\h{0,2}f(?:\\h{0,4}d[ao] (?:titular|cliente))?" + FIELD_GAP,
@@ -32,17 +36,19 @@ final class OcrFieldDetector implements Detector {
             new Field("SSN", SSN_CUE + FIELD_GAP,
                     DIGIT + "{3}" + DASH + DIGIT + "{2}" + DASH + DIGIT + "{4}"),
             new Field("PHONE", OcrPhone.CUE, OcrPhone.VALUE),
+            new Field("PHONE", OcrPhone.LOCAL_CUE, OcrPhone.SPACED_LOCAL),
+            new Field("PHONE", OcrPhone.INTERNATIONAL_CUE, OcrPhone.INTERNATIONAL, 6),
             new Field("DATE_OF_BIRTH", DATE_CUE + FIELD_GAP, YEAR + DATE_GAP + DATE_PART + DATE_GAP + DATE_PART
                     + "|" + DATE_PART + DATE_GAP + DATE_PART + DATE_GAP + YEAR));
 
     // A complete OCR value may have no real digit until after the first separator or area code.
     // Keep the shorter digit cue for other formats. NameFields matches labels case-insensitively.
     static final String NEXT_FIELD = FIELDS.stream()
-            .map(field -> field.type.equals("PHONE") ? OcrPhone.FIELD_CUE + "(?=\\+\\h{0,3}\\d|(?-i:" + field.value + "))"
-                    : field.cue + "(?=[(+]?[OoIl]{0,3}[0-9]|(?-i:" + field.value + "))")
-            .collect(Collectors.joining("|", "(?:", ")"));
+            .filter(field -> !field.type.equals("PHONE"))
+            .map(field -> field.cue + "(?=[(+]?[OoIl]{0,3}[0-9]|(?-i:" + field.value + "))")
+            .collect(Collectors.joining("|", "(?:" + OcrPhone.NEXT_FIELD + "|", ")"));
 
-    private static final Pattern LABELED = compileFields();
+    private static final Pattern VALUES = compileFields();
 
     // One capture per field. \G lets the next label start immediately after a recognized value.
     private static Pattern compileFields() {
@@ -50,14 +56,14 @@ final class OcrFieldDetector implements Detector {
                 .collect(Collectors.joining("|"));
         String next = FIELDS.stream().map(Field::cue).collect(Collectors.joining("|"));
         String boundary = "(?:(?![\\p{L}\\p{M}\\p{N}_]|-[\\p{L}\\p{N}])|(?=(?iu:" + next + ")))";
-        return Pattern.compile("(?:\\b|\\G)(?:" + fields + ")" + boundary);
+        return Pattern.compile("(?:\\b|\\G|(?=\\+))(?:" + fields + ")" + boundary);
     }
 
-    // Require at least three actual digits in the value, even if nearby fields contain more.
-    private static boolean hasDigits(String text, int start, int end) {
+    // Count actual digits within each value. An unlabeled phone needs stronger evidence.
+    private static boolean hasDigits(String text, int start, int end, int minimum) {
         int count = 0;
         for (int i = start; i < end; i++) {
-            if (Character.isDigit(text.charAt(i)) && ++count == 3) {
+            if (Character.isDigit(text.charAt(i)) && ++count == minimum) {
                 return true;
             }
         }
@@ -66,10 +72,10 @@ final class OcrFieldDetector implements Detector {
 
     @Override
     public List<Hit> detect(String text) {
-        if (!hasDigits(text, 0, text.length())) {
+        if (!hasDigits(text, 0, text.length(), 3)) {
             return List.of();
         }
-        var matcher = LABELED.matcher(text);
+        var matcher = VALUES.matcher(text);
         if (!matcher.find()) {
             return List.of();
         }
@@ -79,8 +85,9 @@ final class OcrFieldDetector implements Detector {
             while (matcher.start(group) < 0) {
                 group++;
             }
-            if (hasDigits(text, matcher.start(group), matcher.end())) {
-                hits.add(new Hit(FIELDS.get(group - 1).type(), matcher.start(group), matcher.end()));
+            Field field = FIELDS.get(group - 1);
+            if (hasDigits(text, matcher.start(group), matcher.end(), field.minimumDigits())) {
+                hits.add(new Hit(field.type(), matcher.start(group), matcher.end()));
             }
         } while (matcher.find());
 
