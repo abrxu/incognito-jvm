@@ -1,15 +1,15 @@
 # Incognito JVM roadmap
 
-## Detection in Brazilian Portuguese and English
+## Follow-up work
 
-- **[Measure false positives when languages mix](https://github.com/abrxu/incognito-jvm/issues/2).** Run the same messages through both local models and the rules alone. Check whether public references stay visible while nearby personal details remain covered. Report [exact matches, exposed text and excess masking](onnx/LOCAL-EVALUATION.md) separately for each language and model.
+- **Check OCR rules on unseen forms.** The [current sample](onnx/evaluation/ocr/README.md#regression-after-adding-labeled-numeric-fields) informed the numeric rules. Freeze a new PT-BR and English sample before measuring it. Include names, addresses and public codes next to corrupted numbers. Keep the [existing inputs and digests](onnx/evaluation/ocr/PROTOCOL.md) unchanged.
+- **Track exposure across turns.** The [turn tests](onnx/TURNS.md#coverage-of-every-explicit-name-mention) check every explicit name mention. Extend the [evaluation](RESEARCH.md#priorities-for-the-next-pt-br-and-english-evaluation) to repeated contact details and corrected numbers. Report how many identifiers had every mention covered.
+- **Investigate variation at 8 requests per second.** The [continuous-arrival experiment](PERFORMANCE.md#continuous-arrivals-across-window-boundaries) saw 0 and 328 PT-BR timeouts with the same adjusted setting. Repeat on a dedicated host and record CPU throttling alongside admission timeouts.
 
-## Guarded calls and streams
+## Completed work
 
-- **[Measure HTTP 503s under sustained CPU pressure](https://github.com/abrxu/incognito-jvm/issues/4).** Repeat the [longer-message comparison](PERFORMANCE.md#choosing-onnx-concurrency-for-longer-messages) without draining the queues between measurement windows. Count full queues and admission timeouts separately, then check recovery on both HTTP and SSE.
-
-## First contributions without model files
-
-- **[Count incomplete messages with hits](https://github.com/abrxu/incognito-jvm/issues/5).** Extend [LocalEvaluation](onnx/src/test/java/incognito/onnx/LocalEvaluation.java) to count messages where the detector found something but left part of a labeled value exposed.
+- [Mixed-language false positives](https://github.com/abrxu/incognito-jvm/issues/2) — [results for both models and rules](onnx/evaluation/cross-language/README.md).
+- [HTTP 503s under sustained CPU pressure](https://github.com/abrxu/incognito-jvm/issues/4) — [admission and recovery results](PERFORMANCE.md#continuous-arrivals-across-window-boundaries).
+- [Incomplete messages with hits](https://github.com/abrxu/incognito-jvm/issues/5) — [how to interpret `incompleteWithHits`](onnx/LOCAL-EVALUATION.md#read-the-results).
 
 Use invented examples only. See [Contributing](CONTRIBUTING.md) for test commands and [Security](SECURITY.md) for private reporting.
