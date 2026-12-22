@@ -144,6 +144,25 @@ For each revision, run the same harness with the same two local models from a cl
 
 Expect five tests, zero skips and 432 `fields pair` lines. The three phone profiles contribute 144 lines per language. Spanish PERFORMANCE and PERFORMANCE+SPANISH contribute 72 each. Check the Java version, architecture, manifest, weight and vocabulary hashes before pairing by language, profile and one-based line number. The `covered` and `exact` bits follow annotation order and are empty on controls. Compare each bit, the `exposed` and `excess` UTF-16 unit counts and the control `alarm` flag. The report omits message text and annotated values. Use `-Dincognito.ocr.report=true` alone for metadata and aggregate results.
 
+### Printed OCR evaluation
+
+The [printed sample](evaluation/scans/README.md) pairs 144 clean synthetic lines with two
+Tesseract readings per line. Use the frozen transcriptions directly. No OCR installation is required.
+
+```sh
+./mvnw -o -pl onnx -am test -Dtest=PrintedSampleTests,CorpusInventoryTests \
+  -Dsurefire.failIfNoSpecifiedTests=false -Dincognito.revision="$(git rev-parse HEAD)" \
+  -Dincognito.ocr.pairs=true \
+  -Dincognito.ptbr.directory="$PWD/../models/pii-br" \
+  -Dincognito.en.directory="$PWD/../models/pii-en"
+```
+
+Expect six tests, zero skips and 1,152 `scans pair` lines. Without models, two tests skip.
+The [limits](evaluation/scans/limits.tsv) list one-based lines allowed to be incomplete or
+trigger on controls. A dash means none. The test also bounds total exposed and excess UTF-16
+units and unmatched predictions and requires a minimum number of exact matches. Use
+`python3 onnx/evaluation/scans/compare.py before.log after.log` to see individual changes.
+
 ## Limits and next tests
 
 Synthetic distributions differ across languages, especially the number of labeled service references. Do not rank the models by the totals. The next blind evaluation should vary domains, authors, OCR quality, code switching and false-positive controls. Record its first result before changing any detector. Keep customer data outside the repository.
