@@ -184,6 +184,19 @@ class SpanishPrintedFormTests {
     }
 
     @Test
+    void doesNotTreatTheNextFieldOrAnUnrelatedNumberAsARutValue() {
+        String label = "Nombre: Rut del Niño ";
+        var name = new Detector.Hit("PERSON", 8, 20);
+        expect(label + "DNI 00000000Z", name, new Detector.Hit("DOCUMENT", 25, 34));
+        expect(label + "+34 000 000 000", name, new Detector.Hit("PHONE", 21, 36));
+        expect("Nombre: Ana Rut del Niño Tel 000 000 000", new Detector.Hit("PERSON", 8, 24),
+                new Detector.Hit("PHONE", 29, 40));
+        expect(label + "02-05-1980", name);
+        expect(label + "0000000000", name);
+        expect(label + "00000000Z", name);
+    }
+
+    @Test
     void keepsNumbersIndependentAcrossSeveralRutFields() {
         String address = "Calle Sol 12, 00000 Villa Luz";
         String prefix = address + " RUT DEL TITULAR ";

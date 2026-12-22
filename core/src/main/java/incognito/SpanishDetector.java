@@ -69,6 +69,8 @@ final class SpanishDetector implements Detector {
     private static final String RFC = "rfc(?:" + JOIN + "(?:del|de(?:" + JOIN + "la)?)" + JOIN
             + "(?:titular|solicitante|client[ea]))?";
     private static final String RUT = qualified("r\\.?u\\.?[tn]\\.?", "chilen[oa]");
+    private static final String RUT_VALUE = "(?:" + DIGIT + "{7,8}|" + DIGIT
+            + "{1,2}(?:\\." + DIGIT + "{3}){2})-?[\\dkx*•]";
     // "Rut del Niño" may be a name followed by a bare number. A formatted RUT
     // or explicit field separator still ends the name, regardless of letter case.
     private static final String RUT_NAME = "(?-i:Rut|RUT)" + HOLDER_OF + "(?-i:" + NameFields.NAME_PART + ")"
@@ -165,9 +167,12 @@ final class SpanishDetector implements Detector {
     // In copied forms a number label may follow a name or city with no line break.
     // Require a field separator or a plausible value after it so "Rut" remains a possible name.
     private static final String NUMBER_LABEL = alternatives(PHONE_LABEL, CEDULA_LABEL, ECUADORIAN_CEDULA,
-            DNI_LABEL, PERUVIAN_DNI, "n\\.?i\\.?[fe]\\.?", PASSPORT_CUE, RUC, RFC, ELECTOR, "curp", RUT, CUIT);
-    private static final String NEXT_NUMBER = NUMBER_LABEL + "(?:" + FIELD + "|" + NUMBER_VALUE
-            + "(?=[(+\\d*•]|xx|" + RFC_LETTER + "{1,4}[- ]?[\\d*•]|" + ELECTOR_NUMBER + "))";
+            DNI_LABEL, PERUVIAN_DNI, "n\\.?i\\.?[fe]\\.?", PASSPORT_CUE, RUC, RFC, ELECTOR, "curp", CUIT);
+    // A different field like "DNI 0..." can start like an RFC. It supplies no evidence for a RUT.
+    private static final String NEXT_NUMBER = alternatives(
+            NUMBER_LABEL + "(?:" + FIELD + "|" + NUMBER_VALUE
+                    + "(?=[(+\\d*•]|xx|" + RFC_LETTER + "{1,4}[- ]?[\\d*•]|" + ELECTOR_NUMBER + "))",
+            RUT + "(?:" + FIELD + "|" + NUMBER_VALUE + "(?=" + RUT_VALUE + END + "))");
     private static final String NEXT_BIRTH = alternatives(BIRTH_LABEL + "(?=\\d|primero)", BIRTH + FIELD);
     private static final String ADDRESS_NAME = "(?:direcci" + O + "n(?: de env" + I + "o)?|domicilio)";
     private static final String NEXT_LABEL = alternatives(
@@ -505,8 +510,7 @@ final class SpanishDetector implements Detector {
             number("DOCUMENT", ECUADORIAN_CEDULA, DIGIT + "{10}"),
             number("DOCUMENT", PERUVIAN_DNI, EIGHT),
             number("DOCUMENT", RUC, DIGIT + "{11}(?:" + DIGIT + "{2})?"),
-            number("DOCUMENT", RUT, "(?:" + DIGIT + "{7,8}|" + DIGIT
-                    + "{1,2}(?:\\." + DIGIT + "{3}){2})-?[\\dkx*•]"),
+            number("DOCUMENT", RUT, RUT_VALUE),
             number("DOCUMENT", CUIT, DIGIT + "{2}-?" + DIGIT + "{8}-?" + DIGIT),
             number("DOCUMENT", "curp", LETTER + "{4}" + DIGIT + "{6}[hmx*•]" + LETTER + "{5}[a-z0-9*•]" + DIGIT),
             number("DOCUMENT", ELECTOR, ELECTOR_NUMBER),
