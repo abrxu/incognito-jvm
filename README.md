@@ -187,6 +187,8 @@ The first run missed an uppercase English name. These examples informed later ru
 
 The [OCR sample](onnx/evaluation/ocr/README.md) adds 96 synthetic rows with broken labels, dropped spaces and letter-digit confusions. On the [first run](onnx/evaluation/ocr/README.md#first-measurement), `balanced` fully covered 43/60 PT-BR and 30/44 English values. After tuning numeric field rules on these rows, [regression tests](onnx/evaluation/ocr/README.md#regression-after-adding-labeled-numeric-fields) show 54/60 and 36/44 fully covered. Both runs flagged 7/14 and 9/14 controls respectively.
 
+On [160 independent OCR forms](onnx/evaluation/ocr-holdout/README.md), `balanced` improved from 67 to 71 fully covered PT-BR values out of 102, and from 70 to 73 English values out of 85. No form had more excess masking. The profile still left some sensitive text visible on 25/56 positive PT-BR forms and 12/56 English forms. Review every message before dispatch.
+
 ### Run the tests and offline demo
 
 Check the JVM modules and [packaged Java and Boot examples](examples/README.md) with local stubs and synthetic data. No model files or provider credentials are needed.

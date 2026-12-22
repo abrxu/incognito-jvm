@@ -1,0 +1,80 @@
+Matríc ula • Educação infantil — Criança [PERSON|Dá1ia Sampaio Nuvens]   Nascimcnto [DATE_OF_BIRTH|17/0B/2O20]   Turno integral
+Recebemos a via do fornecedor inscrito no C.N.P.J. [CNPJ|73.4O6.851/OOO1-63], anexa à nota de empenho.
+L0TE 034 | Cód. do produto 871.503.284-16 | acondic. cx. c/ 40 un.
+FICHA DO DOADOR    CP F [CPF|514.O62.837-94]    Última coleta 18/05/2024
+Retirada de entulho: o caminhão deve ir à [ADDRESS|R. das Caramb0las de Vidro, 47, casa B], CEP [CEP|74 381-26O].
+Se o alarme disparar, ligar para [PHONE|(2S) 9 48I6-7032] (plantonista).
+Data de fabricação: 03/O7/2025    Va1idade: 24 meses após a abertura.
+Declaração de bolsista — eu, [PERSON|Bento Reis do Cedrinho], titular do CPF n° [CPF|628 375 041 52], aceito o termo.
+Faturarnento eletrônico > enviar XML p/ [EMAIL|contas.oficina@example.org] • CNPJ tomador [CNPJ|41 836 572 / 0001 - 98]
+USO DO CARTÓRIO   Livro ____   folha ____   CPF do requerente ___.___.___-__
+Aula experimental | idade mínima 6 anos | informar dt. nasc.: [DATE_OF_BIRTH|O9 . 12 . 2O14] e tel. do responsável: [PHONE|+55 (23) 98742-06I5]
+Consta na capa o número do pr0cesso 0048716-92.2023.8.26.0000 • seção de arquivo.
+Etiqueta de reenvio    DEST.: [PERSON|Lívia T0rres de Anil]    C E P [CEP|I3084•652]    serviço econômico
+Cooperado: documento de identificação RG [DOCUMENT|MG-8I.405.762] / C.P.F. [CPF|2O3.748.961–35] / cota única
+Ocupação do solo — área construída 112,35 m² • alvará expedido em 21-06-20I9.
+Ficha municipal de feirante: barraca 32, CNPJ [CNPJ|58.2I7.934/000I-04], ramo hortifruti.
+Ramal externo com defeito. Número para retorno da assistência técnica [PHONE|0 (36) 3456 8O19].
+Cartão pré-nata1  |  Data de nasc. da gestante [DATE_OF_BIRTH|24/03/1997]  |  End. [ADDRESS|Travessa Luar de Junco, I08, fundos]
+Parâmetros de impressão: 1200 x 1200 dpi, bandeja 02, escala 100%.
+Assinatura do titular do passe livre: ilegível. CPF transcrito [CPF|397.184.52 6-7O]. CEP resid. [CEP|59O42-1I8].
+O campo “Data de nascimento” é de preenchimento obrigatório para dependentes.
+GUIA DE TRANSPORTE / Estabelec. de origem — inscrição federal (CNPJ) [CNPJ|06.753.824/OOO2–49] — cód. postal [CEP|88261 - O43]
+Acampamento de férias • Participante [PERSON|Ní1o Brisa Peçanha], nascido em [DATE_OF_BIRTH|3 de ju1ho de 2012].
+Vistoria do hidrômetro agendada entre 8h e 12h • leitura anterior 00297314 m³.
+Ressarcimento de despesas: identificar o credor pelo CPF [CPF|861492O3578] e confirmar por e-mail [EMAIL|reembolso.23@example.org].
+Licença de pesca amadora. Dt nasc [DATE_OF_BIRTH|I5-11-198O]  Doc. apresentado: passaporte [DOCUMENT|FX 7O3491]
+C0ntato via WhatsApp [PHONE|+55 52 9.74O2.3168] — prefere mensagens de voz.
+Tabela do campeonato sub-17 | fase 2 | jogo 019 | início 14/09/2024 às 16:30
+Amostra para análise de solo / inscrição da empresa solicitante [CNPJ|82.349.176/0001-52] / f0ne [PHONE|(7O) 31O8-4296]
+Entrega da cesta básica no domicílio: [ADDRESS|Al. Vento do Umbuzeiro, 53, b1oco 4, ap. 12] – CEP [CEP|48.165-7O2].
+Petiçã0 inicial — qualificação: [PERSON|Laís Dantas do Mirante], CPF [CPF|O94.351.782-6I], nasc. [DATE_OF_BIRTH|02/02/1988].
+Código da despesa orçamentária 3.3.90.39.00  |  exercício de 2024.
+Crachá de prestador: preencher com CNP J da contratada [CNPJ|24.6 85.103 / 0001-37] e validade 31/12/2026.
+Ingresso no coral — classif. vocal contralto • nascim. [DATE_OF_BIRTH|28 / O4 / I965] • melhor horário após 18 h
+Dados do remetente da devolução >> CEP [CEP|O67I9-324] >> nº de volumes 02
+Revisão de freios e suspensão. Contato autorizado [PERSON|Tomás Serrano Foz] — ceI. [PHONE|(29) 998 05 - 247I].
+Versão do leiaute: 2.1.0   CNPJ: __.___.___/____-__   Razão social: a preencher
+Ofício de baixa de inscrição | pessoa jurídica, sob n.º [CNPJ|93O57168000186] no Cadastro Nacional da Pessoa Jurídica.
+Autorizo consulta aos meus dados. N° CPF [CPF|742•605•318-29]   Correio eletrônic0 [EMAIL|sol.nascente @ example.org]
+Dimensões da caixa em mm (L x A x P): 350 x 240 x 170. Ref. comercial 90352-671.
+Recuperação de acesso à biblioteca: informe a data em que nasceu [DATE_OF_BIRTH|06/0I/2O03] e os dados da carteira de identidade [DOCUMENT|45.2I8.973-X].
+EDITAL DE ALIENAÇÃO — visitação de 02/08/2023 a 16/08/2023, das 09:00 às 11:00.
+Nº do orçarnento 0476 • CNPJ / oficina [CNPJ|35.921.648\0001-73] • telefone comercial [PHONE|(58) 3726-4I50]
+Cadastro do imóvel rural — local para correspondência [ADDRESS|Est. dos Ipês de Areia, km I7, sítio Bem-Virá], Cép [CEP|36984 2O6]
+F0rmulário de adesão ao plano | Beneficiário [PERSON|Joelma Cais do Poente] | CPF [CPF|319.847.I05-83] | DN [DATE_OF_BIRTH|19.O6.1974]
+Insira o telefone com DDD (  ) _____-____ ou deixe em branco.
+Perdi o cartão no terminal. Favor avisar no [PHONE|+5S (72) 98813-6240] assim que for localizado.
+Qualificação do arrematante: pessoa física, inscrita no CPF/MF sob [CPF|I78.536.942 - O7].
+Código de barras do catálogo impresso 978-85-00000-00-0    Tiragem 1.500 exemplares
+CREDENCIAMENTO SUS / Laboratório conveniado CNP1 [CNPJ|67.480.293/0O03-15] / CEP da unidade [CEP|78I03-946]
+Solicitação de segunda via • título de eleitor nº [DOCUMENT|42I8 6370 2954] • data de nasciment0 [DATE_OF_BIRTH|30/09/I991]
+Placar eletrônico: período 04, faltas 05, cronômetro 00:17.30.
+Mudança de titularidade da conta de luz — novo titular [PERSON|Ciro Vilaça das Veredas] — CPF [CPF|536 9O2 714-48].
+FRETE  Origem CEP [CEP|9I57O-238]   Destin0 CEP [CEP|60482-3I7]   peso aferido 8,5 kg
+Consórcio, grupo 0048: administradora registrada no CNPJ [CNPJ|10.638.527 / OOO1-62]. Canal de atendimento [EMAIL|grupo48@example.org].
+Norma interna 11.245/2022, item 3.2 — conservar a via amarela pelo prazo de 5 anos.
+Anotação da enfermagem: irmão da paciente atendeu pelo tel [PHONE|（26） 9O271–4386] às 10h45.
+No ato da reserva: hóspede [PERSON|Iara M0nte Fulgor] / passap0rte [DOCUMENT|TR59O724] / nascida em [DATE_OF_BIRTH|12 maio 1986]
+Peça nº 29 98642-0731 — correia dentada, largura nominal 22 mm.
+Liberação da encomenda condicionada à conferência do CPF [CPF|4I5.279.863/50] impresso na etiqueta.
+Veículo de divulgação / faturar contra CNPJ [CNPJ|76.1O4.359/0001-8I] / vencimento dia 10
+Resultado da prova objetiva: 72,0 pontos. C0rte para a segunda etapa: 68,5.
+Cadastro de ponto de coleta: [ADDRESS|Praça das Garças Azuis, 6O, loja 3] (CEP [CEP|28 416 9I5]) • fixo [PHONE|(40) 362I-7095]
+Termo de tutela. Menor [PERSON|Érico Maré de Azeviche], data do nasciment0 [DATE_OF_BIRTH|2I/07/2O17], certidão apresentada.
+Anexo III — Modelo de recibo | Nome completo: __________ | CPF ou CNPJ: __________
+Núcleo de extensão — professor visitante, C P F [CPF|7O2.583.146-32] • contato institucional [EMAIL|visita.7@campus.test].
+Requisição de coleta seletiva | encaminhar a [EMAIL|triagem@example.org] | telefone p/ recad0 [PHONE|+55-76-9I835-4026]
+Resolução nº 485, de 13 de março de 1998. Publicação no Diário Oficial de 16/03/1998.
+Cópia da ata de fundação — associaçã0 com sede em [ADDRESS|Rua Guaimbê de Barro, 37, sala I5], inscrita no CNPJ [CNPJ|49.312.876/000I-56].
+Prontuário odontológico / D.N. [DATE_OF_BIRTH|08 1O 200I] / CPF do paciente [CPF|983.164.257-06] / primeira consulta
+Recibo de inscrição na corrida: atleta [PERSON|Nara F1or do Ribeiral], nasc. [DATE_OF_BIRTH|26/05/1994], percurso 10 km.
+Classificação fiscal do produto (NCM) 8471.30.12   Quantidade 55   Unidade UN
+Conferência de estoque: última entrada 05/04/2024, última saída O7/04/2024. Conferente [PERSON|Rui Leme de Araçá] (RG [DOCUMENT|6I.437.209-3]).
+Visita técnica de internet • procurar pelo interfone 14 • CEP instal. [CEP|O44 78-6I3] • agendar via [PHONE|(39) 97I64.8205].
+Autorização para retirada de material escolar concedida ao portador do RG [DOCUMENT|27.93O.481-6] e CPF [CPF|65I.823.407-19].
+Envio de laudo por e-maiI para [EMAIL|laudo.08@example.org]. Em caso de devolução, discar [PHONE|+55 78 324O 1697].
+Padrão de etiqueta: imprimir o CEP no formato 00000-000, sem abreviar o município.
+Recadastramento do transportador. Nº CNPJ [CNPJ|27.8O5.461/0O01-24]   CEP da garagem [CEP|65O19–784]
+Catálogo de ferragens — cód. fabricante 42.675.903/0001-50 — dobradiça em aço inox.
+Declaração de residência no endereço [ADDRESS|Viela Sete Orquídeas, I9, casa 2], CEP [CEP|83I46-507], em nome de [PERSON|Noemi do Va1e Manso].

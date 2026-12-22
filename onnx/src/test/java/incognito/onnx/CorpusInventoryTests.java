@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.text.Normalizer;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -44,12 +45,15 @@ class CorpusInventoryTests {
         for (var row : SpanishEvaluationTests.rows()) {
             inventory.add(row);
         }
-        for (var row : OcrSampleTests.rows()) {
-            inventory.add(row);
+        var ocrBatches = List.of(OcrSampleTests.BATCH, OcrHoldoutTests.BATCH);
+        for (var batch : ocrBatches) {
+            for (var row : batch.rows()) {
+                inventory.add(row);
+            }
         }
         System.out.printf("corpus files=%d rows=%d controls=%d spans=%d uniqueRows=%d templates=%d%n",
                 files.size() + IntakeTests.LANGUAGES.size() + CrossLanguageEvaluation.INPUTS.size()
-                        + OcrSampleTests.LANGUAGES.size() + 1,
+                        + ocrBatches.size() * OcrBatch.LANGUAGES.size() + 1,
                 inventory.rows, inventory.controls, inventory.spans,
                 inventory.texts.size(), inventory.templates.size());
     }

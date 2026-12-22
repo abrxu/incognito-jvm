@@ -37,6 +37,7 @@ required = {
         'IntakeTests.portuguese', 'IntakeTests.english',
         'OcrSampleTests.portugueseModelKeepsLabeledFieldCoverage',
         'OcrSampleTests.englishModelKeepsLabeledFieldCoverage',
+        'OcrHoldoutTests.portuguese', 'OcrHoldoutTests.english',
         'ConversationHoldoutTests.comparesFreshAndRetainedStateOnTheSameInputs',
         'IdentityTurnsTests.portugueseWithAndWithoutBindings', 'IdentityTurnsTests.englishWithAndWithoutBindings',
     },
