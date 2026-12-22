@@ -31,6 +31,7 @@ final class NameFields {
             + "|(?:" + NAME_FIELD + "|" + OTHER_NAME_FIELD
             + "|(?:(?:e[- ]?)?mail|mailing|postal|home|billing|shipping|street|delivery)" + GAP + "address"
             + "|(?:phone|mobile|telephone|contact)" + GAP + "number"
+            + "|time" + GAP + "zone|fuso" + GAP + "hor[áa]rio"
             + "|date\\h{1,4}of\\h{1,4}b[i1]rth|b[i1]rth\\h{1,4}date|data\\h{1,4}de\\h{1,4}nascimento"
             + "|n[úu]mero\\h{1,4}de\\h{1,4}(?:telefone|contato)|endere[çc]o\\h{1,4}de\\h{1,4}e[- ]?mail)" + LABEL_END + ")";
 
