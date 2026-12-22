@@ -45,6 +45,10 @@ values whose entire observed span was masked, regardless of type. Exact matches 
 boundaries and the type. A hit can leave part of a value exposed. The counts of exposed
 sensitive text and excess public text use UTF-16 units.
 
+The [complete results](first-results.tsv) give both endpoints, including precision, recall
+and F1 in percent for exact typed spans, partial and missed values, controls and unit counts
+with denominators. Both intermediate versions gave the same aggregate rows as `93ada20`.
+
 | Language | Profile | Covered of 32 | Exact of 32 | Exposed | Excess | Controls flagged of 16 | Incomplete with hits |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | PT-BR | Performance | 26/22/17 | 26/22/17 | 93/182/243 | 9/9/9 | 1/1/1 | 0/0/0 |
@@ -86,6 +90,8 @@ production documents, different fonts or OCR engines. Treat any later use as reg
 The [current checks](../../CHALLENGE.md#printed-ocr-evaluation) need no rendering tools.
 For the historical comparison, use Bash, Python 3.9+, JDK 21, a populated Maven cache
 under `~/.m2/repository` and both [model directories](../../../ONNX.md#provision-once).
+For offline use, cache the Maven 3.9.11 wrapper distribution under `~/.m2/wrapper`
+or the configured `MAVEN_USER_HOME` beforehand.
 Run from the repository root with a new output directory. The original scorer is a commit
 on the PR branch. In a fresh clone, fetch that history first.
 
