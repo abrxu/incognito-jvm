@@ -120,6 +120,10 @@ A dotted domain can already be a complete address. In `dock-lease@harbor.example
 the rule leaves `org` outside the existing address to preserve its restoration permission.
 This still exposes part of the original value on that reduced scan.
 
+The [independent recheck with Lato](recheck/README.md) found no additional coverage
+on 144 new lines and uncovered a date regression. Its first scores and the subsequent
+correction are reported separately.
+
 ## Reproduce the detector comparison
 
 The [current checks](../../CHALLENGE.md#printed-ocr-evaluation) need no rendering tools.
