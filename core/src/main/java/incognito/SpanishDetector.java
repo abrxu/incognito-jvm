@@ -121,9 +121,10 @@ final class SpanishDetector implements Detector {
     private static final String NEXT_NUMBER = NUMBER_LABEL + "(?:" + FIELD + "|" + NUMBER_VALUE
             + "(?=[(+\\d*•]|xx|" + RFC_LETTER + "{1,4}[- ]?[\\d*•]|" + ELECTOR_NUMBER + "))";
     private static final String NEXT_BIRTH = "(?:" + BIRTH_LABEL + "(?=\\d|primero)|" + BIRTH + FIELD + ")";
+    private static final String ADDRESS_NAME = "(?:direcci" + O + "n(?: de env" + I + "o)?|domicilio)";
     private static final String NEXT_LABEL = "(?:(?:" + PERSON_FIELD + "|" + INVERTED_LABEL + "|" + RECEIPT
             + "|correo electr" + O + "nico"
-            + "|direcci" + O + "n de env" + I + "o)" + FIELD + "|" + NEXT_BIRTH
+            + "|" + ADDRESS_NAME + ")" + FIELD + "|" + NEXT_BIRTH
             + "|" + NEXT_NUMBER + ")";
     private static final String NUMBER_END = WORD_END + "(?:(?![.-][\\p{L}\\p{N}])|(?=\\." + NEXT_LABEL + "))";
     private static final String PART_END = "(?:(?=\\." + NEXT_LABEL + ")|(?![+%]|" + SPACE + "[:=])" + END + ")";
@@ -180,12 +181,14 @@ final class SpanishDetector implements Detector {
     private static final Pattern PLACE = Pattern.compile("(?iu)" + COMMA
             + "(?!(?:reserva|inventario)" + WORD_END + ")" + PLACE_NAME);
     private static final String NAMED_AREA = AREA_LABEL + "\\.?" + GAP + PLACE_NAME;
+    private static final Pattern AREA_PLOT = Pattern.compile("(?iu)" + SEPARATOR + BLOCK_LOT
+            + "(?:" + SEPARATOR + UNIT + "){0,4}+" + FIELD_END);
     private static final Pattern NEIGHBORHOOD = Pattern.compile("(?iu)" + SEPARATOR + NAMED_AREA);
     private static final Pattern DISTRICT = Pattern.compile("(?iu)" + SEPARATOR + "distrito" + GAP + PLACE_NAME);
-    private static final String ADDRESS_CUE = "(?:(?:direcci" + O + "n(?: de env" + I + "o)?|domicilio)"
+    private static final String ADDRESS_CUE = "(?:" + ADDRESS_NAME
             + "(?:" + FIELD + "|" + GAP + "(?:es" + GAP + ")?)|(?:vivo|resido)" + GAP + "en" + GAP + ")";
     private static final Pattern ADDRESS = Pattern.compile("(?iu)" + START + "(?:"
-            + STREET_PREFIX + "(?:" + HOUSE + "(?:" + SEPARATOR + BLOCK_LOT + ")?|" + BLOCK_LOT + ")"
+            + STREET_PREFIX + "(?:" + HOUSE + "(?:" + SEPARATOR + "(?<parcel>" + BLOCK_LOT + "))?|(?<lot>" + BLOCK_LOT + "))"
             + "|(?:" + NAMED_AREA + SEPARATOR + "|(?<cue>" + ADDRESS_CUE + "))?(?<plot>" + BLOCK_LOT + "))"
             + "(?:" + SEPARATOR + UNIT + "){0,4}+" + FIELD_END);
     // A locality may contain a unit or street word, e.g. La Torre or Plaza Mayor.
@@ -212,16 +215,21 @@ final class SpanishDetector implements Detector {
             + "|(?:habl|contact)" + E + " con|(?<!" + STREET + "(?:de" + GAP + ")?)(?:el|la)" + GAP + COURTESY
             + ")" + AFTER_VERB + "|" + SIGN_OFF + ")";
 
-    // Stop at fields, references and street names without changing how cities end.
-    private static final String NEXT_PERSON_FIELD = "(?:ref|referencia|pedido|lote|folio|ticket|caso|c" + O + "digo|correo|e-?mail|direcci" + O + "n|domicilio)"
-            + WORD_END + "|" + NEXT_STREET;
+    private static final String SELF = "yo" + COMMA;
+    private static final String NEXT_PLOT = "(?:" + AREA_LABEL + "\\.?(?:" + GAP + STREET_PART + "){1,6}"
+            + SEPARATOR + ")?" + BLOCK_LOT;
+    // Check every name part. A pasted declaration can follow a label or an earlier name.
+    private static final String NEXT_PERSON_FIELD = "(?:ref|referencia|pedido|lote|folio|ticket|caso|c"
+            + O + "digo|correo|e-?mail|direcci" + O + "n|domicilio)" + WORD_END + "|" + NEXT_STREET
+            + "|" + SPEAKER + AFTER_VERB + "|" + OTHER_CUE + "|" + SELF + "|" + NEXT_PLOT;
     private static final String NOT_PERSON = "(?:pendiente|desconocid[oa]|no|sin|null|por|ver|escrib(?:[ae]|ir)"
             + "|introduzca|introducir|ingres(?:e|ar)|indique|complet(?:e|ar)|rellen(?:e|ar)|un[ao]?"
             + "|(?:el|la)(?!" + GAP + "(?-i:\\p{Lu}))|(?:el|la)" + GAP + "(?:cliente|empresa|usuario|equipo)"
             + "|recursos humanos|departamento|fundaci" + O + "n|asociaci" + O + "n|transferencia"
             + "|cliente|usuario|plan|producto|empresa|equipo|servicio|soporte|atenci" + O + "n"
             + "|(?:mesa|centro) de ayuda|firma (?:digital|electr" + O + "nica|manuscrita)"
-            + "|acuse de recibo|aviso de entrega|tarjeta de cr" + E + "dito)" + WORD_END;
+            + "|acuse de recibo|aviso de entrega|tarjeta de cr" + E + "dito|factura electr" + O + "nica"
+            + "|orden de compra|env" + I + "o gratis)" + WORD_END;
     private static final String INITIALS = "(?:(?!" + NEXT_BIRTH + ")(?-i:\\p{Lu}\\p{M}{0,3}(?:\\."
             + SPACE + "|" + GAP + "))){1,2}+";
     private static final String PERSON_PART = "(?!" + NEXT_LABEL + "|" + NEXT_PERSON_FIELD + "|" + NOT_PERSON + ")"
@@ -233,13 +241,11 @@ final class SpanishDetector implements Detector {
     // Only an explicit "Apellidos, nombres" label lets the name continue across a comma.
     private static final String INVERTED = INVERTED_LABEL + FIELD + "(?<surname>" + PERSON_PART
             + "(?:" + MORE_PART + "){0,3}+)" + COMMA + "(?!" + COMPANY + ")";
-    private static final String SELF = "yo" + COMMA;
     private static final Pattern IDENTIFICATION = Pattern.compile("(?iu)" + COMMA + "me" + GAP + "identifico" + WORD_END);
     private static final Pattern PERSON = Pattern.compile("(?iu)" + START
             + "(?:" + INVERTED + "|" + PERSON_FIELD + FIELD + "|" + SPEAKER + AFTER_VERB
             + "|(?<other>" + OTHER_CUE + "|" + RECEIPT + FIELD + "|(?<self>" + SELF + "))(?!del?" + GAP + "))"
-            // A pasted declaration after a label ("Firma: Fdo. Ana Sol") supplies its own cue.
-            + TITLE + "(?!" + FILE + "|" + SPEAKER + AFTER_VERB + "|" + OTHER_CUE + "|" + SELF + ")"
+            + TITLE + "(?!" + FILE + ")"
             + "(?<name>(?<initial>" + INITIALS + ")?+" + PERSON_PART
             + "(?<more>" + MORE_PART + "){0,5}+)"
             + "(?!,?" + GAP + COMPANY + ")");
@@ -307,9 +313,16 @@ final class SpanishDetector implements Detector {
                 continue;
             }
             int start = street.start("cue") >= 0 ? street.start("plot") : street.start();
+            boolean hasPlot = street.start("plot") >= 0 || street.start("parcel") >= 0 || street.start("lot") >= 0;
+            // A block and lot can also follow the urbanization after a street.
+            if (!hasPlot && area > next) {
+                int plot = componentEnd(tail, AREA_PLOT, area);
+                hasPlot = plot > area;
+                area = plot;
+            }
             int district = area > next ? componentEnd(tail, DISTRICT, area) : next;
             // An urbanization after a block and lot can be followed by both district and city.
-            if (street.start("plot") >= 0 && area > next && district == area) {
+            if (hasPlot && area > next && district == area) {
                 int locality = componentEnd(tail, PLACE, area);
                 if (locality > area && componentEnd(tail, PLACE, locality) > locality) {
                     district = locality;

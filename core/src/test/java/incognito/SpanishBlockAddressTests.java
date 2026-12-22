@@ -22,6 +22,18 @@ class SpanishBlockAddressTests {
     }
 
     @Test
+    void carriesBlockContextAcrossAStreetOrPersonLabel() {
+        assertAddress("Dirección: ", "Calle Sol 12, Urb. Los Sauces, Mz. A Lt. 2, Lima", ".");
+        assertAddress("Dirección: ", "Calle Sol 12, Mz. A Lt. 2, Urb. La Luz, San Río, Lima", ".");
+        assertAddress("Dirección: ", "Calle Sol Mz. A Lt. 2, Urb. La Luz, San Río, Lima", ", Referencia: puerta roja.");
+        for (String place : List.of("Urb. Las Brisas, Mz. B Lt. 12", "Mz. B Lt. 12, Urb. Las Brisas")) {
+            String text = "Nombre: Ana Luz " + place;
+            assertThat(spanish.detect(text)).as(text).containsExactly(
+                    new Detector.Hit("PERSON", 8, 15), new Detector.Hit("ADDRESS", 16, text.length()));
+        }
+    }
+
+    @Test
     void keepsTheContextAndDeliveryInstructionsVisible() {
         assertAddress("📦 Mi dirección es ", "Mz. H Lt. 4, Villa Río", ", dejar en recepción.");
         assertAddress("Domicilio: ", "manzana 9, lote 14", " (portón rojo).");

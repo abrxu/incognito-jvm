@@ -81,11 +81,23 @@ class SpanishNameTests {
                 person(opening + cue, "Ana Lucía Díaz", ".");
             }
         }
-        visible("Recibe: Acuse de Recibo", "Recibe: Aviso de Entrega", "Recibe: Tarjeta de Crédito");
+        visible("Recibe: Acuse de Recibo", "Recibe: Aviso de Entrega", "Recibe: Tarjeta de Crédito",
+                "Recibe: Factura Electrónica", "Recibe: Orden de Compra", "Recibe: Envío Gratis");
         person("Firma aclarada: Yo, ", "Ana Luz", ", me identifico.");
         person("Nombre: ", "F. Nacimiento López", ".");
         person("Soy ", "Ana F. Nacimiento", " y vivo en Madrid.");
         visible("Firma aclarada: Firma Electrónica", "Firma aclarada: Firma Manuscrita");
+    }
+
+    @Test
+    void stopsBeforeAnotherDeclarationInTheSameParagraph() {
+        for (var cue : new String[] {" Firmado por ", " Fdo. ", " Saludos cordiales, ", " Le atiende ", " Me llamo "}) {
+            var lead = "Recibe: Ana Sol";
+            var text = lead + cue + "Luis Díaz";
+            assertThat(spanish.detect(text)).as(text).containsExactly(
+                    new Detector.Hit("PERSON", 8, lead.length()),
+                    new Detector.Hit("PERSON", lead.length() + cue.length(), text.length()));
+        }
     }
 
     @Test

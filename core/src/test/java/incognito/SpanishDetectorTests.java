@@ -209,6 +209,14 @@ class SpanishDetectorTests {
     }
 
     @Test
+    void keepsAnAdjacentPlotLabelOutOfAPersonOrDocument() {
+        for (var label : List.of("Dirección", "Dirección de envío", "Domicilio")) {
+            assertAdjacent("DNI: ", "DOCUMENT", "00000000", "." + label + ": ", "ADDRESS", "Mz B Lt 3");
+            assertAdjacent("Titular: ", "PERSON", "Ana Luz", "." + label + ": ", "ADDRESS", "Mz B Lt 3");
+        }
+    }
+
+    @Test
     void separatesDottedNationalIdentifiersAcrossCopiedFields() {
         for (String label : List.of("R.U.T.", "R.U.N.")) {
             assertAdjacent("F. de nac.: ", "DATE_OF_BIRTH", "12/06/1987", "." + label + ": ", "DOCUMENT", "00.000.001-9");
