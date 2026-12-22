@@ -59,8 +59,7 @@ def recognize(image, language):
 def evaluate(args, name, language, tmp):
     marked = (ROOT / f"{name}.txt").read_text(encoding="utf-8").splitlines()
     printed = [MARK.sub(r"\2", row) for row in marked]
-    expected = (36, 20) if args.transfer else (48, 32)
-    if (len(marked), sum(bool(MARK.search(row)) for row in marked)) != expected:
+    if len(marked) != 48 or sum(bool(MARK.search(row)) for row in marked) != 32:
         raise ValueError(f"Unexpected sample for {name}")
     (tmp / "input").write_text("\n".join(printed) + "\n", encoding="utf-8")
     subprocess.run(["java", "-Djava.awt.headless=true", str(ROOT / "RenderLines.java"), str(args.font),
@@ -88,7 +87,6 @@ def evaluate(args, name, language, tmp):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("font", type=Path)
-    parser.add_argument("--transfer", action="store_true", help="Use the 36-line transfer set")
     parser.add_argument("--draft", type=Path, help="Create a new directory of provisional labels for blind review")
     options = parser.parse_args()
     if options.draft:

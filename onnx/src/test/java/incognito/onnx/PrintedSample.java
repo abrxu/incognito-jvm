@@ -14,7 +14,8 @@ import incognito.Detector;
 /** One fixed scorer for clean lines and both OCR readings, including historical core builds. */
 enum PrintedSample {
     SCANS("evaluation/scans", "407717bfcd0d5b662f314c95b46a5c87dd4771a8909350f8cd50fd9c30fd125e"),
-    RECHECK("evaluation/scans/recheck", "be94edea723b151476569eebea7727f00e700ebf803f9a56c52fd149e90f74b2");
+    RECHECK("evaluation/scans/recheck", "be94edea723b151476569eebea7727f00e700ebf803f9a56c52fd149e90f74b2"),
+    TRANSFER("evaluation/scans/transfer", "379e570b09d1b6fde0a6edb71c621533f2511e7d16d45e6f54a3f1c60d6111cb");
 
     final Path root;
     private final String prefix;
@@ -28,6 +29,10 @@ enum PrintedSample {
         root = Path.of(directory);
         prefix = root.getFileName().toString();
         this.manifest = manifest;
+    }
+
+    int positives() {
+        return this == TRANSFER ? 20 : 32;
     }
 
     void verifyInputs() throws Exception {
@@ -86,7 +91,7 @@ enum PrintedSample {
                         mask.exposedUnits(), mask.excessUnits(), control && !hits.isEmpty() ? 1 : 0);
             }
         }
-        if (scores.expected != 32 || scores.controls != 16) {
+        if (scores.expected != positives() || scores.controls != 16) {
             throw new IllegalStateException("Unexpected printed sample size for " + language + " " + condition);
         }
         System.out.printf("%s %s %s %s %s incompleteWithHits=%d%n",
@@ -99,7 +104,8 @@ enum PrintedSample {
         if (args.length != 2 && !(args.length == 3 && args[2].equals("--before-spanish"))) {
             throw new IllegalArgumentException("Expected PT_DIRECTORY EN_DIRECTORY [--before-spanish]");
         }
-        var sample = Boolean.getBoolean("incognito.ocr.recheck") ? RECHECK : SCANS;
+        var sample = Boolean.getBoolean("incognito.ocr.transfer") ? TRANSFER
+                : Boolean.getBoolean("incognito.ocr.recheck") ? RECHECK : SCANS;
         sample.verifyInputs();
         var rules = DetectionProfile.PERFORMANCE.detector(null);
         for (String language : LANGUAGES) {

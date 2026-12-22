@@ -78,7 +78,7 @@ class PrintedSampleTests {
     private static void checkReadings(PrintedSample sample) throws IOException {
         for (String language : PrintedSample.LANGUAGES) {
             var clean = sample.rows(language, "clean");
-            assertThat(clean).hasSize(48);
+            assertThat(clean).hasSize(sample.positives() + 16);
             assertThat(clean.stream().filter(row -> row.expected().isEmpty())).hasSize(16);
             for (String condition : PrintedSample.CONDITIONS) {
                 var rows = sample.rows(language, condition);
