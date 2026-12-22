@@ -94,6 +94,9 @@ the same 3 controls triggered false alarms. The test now guards all 68 covered l
 Of 64 positive messages, 21 still have visible sensitive text. **12 of those 21 also have a hit**.
 Names in free text remain the largest gap, with 17 of 25 missed.
 
+See the [separate Spanish forms](../fields/README.md) for the first evaluation of the updated
+rules on inputs held out from development.
+
 ## Reproduce
 
 Run from the repository root with JDK 21 or 25. This tests the current rules and checks for
