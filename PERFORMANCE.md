@@ -135,6 +135,24 @@ done
 
 The recorded run also used `nice -n 10 taskset -c 4` before each Java command. Choose an available logical CPU on your host if using Linux affinity. Allocation counters require a compatible JDK.
 
+### Compare the optional Spanish rules
+
+With the current driver and core, use the same 96 [Spanish service messages](onnx/evaluation/spanish/README.md)
+for all three configurations. Run the following on a benchmark host from the repository root.
+
+```sh
+./mvnw -pl core test-compile
+for profile in performance spanish performance+spanish; do
+  java -XX:ActiveProcessorCount=1 -XX:+UseSerialGC -cp core/target/classes:core/target/test-classes \
+    incognito.RulesBenchmark onnx/evaluation/spanish/spanish.txt "$profile" 200
+done
+```
+
+The driver removes the labels before warm-up. Each run reports 19,200 timed calls.
+Keep the input path with the output since the bilingual directory contains only 42 messages.
+The standalone Spanish detector is an additional set of rules. Use `performance+spanish`
+to measure the combination used by the opt-in Performance profile.
+
 ### Cost of checking personal name fields
 
 After adding more field and record patterns, we compared `9ec83bf` with `ad6c07b`.
