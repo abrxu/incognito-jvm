@@ -32,8 +32,13 @@ public enum DetectionProfile {
         Detector model = this == PERFORMANCE ? text -> List.of() :
                 Detector.combine(Objects.requireNonNull(local, "Local detector required"));
         return text -> {
-            var structured = STRUCTURED.detect(text);
-            var rules = DetectionText.additional(structured, FALLBACK.detect(text), DetectionProfile::preferNumber);
+            var fallback = FALLBACK.detect(text);
+            var fields = STRUCTURED.detect(text);
+            // A numeric mailbox following "Contact:" must retain its original EMAIL authorization.
+            var structured = fields.isEmpty() || fallback.isEmpty() ? fields
+                    : DetectionText.additional(fallback, fields, (hit, candidate) ->
+                            hit.type().equals("EMAIL") && NUMBER_TYPES.contains(candidate.type()));
+            var rules = DetectionText.additional(structured, fallback, DetectionProfile::preferNumber);
             var predictions = DetectionText.additional(structured, model.detect(text), (hit, prediction) ->
                     preferNumber(hit, prediction) || isPostalFragment(text, hit, prediction));
             var hits = Detector.combine(ignored -> structured, ignored -> rules, ignored -> predictions).detect(text);

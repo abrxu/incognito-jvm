@@ -18,7 +18,7 @@ final class StructuredDataDetector implements Detector {
             + "[\\h:=]{1,8}+[\"'“‘]?";
     private static final String CEP_CUE = "\\b(?:cep|zipcode|código postal|codigo postal)(?: de (?:casa|entrega|residência))?"
             + "[\\h:?=,\"'>]{1,8}+";
-    private static final Pattern CEP_PREFIX = Pattern.compile("(?iu)" + CEP_CUE + "\\z");
+    private static final Pattern CEP_PREFIX = Pattern.compile("(?iu)(?:" + CEP_CUE + "|" + OcrFieldDetector.POSTAL_CUE + ")\\z");
     private static final String IBAN = "[a-z]{2}\\d{2}(?:[a-z0-9]{11,30}|"
             + BREAK + "[a-z0-9]{4}" + BREAK + "[a-z0-9]{4}" + BREAK
             + "(?:(?:[a-z0-9]{4}" + BREAK + "){1,5}\\d{1,4}|\\d{3,4}))";
@@ -52,6 +52,7 @@ final class StructuredDataDetector implements Detector {
             new PostalAddressDetector(),
             new IpAddressDetector(),
             new BirthDateDetector(),
+            new OcrFieldDetector(),
             match("CEP", CEP_CUE + "(" + digits(8) + ")(?!\\d)"),
             match("DOCUMENT", "\\b(?:cns|cart[aã]o (?:do sus|sus|nacional de sa[uú]de))"
                     + CONNECTOR + "(" + digits(15) + ")(?!\\d)"),
