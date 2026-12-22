@@ -17,9 +17,10 @@ small,.cap{font-size:11px;text-transform:uppercase;letter-spacing:1.3px;font-wei
 .dot{display:inline-block;background:#3c9469;height:7px;width:7px;border-radius:50%;margin-right:6px}
 h1{font:normal clamp(38px,5vw,58px)/1.1 Georgia,serif;letter-spacing:-1.6px;margin:38px 0 10px}
 p{margin:0;color:var(--muted)}
-nav{border-bottom:1px solid var(--line);margin:22px 0;gap:clamp(12px,2.2vw,26px);flex-wrap:wrap}
+nav{border-bottom:1px solid var(--line);margin:22px 0;justify-content:space-between;flex-wrap:wrap}
 button{font:600 13px system-ui;border:1px solid var(--line);background:#fff;color:var(--green);padding:9px 14px;border-radius:7px;cursor:pointer}
 button:hover{background:#eaf3e9}
+button:focus-visible,pre:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 nav button{border:0;border-radius:0;border-bottom:3px solid transparent;padding:14px 2px;background:none;color:var(--muted);font-size:15px}
 nav button[aria-pressed=true]{border-color:var(--green);color:var(--green)}
 h2,h3{margin:0;letter-spacing:-.5px;line-height:1.3}
@@ -49,13 +50,16 @@ footer{padding:0 0 34px}
 #turns button{justify-content:center;gap:9px;padding:10px}
 #turns button span{font:12px ui-monospace,monospace}
 #turns button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+#turns button:focus-visible{outline-color:var(--green)}
 #note{font-size:14px;max-width:840px;margin-top:8px}
 #earlier{border-bottom:1px solid #4c7066;padding-bottom:14px;margin:8px 0 14px}
 #earlier .copy{font-size:14px;margin-top:6px;color:#dce9de}
 #earlier .copy:last-child{margin-bottom:0}
-@media(max-width:580px){#turns{grid-template-columns:1fr 1fr}#turns button{font-size:12px;padding:8px}}
+@media(max-width:960px){nav{display:grid;grid-template-columns:repeat(3,1fr);gap:0 12px}nav button{justify-content:center;padding-block:11px}}
+@media(max-width:580px){nav button{font-size:13px}#turns{grid-template-columns:1fr 1fr}#turns button{font-size:12px;padding:8px}}
 [hidden]{display:none!important}
-@media(max-width:740px){.layout{grid-template-columns:1fr}nav{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}nav button{font-size:13px;justify-content:center}header small{font-size:9px}.row{flex-wrap:wrap}article,aside{padding:17px}}
+@media(max-width:440px){nav{grid-template-columns:1fr 1fr}header{flex-wrap:wrap}}
+@media(max-width:740px){.layout{grid-template-columns:minmax(0,1fr)}header small{font-size:9px}.row{flex-wrap:wrap}article,aside{padding:17px}}
 @media(prefers-reduced-motion:no-preference){button{transition:background .16s}}
 </style>
 <header>
@@ -64,17 +68,17 @@ footer{padding:0 0 34px}
 </header>
 <main>
 <h1>Follow the data.</h1>
-<p>Follow a synthetic conversation and inspect the JSON sent to a simulated provider.</p>
+<p>Compare synthetic input with the JSON received by a local HTTP server. All replies are scripted.</p>
 <nav aria-label="Scenarios"></nav>
 <div id="turns" role="group" aria-label="Conversation turns"></div>
 <div class="row"><h2 id="title" aria-live="polite"></h2><small id="stats"></small></div>
 <p id="note" hidden></p>
 <div class="layout">
 <section>
-<article><div class="row"><h3>Original input</h3><small>Local</small></div><div class="copy" id="original"></div></article>
+<article><div class="row"><h3>Original input</h3><small>Local · synthetic</small></div><div class="copy" id="original"></div></article>
 <article class="dark"><div class="row"><h3 id="boundary"></h3><button id="toggle">View request JSON</button></div>
-<div id="protected"><div id="earlier" hidden><small>Reviewed history</small><div id="history"></div></div><small id="current" hidden>Current message</small><div class="copy" id="prompt"></div><div id="tool" hidden><small>Protected tool result · second request</small><div id="result" class="copy"></div></div></div><pre id="json" hidden></pre><p id="warning" hidden>Local review allows only diaNascimento and fone. The unexpected observacao field contains a synthetic passphrase, so the application sent nothing.</p></article>
-<article id="output"><div class="row"><h3>Model response</h3><button id="replay">↻ Replay chunks</button></div><div class="copy" id="answer"></div></article>
+<div id="protected"><div id="earlier" hidden><small>Reviewed history</small><div id="history"></div></div><small id="current" hidden>Current message</small><div class="copy" id="prompt"></div><div id="tool" hidden><small>Protected tool result · second request</small><div id="result" class="copy"></div></div></div><pre id="json" tabindex="0" aria-label="Recorded request JSON" hidden></pre><p id="warning" hidden>Local review allows only diaNascimento and fone. The unexpected observacao field contains a synthetic passphrase, so the application sent nothing.</p></article>
+<article id="output"><div class="row"><h3>Scripted reply</h3><button id="replay">↻ Replay chunks</button></div><div class="copy" id="answer"></div></article>
 <article id="restoration"><div class="row"><h3>Authorized restoration</h3><small>Local</small></div><div class="copy" id="restored"></div></article>
 </section>
 <aside>
@@ -92,7 +96,8 @@ const byId = id => document.getElementById(id)
 const el = (tag, text) => Object.assign(document.createElement(tag), {textContent:text})
 const nav = document.querySelector('nav')
 let timer
-const tabs = [trace.conversation[0], ...trace.scenarios]
+const tabs = [...trace.conversation.slice(0,1), ...trace.scenarios]
+nav.hidden = tabs.length === 1
 const steps = ['Applicant','Relative','Ambiguity','Confirmation']
 const notes = [
   'The app binds the applicant to a local ID. Only an opaque person token reaches the provider.',
@@ -100,6 +105,11 @@ const notes = [
   'The spelling J O A O matches two first names. The application leaves the choice open. Both candidates stay local.',
   'A trusted selection identified João Pereira. The app chose to replay the third message with his token. The original record stays unchanged.'
 ]
+const scenarioNotes = {
+  Spanish: 'Spring combines the optional Spanish rules for the name and DNI with the Performance profile for email. Local review requires all three tokens before sending. No model runs for this example.',
+  JSON: 'The fone field identifies the number as a phone. Local review requires a PHONE token here and rejects an ambiguous SENSITIVE token.',
+  Blocked: 'Compare this with JSON. The same date is now written as spoken in Portuguese. Both values are protected, but the input includes an extra field.'
+}
 const turns = byId('turns')
 steps.forEach((label,i)=>{
   const button=el('button',label)
@@ -112,17 +122,30 @@ tabs.forEach((scenario,i)=>{
   tab.onclick = ()=>show(i)
   nav.append(tab)
 })
+for(const group of [nav,turns]){
+  group.onkeydown=event=>{
+    if(event.altKey || event.ctrlKey || event.metaKey) return
+    const buttons=Array.from(group.children)
+    const i=buttons.indexOf(event.target)
+    const next={ArrowLeft:(i+buttons.length-1)%buttons.length,ArrowRight:(i+1)%buttons.length,Home:0,End:buttons.length-1}
+    if(i<0 || !Object.hasOwn(next,event.key)) return
+    event.preventDefault()
+    const button=buttons[next[event.key]]
+    button.focus()
+    button.click()
+  }
+}
 function show(index,turn=0){
   clearTimeout(timer)
-  const conversation = index===0
+  const conversation = tabs[index].mode==='Conversation'
   const s = conversation?trace.conversation[turn]:tabs[index]
   turns.hidden=!conversation
   Array.from(turns.children).forEach((button,i)=>button.setAttribute('aria-pressed',i===turn))
-  const note=conversation?notes[turn]:s.mode==='JSON'
-    ? 'The fone field identifies the number as a phone. Local review requires a PHONE token here and rejects an ambiguous SENSITIVE token.'
-    : s.mode==='Blocked'?'Compare this with JSON. The same date is now written as spoken in Portuguese. Both values are protected, but the input includes an extra field.':''
+  const note=conversation?notes[turn]:scenarioNotes[s.mode]
+  const language=s.mode==='Spanish'?'es':s.mode==='English'?'en':'pt-BR'
+  for(const id of ['original','prompt','answer']) byId(id).lang=language
   byId('note').hidden=!note
-  byId('note').textContent=note
+  byId('note').textContent=note||''
   Array.from(nav.children).forEach((button,i)=>button.setAttribute('aria-pressed',i===index))
   const aliases = new Map(s.entities.map((entity,i)=>[entity.token,entity.type+'·'+(i+1)]))
   function render(target,text){
@@ -140,7 +163,7 @@ function show(index,turn=0){
   const blocked=s.mode==='Blocked'
   byId('warning').hidden=!blocked
   byId('boundary').closest('article').classList.toggle('blocked',blocked)
-  byId('boundary').textContent=blocked?'Rejected by local review':calls?'Protected prompt':'Protected text · local only'
+  byId('boundary').textContent=blocked?'Rejected by local review':calls?'Received by loopback server':'Protected text · local only'
   const previous=conversation?s.providerRequests[0].messages.slice(0,-1):[]
   byId('earlier').hidden=byId('current').hidden=!previous.length
   byId('history').replaceChildren()
@@ -158,6 +181,7 @@ function show(index,turn=0){
   byId('json').textContent=JSON.stringify(s.providerRequests,null,2)
   function toggle(visible){
     byId('json').hidden=!visible
+    byId('json').scrollTop=0
     byId('protected').hidden=visible
     byId('toggle').textContent=visible?'View protected text':'View request JSON'
   }

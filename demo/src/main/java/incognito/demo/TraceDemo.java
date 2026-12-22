@@ -69,10 +69,14 @@ public final class TraceDemo {
             throw new IllegalArgumentException("Expected model directory and destination HTML file and optional English model directory");
         }
         var trace = run(Path.of(args[0]), args.length == 3 ? Path.of(args[2]) : null);
+        writeReplay(trace, Path.of(args[1]));
+    }
+
+    static void writeReplay(Trace trace, Path output) throws IOException {
         var json = new ObjectMapper().writeValueAsString(trace).replace("<", "\\u003c");
         try (var stream = TraceDemo.class.getResourceAsStream("/index.html")) {
             var html = new String(stream.readAllBytes(), UTF_8);
-            Files.writeString(Path.of(args[1]), html.replace("__TRACE_JSON__", json), UTF_8);
+            Files.writeString(output, html.replace("__TRACE_JSON__", json), UTF_8);
         }
     }
 
@@ -106,7 +110,7 @@ public final class TraceDemo {
             var client = context.getBean(ChatClient.Builder.class).build();
             var scenarios = new ArrayList<>(List.of(advisor(client, provider), advisorTool(client, provider),
                     tool(context.getBean(ProtectedTools.class), provider), graph(), birthday(client, provider),
-                    blocked(client, provider, rejected)));
+                    blocked(client, provider, rejected), spanish(provider)));
             if (englishDirectory != null) {
                 scenarios.add(english(englishDirectory, provider));
             }
@@ -202,6 +206,31 @@ public final class TraceDemo {
 
     private static List<Entity> entities(String text, Map<String, String> values) {
         return TOKEN.matcher(text).results().map(m -> new Entity(m.group(), values.get(m.group(1)), m.group(1))).toList();
+    }
+
+    static boolean approvesSpanish(String candidate) {
+        return candidate.matches("Me llamo <PERSON:[0-9a-f]{32}>[.] DNI: <DOCUMENT:[0-9a-f]{32}>[.] "
+                + "Correo: <EMAIL:[0-9a-f]{32}>[.]");
+    }
+
+    static Scenario spanish(LoopbackProvider provider) {
+        // Keep the Spanish opt-in and its review policy separate from the PT-BR model.
+        try (var context = new AnnotationConfigApplicationContext()) {
+            context.getEnvironment().getPropertySources().addFirst(new MapPropertySource("spanish-demo", Map.of(
+                    "incognito.enabled", true,
+                    "incognito.advisor.enabled", true,
+                    "incognito.profile", "performance",
+                    "incognito.spanish.enabled", true,
+                    "incognito.onnx.enabled", false)));
+            context.register(Consumer.class);
+            context.registerBean(ChatModel.class, provider::model);
+            context.registerBean(DispatchReview.class, () -> TraceDemo::approvesSpanish);
+            context.refresh();
+            var client = context.getBean(ChatClient.Builder.class).build();
+            return reviewedStream(client, provider, "Spanish", "Protect a Spanish name, DNI and email",
+                    "Me llamo Luz Niebla. DNI: 00000000Z. Correo: desk@example.org.",
+                    Map.of("PERSON", "Luz Niebla", "DOCUMENT", "00000000Z", "EMAIL", "desk@example.org"));
+        }
     }
 
     private static Scenario english(Path directory, LoopbackProvider provider) {

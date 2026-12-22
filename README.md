@@ -42,12 +42,23 @@ The application assigns the `ORGANIZATION` label explicitly. The adapter leaves 
 
 ## Try it locally
 
-The Java core needs only `java.base` at runtime. This example runs without model files, API keys or an AI service.
+The Java core needs only `java.base` at runtime. The [plain Java example](examples/plain/src/test/java/example/TryItLocallyTests.java) compares five synthetic cases using an in-memory provider. It needs no models, API keys or AI service.
 
-Use JDK 21 or 25 on Unix with `curl`, `unzip` and either `sha256sum` or `shasum`. Run these commands from the repository root. The wrapper downloads Maven and dependencies on first use.
+Use JDK 21 or 25 on Unix with `curl`, `unzip` and either `sha256sum` or `shasum`. Run both commands from the repository root. The wrapper downloads Maven and dependencies on first use.
 
 ```sh
-./mvnw -pl core -am package
+./mvnw -q -pl core -am package -DskipTests
+sh examples/verify.sh plain
+```
+
+Compare **ES off** and **ES on**. By default the email becomes a token but the DNI stays visible, so local review blocks the message. With [Spanish rules](SPANISH.md) enabled, the same DNI becomes `<DOCUMENT>` and the message passes review. The local reply restores only the email. [See how to read the table](examples/README.md#plain-java-in-two-commands), including the PT-BR and English OCR cases and a DNI/RG conflict.
+
+<details>
+<summary>Try a single email in JShell</summary>
+
+After building the core above, run
+
+```sh
 jshell --class-path core/target/incognito-core-0.1.0.jar
 ```
 
@@ -64,6 +75,8 @@ try (var scope = new Scope()) {
 ```
 
 Expect `Send to <EMAIL:…>.` with a fresh 32-digit hexadecimal ID. Closing the scope drops the mapping. The baseline recognizes only email and CPF patterns. It leaves unmatched text unchanged. Keep real prompts, candidates and mappings out of logs.
+
+</details>
 
 ## Compatibility
 
