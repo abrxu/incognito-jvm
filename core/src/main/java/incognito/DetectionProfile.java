@@ -26,8 +26,8 @@ public enum DetectionProfile {
                     + "|\\b(?:for|to|para|de|of)\\h{1,4}(?:(?:this|the|that|este|esse|el|o)\\h{1,4})?" + EQUIPMENT + "\\b"
                     + "|['’]s\\s++(?:number|digits|id)\\b"
                     + "|(?<![a-z])i[\\W_]*+d(?![a-z])(?<!\\b" + ID_QUALIFIER + "\\h{1,4}id)"
-                    + "|student|applicant|resident|citizen|subscriber|personnel|contractor|tenant|dependent"
-                    + "|worker|staff|badge|beneficiar|security|national|identif|pension"
+                    + "|student|applicant|resident|citizen|subscriber|personnel|contractor|tenant|\\bdependent"
+                    + "|worker|staff|badge|beneficiar|security|\\bnational|identif|pension"
                     + "|bank|card|credit|debit|financ|pay|routing|wallet|loan|iban|swift|insur|deposit|salary"
                     + "|conta|cuenta|banc|tarjeta|cart[aã]o|medical|private|member|owner|address|licence|credential"
                     + "|\\b(?:my|mine|your|his|her|their|meu|minha|mi|pin|dob|cpf|rg|dni|vin)\\b");

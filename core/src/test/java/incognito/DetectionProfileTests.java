@@ -15,6 +15,8 @@ class DetectionProfileTests {
         var rules = DetectionProfile.PERFORMANCE.detector(null);
         for (var text : List.of("The accessory is indexed under part 000-47-2385.",
                 "The kit is listed under stock code 000-47-2385.",
+                "Independent review of the drill marked 000-47-2385.",
+                "The pump marked 000-47-2385. Ready for international shipping.",
                 "Part 000-47-2385 | qty: 4", "Hinges | part 000-47-2385 | quantity 2",
                 "The motor in the shed bears serial number 000-47-2385.",
                 "The asset tag on the spare unit reads 000-47-2385.")) {
@@ -37,7 +39,8 @@ class DetectionProfileTests {
         String field = "The drill marked 000-47-2385.";
         for (var cue : List.of("E.I.N.", "I.T.I.N.", "T I N", "S.S.#", "Mara’s number", "Kai's ID",
                 "The SSA number", "The S.S.A. number", "The applicant number", "The student number",
-                "The resident code", "The ID on file", "The I.D. on file", "The personal ID")) {
+                "The resident code", "The dependent number", "The national number",
+                "The ID on file", "The I.D. on file", "The personal ID")) {
             assertThat(rules.detect(field + "\n" + cue + " is the same.")).as(cue)
                     .containsExactly(new Detector.Hit("SSN", 17, 28));
         }
