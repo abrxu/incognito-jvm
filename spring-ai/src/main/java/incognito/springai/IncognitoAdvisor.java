@@ -151,6 +151,9 @@ public final class IncognitoAdvisor implements CallAdvisor, StreamAdvisor, ToolA
             Conversation.Turn turn) {
         var messages = request.prompt().getInstructions();
         boolean withSystem = trustedSystemPrompt != null;
+        if (withSystem && messages.size() == 1 && messages.getFirst().getClass() == UserMessage.class) {
+            throw new IllegalStateException("Supply the exact trusted system message with defaultSystem(...) or system(...)");
+        }
         if (messages.size() != (withSystem ? 2 : 1) || messages.getLast().getClass() != UserMessage.class) {
             throw new IllegalStateException("Expected one plain user message");
         }

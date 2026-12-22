@@ -101,7 +101,12 @@ class ExistingClinicTest {
         try (var app = start(ExistingClient.class, "--incognito.advisor.trusted-system-prompt=" + SYSTEM)) {
             var client = app.getBean(ChatClient.class);
             var model = app.getBean(LocalModel.class);
-            assertThrows(IllegalStateException.class, () -> client.prompt().user(REQUEST).call().content());
+            var call = assertThrows(IllegalStateException.class, () -> client.prompt().user(REQUEST).call().content());
+            var stream = assertThrows(IllegalStateException.class, () -> client.prompt().user(REQUEST)
+                    .stream().content().blockLast(Duration.ofSeconds(10)));
+            assertEquals("Supply the exact trusted system message with defaultSystem(...) or system(...)",
+                    call.getMessage());
+            assertEquals(call.getMessage(), stream.getMessage());
             assertTrue(model.received.isEmpty());
             client.prompt().system(SYSTEM).user(REQUEST).call().content();
             assertProtectedAppointment(model);

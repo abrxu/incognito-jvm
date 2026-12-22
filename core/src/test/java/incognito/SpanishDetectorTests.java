@@ -179,6 +179,58 @@ class SpanishDetectorTests {
     }
 
     @Test
+    void recognizesLabeledCorrectionsAndRegionalDocumentFormats() {
+        assertValue("DOCUMENT", "Cédula de identidad: ", "0.000.000-8");
+        assertValue("DOCUMENT", "RUC de persona natural ", "10000000000");
+        assertValue("DOCUMENT", "R.U.C.: ", "0000000000001");
+        assertValue("DOCUMENT", "Mi CURP quedó como ", "ZZZZ000000HZZZZZ00");
+        assertValue("DOCUMENT", "RUN quedó ", "0.000.000-2");
+        assertValue("DOCUMENT", "El DNI, el ", "00.000.000");
+        assertValue("PASSPORT", "Mi pasaporte nuevo es el ", "ZZ0000001");
+        assertValue("PASSPORT", "Pasaporte chileno n.º ", "P000001XX");
+        assertValue("PASSPORT", "Mi pasaporte. El número correcto es ", "ZZ00X001");
+        assertAdjacent("Nombre: ", "PERSON", "Ana", " RUC ", "DOCUMENT", "0000000000001");
+        assertVisible("RUC: 0000000000", "RUC: 000000000000", "RUC de referencia 10000000000",
+                "CURP quedó pendiente. Código ZZZZ000000HZZZZZ00", "DNI, el lote 00.000.000",
+                "Renovar el pasaporte. El número de pedido es ZZ00X001", "Cédula: 0.000.000-90");
+    }
+
+    @Test
+    void distinguishesBirthCorrectionsAndShortAnswersFromAppointments() {
+        assertAdjacent("Responsable: ", "PERSON", "Ana Sol", ".Fecha de nacimiento corregida: ",
+                "DATE_OF_BIRTH", "1991-04-01");
+        assertAdjacent("Responsable: ", "PERSON", "Ana Sol", " Fecha de nacimiento corregida: ",
+                "DATE_OF_BIRTH", "1991-04-01");
+        assertValue("DATE_OF_BIRTH", "Nació el ", "primero de abril de 2021");
+        assertValue("DATE_OF_BIRTH", "Fecha de nacimiento corregida: ", "03-04-2001");
+        assertValue("DATE_OF_BIRTH", "Mi fecha de nacimiento, tendría que decir ", "01/01/1980");
+        assertValue("DATE_OF_BIRTH", "Fecha de nacimiento quedó ", "05.12.1991");
+        assertValue("DATE_OF_BIRTH", "¿Cuándo nació? El ", "1 de mayo de 2021");
+        assertValue("DATE_OF_BIRTH", "¿En qué fecha nació la niña? —El ", "2 de julio de 2024");
+        assertValue("DATE_OF_BIRTH", "Me preguntan cuándo nació. Fue el ", "29 de septiembre del 58");
+        assertVisible("Cuándo nació no consta. Fue el 29 de septiembre del 58",
+                "Falta el certificado de nacimiento. El 01/02/2026 vence el plazo.",
+                "¿Cuándo nació? La cita es el 12/12/2000", "Fecha de nacimiento pendiente. Entrega el 01/09/2025",
+                "Nació el 1 de abril del 123", "El evento fue el primero de abril de 2021",
+                "Fecha de revisión corregida: 03-04-2001", "Entrega, tendría que decir 01/01/1980");
+    }
+
+    @Test
+    void identifiesServiceRolesWithoutCapturingPublicNotices() {
+        assertValue("PERSON", "Titular del billete: ", "Luz Alba");
+        assertValue("PERSON", "Acudiente principal: ", "Inés del Río");
+        assertValue("PERSON", "Responsable: ", "Ámbar Sol");
+        assertValue("PERSON", "El responsable es ", "Nilo Verde");
+        assertValue("PERSON", "Buenas, habla ", "Ana Sol");
+        assertValue("PERSON", "En la ficha consto como ", "Nilo de la Luz");
+        assertValue("PERSON", "Mi hija se llama ", "Luz Alba");
+        assertValue("PHONE", "Mi fijo ", "011 0000 0912");
+        assertVisible("El producto se llama Luz Alba", "Titular del artículo: Nueva Línea",
+                "En la ficha consto como Cliente Preferente", "El manual habla de Nube Azul",
+                "Número fijo de referencia 011 0000 0912", "Responsable: Equipo de Atención");
+    }
+
+    @Test
     void protectsStreetAndUnitsWithoutConsumingAnUnrelatedField() {
         assertValue("ADDRESS", "Dirección: ", "Calle de la Nube, 12, piso 3");
         assertValue("ADDRESS", "Vivo en ", "Avenida del Viento 42B");

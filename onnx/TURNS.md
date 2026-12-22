@@ -30,7 +30,24 @@ The test reports three additional counts separately for each language, profile a
 
 With the `f76582b` detector and no bindings, PERFORMANCE fully covered 5/20 explicit PT-BR mentions and all mentions for 2/10 people. In English it fully covered 1/14 explicit mentions and all mentions for 0/10 people. With trusted bindings, PERFORMANCE covered every explicit mention for all ten people in each language.
 
-The unbound run uses the owner labels only for scoring. Equal spellings may refer to different people, and one person may have several spellings. The metric measures name masking only. Shared or corrected attributes need their own annotation IDs to measure every mention of a particular number or email address. Identity resolution and permission to restore remain separate checks.
+The unbound run uses the owner labels only for scoring. Equal spellings may refer to different people, and one person may have several spellings. The metric measures name masking only. Identity resolution and permission to restore remain separate checks.
+
+### Coverage of contact details and corrected numbers
+
+[TurnIdentifiers](src/test/java/incognito/onnx/TurnIdentifiers.java) assigns a separate ID to each annotated attribute in one conversation. Each declaration lists the type and turns where the value occurs. The test checks that every non-name span has exactly one annotation and every annotation is used. These ten files contain at most one span of a given attribute type per turn. The IDs never enter detection or binding.
+
+A shared contact counts once even when it has two owners. A correction starts a new ID. Later references to the old value still count toward its original ID, including references with no binding (`?`). The annotations allow alternate spellings of one value and independent IDs for equal text. A hand-checked test refuses one of four mentions of a shared phone. That gives 3/4 by mention, 0/1 for the original number and 1/1 for its replacement.
+
+The following results use the `f52936b` detector on the same ten regression conversations. PERFORMANCE, BALANCED and STRICT gave the same attribute counts with and without bindings on Linux x64, JDK 21. The first column of scores (`identifiersFullyCovered`) includes singletons. Every UTF-16 unit of every mention must be masked, even if covered by several tokens. Exact type and boundaries are scored separately above.
+
+| Language | All IDs | Attribute mentions | Repeated IDs | Repeated contacts | Previous numbers | Replacement numbers |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| PT-BR | 21/21 | 33/33 | 12/12 | 6/6 | 5/5 | 5/5 |
+| English | 22/22 | 36/36 | 14/14 | 7/7 | 5/5 | 5/5 |
+
+The subsets overlap. Contacts include phones and email addresses. Numbers include phones, documents and alphanumeric references. In each language the five previous numbers occur ten times and the five replacements occur seven times. The sixth correction changes an email address. These counts measure masking on known examples and cannot establish anonymity or correct ownership.
+
+Coverage of all attributes can coexist with visible names. Without bindings, PERFORMANCE refused five positives in each language (`refusedPositives`). Among the remaining positives, 14/35 PT-BR and 13/35 English messages entered local history with at least one incomplete span (`incompleteCommitted`). With bindings, both languages had zero refusals and 0/40 incomplete commits. Controls are excluded from both counts. The test makes no provider calls. A commit records local history only.
 
 ### First results on new batches
 
@@ -71,4 +88,4 @@ With Java 21, cached dependencies and both local model directories, run from the
   -Dincognito.en.directory="$PWD/../models/pii-en"
 ```
 
-Expect eight tests with no skips. Without model paths, the two rules-only tests and the hand-checked refusal example run. The five model-dependent tests skip. For prior coverage and false alarms see the [bilingual challenge](CHALLENGE.md). A fresh evaluation should include multiple corrections to the same field, OCR, language switches and domain-specific public references.
+Expect eleven tests with no skips. Without model paths, the two rules-only tests and four checks of annotations and scoring run. The five model-dependent tests skip. For prior coverage and false alarms see the [bilingual challenge](CHALLENGE.md). A fresh evaluation should include multiple corrections to the same field, OCR, language switches and domain-specific public references.

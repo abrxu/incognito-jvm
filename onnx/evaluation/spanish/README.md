@@ -71,6 +71,29 @@ Cells show Performance → Performance with Spanish. The denominator is the numb
 | Uruguay | 1 → 4 / 12 | 7 → 7 | 0 → 0 / 4 | 184 → 113 / 209 | 0 → 0 / 919 |
 | Ecuador | 2 → 3 / 11 | 7 → 7 | 0 → 0 / 4 | 184 → 174 / 229 | 0 → 0 / 971 |
 
+## Subsequent regression check
+
+After inspecting the first results, we added service roles, signatures, corrected birth dates,
+regional document formats, masked numbers and more address components. The forms stayed unchanged.
+These are regression results on **known inputs**. Both columns include the Spanish rules.
+
+| Fully covered | First run | Updated rules |
+| --- | ---: | ---: |
+| Address | 1/8 | 6/8 |
+| Birth date | 5/10 | 10/10 |
+| Document | 9/14 | 14/14 |
+| Email | 12/12 | 12/12 |
+| Passport | 2/8 | 8/8 |
+| Person | 1/25 | 8/25 |
+| Phone | 6/13 | 10/13 |
+| **All values** | **36/90** | **68/90** |
+
+On JDK 21 the updated core (`2e08f37`) had 64 exact matches, 7 unmatched predictions
+and 26 unmatched labels. Exposed UTF-16 units fell from 964 to 430. Excess stayed at 36 and
+the same 3 controls triggered false alarms. The test now guards all 68 covered labels by row.
+Of 64 positive messages, 21 still have visible sensitive text. **12 of those 21 also have a hit**.
+Names in free text remain the largest gap, with 17 of 25 missed.
+
 ## Reproduce
 
 Run from the repository root with JDK 21 or 25. This tests the current rules and checks for
