@@ -68,6 +68,24 @@ The first comparison used core `627b668` and `2e08f37`. A follow-up adjustment f
 commemorative streets in `3d750df` left every record unchanged on both hosts.
 `34d0d2d` on main contains the same core as `3d750df`.
 
+## Subsequent phone regression check
+
+After the first comparison, we used these cases to improve the phone rules. The following
+numbers measure regression on known inputs. They do not establish performance on new scans.
+Both JDK 21 hosts compared `b01bbe7` with `88050c7` using the same pinned models.
+
+| Language | Profile | Full coverage | Exact spans | Exposed units | Controls with hits |
+| --- | --- | ---: | ---: | ---: | ---: |
+| PT-BR | Performance | 23 → 25 / 32 | 23 → 25 | 114 → 83 | 3 → 3 / 16 |
+| PT-BR | Balanced and Strict, each | 26 → 28 / 32 | 23 → 25 | 21 → 16 | 3 → 3 / 16 |
+| English | Performance | 25 → 28 / 32 | 25 → 28 | 81 → 48 | 3 → 3 / 16 |
+| English | Balanced and Strict, each | 32 → 32 / 32 | 31 → 31 | 0 → 0 | 8 → 8 / 16 |
+
+No row lost a covered field or exact match, increased exposure or masked more public text.
+The model-backed profiles still missed part or all of four PT-BR phones and still triggered
+on half of the English controls. The two Spanish runs were unchanged. The regression test
+checks every previously covered phone as well as the aggregate limits.
+
 ## Reproduce without altering the checkout
 
 From the repository root with Bash, JDK 21, Python 3.9+ and both [local models](../../../ONNX.md#provision-once),
