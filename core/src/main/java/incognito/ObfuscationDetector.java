@@ -15,10 +15,12 @@ final class ObfuscationDetector implements Detector {
     private static final String SPELLED_LOCAL = "[\\p{L}0-9](?:\\h{1,3}[\\p{L}0-9]){2,31}";
     private static final String DOMAIN = "[\\p{L}\\p{M}0-9-]{1,63}";
     private static final String SPACE = "\\h{0,8}";
-    private static final String AT = separator("@", "at|arroba");
+    static final String AT = separator("@", "at|arroba");
     private static final String DOT = "(?:\\.|\\h{1,8}\\.\\h{0,8}|" + separator("", "dot|ponto") + ")";
-    private static final Pattern EMAIL = Pattern.compile("(?iu)" + EmailPatterns.START
-            + "((?:" + SPELLED_LOCAL + "|" + LOCAL + "{1,64}+)(?:" + DOT + LOCAL + "{1,64}+){0,5})" + "(" + AT + ")" + "(" + DOMAIN + "(?:" + DOT + DOMAIN + "){0,8}"
+    static final String LOCAL_CONTINUATION = "(?:" + DOT + LOCAL + "{1,64}+){0,5}";
+    static final Pattern EMAIL = Pattern.compile("(?iu)" + EmailPatterns.START
+            + "((?:" + SPELLED_LOCAL + "|" + LOCAL + "{1,64}+)" + LOCAL_CONTINUATION + ")(" + AT + ")"
+            + "(?<domain>" + DOMAIN + "(?:" + DOT + DOMAIN + "){0,8}"
             + DOT + "[\\p{L}\\p{M}]{2,24})(?![\\p{L}\\p{M}0-9-])");
     private static final Pattern PLAIN_AT = Pattern.compile("(?iu)\\h+(?:at|arroba)\\h+");
     private static final Pattern WORD_DOT = Pattern.compile("(?iu)\\b(?:dot|ponto)\\b");
@@ -108,7 +110,7 @@ final class ObfuscationDetector implements Detector {
         return Detector.combine(ignored -> hits.stream().map(view::original).toList()).detect(raw);
     }
 
-    private static String separator(String symbol, String words) {
+    static String separator(String symbol, String words) {
         String word = "(?:" + words + ")";
         return "(?:" + SPACE + "(?:" + (symbol.isEmpty() ? "" : symbol + "|") + "\\[" + SPACE + word + SPACE + "\\]|\\(" + SPACE + word + SPACE
                 + "\\)|\\{" + SPACE + word + SPACE + "\\})" + SPACE + "|\\h{1,8}" + word + "\\h{1,8})";
