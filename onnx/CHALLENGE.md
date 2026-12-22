@@ -128,6 +128,8 @@ Expect ten tests and zero skips. Without model paths, five tests run and five mo
 
 ### Paired phone and form evaluation
 
+See the [paired results](evaluation/fields/README.md) for the first run on 168 messages and the command to compare two core revisions with the original scorer.
+
 [FieldSampleTests](src/test/java/incognito/onnx/FieldSampleTests.java) verifies the manifest frozen at `b8ca1d5`. Each phone set has 48 rows, 32 labeled phones and 16 controls. The Spanish set has 72 rows, 82 labels and 24 controls. To check the inputs and inventory without running detectors, select `-Dtest='CorpusInventoryTests,FieldSampleTests#verifyInputs'` in the offline command above.
 
 For each revision, run the same harness with the same two local models from a clean checkout.
