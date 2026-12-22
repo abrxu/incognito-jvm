@@ -157,9 +157,10 @@ final group of four characters and at least six actual digits across the number,
 Other rules and models can also match unlabeled values. See the [OCR evaluation](onnx/evaluation/ocr/README.md)
 for missed values and false alarms.
 
-[Scanned mailboxes](core/src/test/java/incognito/OcrMailboxTests.java) need a nearby email label
-or delivery instruction and a recognized ending. For example, the profiles protect \`river stone47@horizon org\`
-in \`Email: river stone47@horizon org\` and \`ficha-5Qarquivo.test\` in \`Enviar para ficha-5Qarquivo.test\`.
+[Scanned mailboxes](core/src/test/java/incognito/OcrMailboxTests.java) need a recognized ending.
+A nearby email label or delivery instruction helps recover split words, as in \`Email: river stone47@horizon org\`
+and \`Send it to maya li@office org\`. More distinctive forms such as \`call@site. org\` and
+\`press+group(Hsender test\` can match without a label.
 Adding \`Detector.spanish()\` enables cues such as \`Correo:\` and \`Buzón:\`. Restoration preserves the
 observed characters. Unlabeled damage can be missed, and a mixed-case domain can resemble a damaged address.
 

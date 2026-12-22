@@ -26,27 +26,39 @@ final class OcrMailbox {
             + "|\\h{1,4}+(?:before|after|antes|depois|despu[eé]s|en|de)\\h)";
     private static final String SUFFIX = "(?:(?:com|org|edu|gov|net)(?:\\.br)?|mil|info|biz|io|dev|app|test)";
     private static final String SPACE = "\\h{1,3}+";
-    private static final String DOT = "(?:\\.|" + SPACE + ")";
+    private static final String DOT = "(?:\\.\\h{0,3}+|" + SPACE + ")";
     private static final String HOST = "[\\p{L}0-9][\\p{L}\\p{M}0-9-]{0,62}+(?<!-)";
     private static final String PART = "[\\p{L}0-9][\\p{L}\\p{M}0-9._+'’-]{1,62}";
     // A split local part must never extend a complete @host.tld.
     private static final String FIRST = "(?!(?:to|is|a|para|es|é|send|email|address)\\h)"
-            + "[\\p{L}][\\p{L}\\p{M}]{1,23}+" + SPACE;
-    private static final String SPLIT = EmailPatterns.LOCAL + "{1,64}+@" + HOST + SPACE;
+            + "[\\p{L}][\\p{L}\\p{M}]{1,23}+\\.?" + SPACE;
+    private static final String SPLIT = EmailPatterns.LOCAL + "{1,64}+@" + HOST + "\\.?" + SPACE;
 
     // Without '@', distinguish a damaged separator from a public host. An embedded
     // capital alone (e.g. helpCenter.org) needs a second signal in the local part.
     private static final String MARKED = "[\\p{L}\\p{M}]{1,32}+[0-9._+-][\\p{L}\\p{M}0-9._+'’-]{0,31}";
-    private static final String CAPITAL = "(?-i:(?<=[a-z0-9])[A-Z])\\h{0,2}+(?-i:\\p{Ll})[\\p{L}0-9-]{1,61}+(?<!-)";
-    private static final String SYMBOL = "(?:\\p{Sc}|\\((?=(?-i:[A-Z])))\\h{0,2}+\\p{L}[\\p{L}0-9-]{1,61}+(?<!-)";
+    private static final String LOWER_HOST = "\\h{0,2}+(?-i:\\p{Ll})[\\p{L}0-9-]{1,61}+(?<!-)";
+    private static final String CAPITAL = "(?-i:(?<=[\\p{Ll}0-9])[A-Z]{1,2})" + LOWER_HOST;
+    private static final String SYMBOL = "(?:\\p{Sc}|\\((?-i:[A-Z]{0,2}))" + LOWER_HOST;
     private static final String DAMAGED = "(?:" + PART + SYMBOL
             + "|(?:" + MARKED + "|" + FIRST + PART + ")" + CAPITAL + ")" + DOT;
+
+    // Outside a field, require an intact '@' and displaced dot, an unmatched '(' in
+    // place of '@', or a tag or numbered local part with a strong case transition.
+    private static final String TAG = "\\p{L}[\\p{L}\\p{M}0-9.'’-]{0,31}+[+_][\\p{L}0-9-]{1,31}";
+    private static final String NUMBERED = "\\p{L}[\\p{L}\\p{M}.-]{0,31}+[0-9]{1,5}+";
+    private static final Pattern DISTINCT = Pattern.compile(START + "['‘\"“«]?("
+            + "(?:\\p{L}" + EmailPatterns.LOCAL + "{0,63}+@" + HOST + "\\." + SPACE
+            + "|(?:" + PART + "\\((?-i:[A-Z]{0,2})" + LOWER_HOST + "|" + TAG + CAPITAL
+            + "|" + NUMBERED + "(?-i:[A-Z]{2})" + LOWER_HOST + ")" + DOT + ")"
+            + SUFFIX + ")" + END);
+    private static final Pattern CLOSE = Pattern.compile("\\h{0,4}+\\)");
 
     // With a mailbox label, also allow a lost '@' after a tag, or between digit and letter groups.
     private static final String LOST = "[\\p{L}0-9][\\p{L}\\p{M}0-9.-]{0,61}+"
             + "[+_][\\p{L}0-9][\\p{L}\\p{M}0-9.-]{2,62}\\.";
-    private static final String LABELED = "(?:" + FIRST + SPLIT + "|" + LOST
-            + "|\\p{L}{2,32}+[._-][0-9]{1,5}+\\p{L}{3,32}+\\."
+    private static final String LABELED = "(?:" + LOST
+            + "|\\p{L}{2,32}+\\.[0-9]{1,5}+\\p{L}{3,32}+\\."
             + "|\\p{L}{2,32}+[0-9]{1,5}+" + SPACE + "\\p{L}{3,32}+" + SPACE + ")";
 
     private static final Pattern STANDARD = fields(LABEL, DELIVERY, SUFFIX);
@@ -57,12 +69,13 @@ final class OcrMailbox {
 
     private static Pattern fields(String label, String delivery, String suffix) {
         return Pattern.compile(START + "(?:(?:" + label + "|" + delivery + ")" + GAP
-                + "((?:" + SPLIT + "|" + DAMAGED + ")" + suffix + ")"
+                + "((?:(?:" + FIRST + ")?" + SPLIT + "|" + DAMAGED + ")" + suffix + ")"
                 + "|" + label + GAP + "(" + LABELED + suffix + "))" + END);
     }
 
     static void collect(String text, List<Hit> hits) {
         collect(STANDARD, text, hits);
+        collect(DISTINCT, text, hits);
     }
 
     static List<Hit> spanish(String text) {
@@ -75,7 +88,12 @@ final class OcrMailbox {
         var matches = pattern.matcher(text);
         while (matches.find()) {
             int value = matches.start(1) >= 0 ? 1 : 2;
-            hits.add(new Hit("EMAIL", matches.start(value), matches.end(value)));
+            int end = matches.end(value);
+            // A balanced pair is more likely to be a parenthetical link or function call.
+            if (CLOSE.matcher(text).region(end, text.length()).lookingAt() && matches.group(value).contains("(")) {
+                continue;
+            }
+            hits.add(new Hit("EMAIL", matches.start(value), end));
         }
     }
 }
