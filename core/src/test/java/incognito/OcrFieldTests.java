@@ -64,6 +64,45 @@ class OcrFieldTests {
     }
 
     @Test
+    void preservesEmailAuthorizationWhenTheMailboxLooksLikeANumber() {
+        for (var local : List.of("555-O118", "555-O118+tag", "555-O118.test", "555-O118-test", "CEP12345-67O")) {
+            String email = local + "@example.org";
+            String text = "Contact: " + email;
+            for (var profile : DetectionProfile.values()) {
+                try (var scope = new Scope()) {
+                    var result = scope.detectAndProtect(text, profile.detector(ignored -> List.of()));
+                    var allowed = scope.referencesFor("EMAIL", email);
+                    assertThat(allowed).as("%s %s", profile, local).hasSize(1);
+                    assertThat(scope.restore(result.text(), allowed)).isEqualTo(text);
+                }
+            }
+        }
+    }
+
+    @Test
+    void keepsPublicReferencesNextToARealPostalField() {
+        String prefix = "Pedido nº CEP12345-67O | CEP: ";
+        var rules = DetectionProfile.PERFORMANCE.detector(null);
+        assertThat(rules.detect(prefix + "O0.00I-23O")).containsExactly(
+                new Detector.Hit("CEP", prefix.length(), prefix.length() + 10));
+        assertThat(rules.detect("Produto SKU CEP3O125-O70-B")).isEmpty();
+    }
+
+    @Test
+    void onlyAllowsJoinedFieldsAfterAMatchedValueWithAnExplicitNextLabel() {
+        var text = "Phone: 2O2-555-O118DOB: 09-1O-198OCPF: OOO.123.456-7lCEP: O0.00I-23O";
+        for (var profile : DetectionProfile.values()) {
+            var detector = profile.detector(ignored -> List.of());
+            assertThat(detector.detect(text)).as(profile.name()).containsExactly(
+                    new Detector.Hit("PHONE", 7, 19), new Detector.Hit("DATE_OF_BIRTH", 24, 34),
+                    new Detector.Hit("CPF", 39, 53), new Detector.Hit("CEP", 58, 68));
+        }
+        var rules = DetectionProfile.PERFORMANCE.detector(null);
+        assertThat(rules.detect("SKU1CEP: O0.00I-23O")).isEmpty();
+        assertThat(rules.detect("Phone: 2O2-555-O118DOBX: 09-1O-198O")).isEmpty();
+    }
+
+    @Test
     void onlyPrefersThePostalCodeOverAContainedAddressFragment() {
         String text = "C E P~O0.00I-23O.";
         Detector fragment = ignored -> List.of(new Detector.Hit("ADDRESS", 13, 16));
