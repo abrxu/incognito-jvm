@@ -4,7 +4,7 @@
 [![CI matrix on JDK 21 and 25](https://img.shields.io/badge/CI-JDK_21_%26_25-7351b1)](.github/workflows/verify.yml)
 [![Apache License 2.0](https://img.shields.io/badge/License-Apache_2.0-096b5c)](LICENSE)
 
-**Replace sensitive values with typed tokens before sending a prompt to an AI model.** Incognito JVM keeps the mapping in your application. Use plain Java, Spring Boot, Spring AI or Quarkus. Optional local models detect personal data in Brazilian Portuguese and English. [Spanish rules](SPANISH.md) are available separately, without a model download.
+**Replace sensitive values with typed tokens before sending a prompt to an AI model.** Incognito JVM keeps the mapping in your application. Use plain Java, Spring Boot, Spring AI or Quarkus. Optional local models detect personal data in Brazilian Portuguese and English. [Spanish rules](SPANISH.md) work without model files. For additional names, use the [optional Spanish NER adapter](SPANISH.md#recognize-spanish-names-locally).
 
 [Try it locally](#try-it-locally) · [Spring Boot quickstart](QUICKSTART.md) · [Integrations](#compatibility) · [Offline demo](demo/README.md) · [PT-BR and English results](#verify-both-languages)
 

@@ -11,6 +11,7 @@ import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntUnaryOperator;
 
 import ai.onnxruntime.OnnxTensor;
 import ai.onnxruntime.OrtEnvironment;
@@ -102,11 +103,11 @@ abstract class WordPieceDetector implements Detector, AutoCloseable {
             return List.of();
         }
         long[][] ids = new long[1][pieces.size() + 2];
-        ids[0][0] = 101;
+        ids[0][0] = tokenizer.special("[CLS]");
         for (int i = 0; i < pieces.size(); i++) {
             ids[0][i + 1] = pieces.get(i).id();
         }
-        ids[0][pieces.size() + 1] = 102;
+        ids[0][pieces.size() + 1] = tokenizer.special("[SEP]");
         long[][] mask = new long[1][ids[0].length];
         Arrays.fill(mask[0], 1);
         try (var tokens = OnnxTensor.createTensor(environment, ids);
@@ -118,13 +119,17 @@ abstract class WordPieceDetector implements Detector, AutoCloseable {
             if (!(output.get(0).getValue() instanceof float[][][] logits) || logits.length != 1) {
                 throw new IllegalStateException("Invalid prediction tensor");
             }
-            var hits = decode(pieces, logits[0], types);
+            var hits = predictions(pieces, logits[0]);
             return refineLeadingName(text, pieces.getFirst(), logits[0][1], hits)
                     .stream().map(hit -> nameBounds(text, hit)).toList();
         }
         catch (OrtException ex) {
             throw new IllegalStateException("local inference failed", ex);
         }
+    }
+
+    List<Hit> predictions(List<CasedWordPiece.Piece> pieces, float[][] logits) {
+        return decode(pieces, logits, types);
     }
 
     // Decode validates all scores first. Row zero belongs to the leading special token.
@@ -148,6 +153,11 @@ abstract class WordPieceDetector implements Detector, AutoCloseable {
     }
 
     static List<Hit> decode(List<CasedWordPiece.Piece> pieces, float[][] logits, List<String> types) {
+        return decode(pieces, logits, types, types.size() * 2 + 1, IntUnaryOperator.identity());
+    }
+
+    static List<Hit> decode(List<CasedWordPiece.Piece> pieces, float[][] logits, List<String> types,
+            int labels, IntUnaryOperator toBio) {
         if (logits.length != pieces.size() + 2) {
             throw new IllegalStateException("Invalid prediction length");
         }
@@ -156,7 +166,7 @@ abstract class WordPieceDetector implements Detector, AutoCloseable {
         for (int i = 0; i < pieces.size(); i++) {
             var piece = pieces.get(i);
             var scores = logits[i + 1];
-            if (scores.length != types.size() * 2 + 1) {
+            if (scores.length != labels) {
                 throw new IllegalStateException("Invalid label count");
             }
             int best = 0;
@@ -168,6 +178,7 @@ abstract class WordPieceDetector implements Detector, AutoCloseable {
                     best = j;
                 }
             }
+            best = toBio.applyAsInt(best);
             if (best == 0) {
                 open = false;
                 continue;
