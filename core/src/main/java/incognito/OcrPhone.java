@@ -1,0 +1,77 @@
+package incognito;
+
+import java.util.StringJoiner;
+
+/** Non-capturing fragments shared by labeled field detection and the adjacent name boundary. */
+final class OcrPhone {
+    private static final String SPACE = "\\h{0,4}+";
+    private static final String WORD_GAP = "\\h{1,4}+";
+    private static final String LABEL = labels("telefone", "telephone", "tel", "fone", "celular", "cel",
+            "fixo", "contato", "whatsapp", "whats", "zap", "phone", "ph", "mobile", "cell", "contact", "landline");
+    private static final String PREFIX = "(?:(?:n[úu]mer[o0] de|home|work|office|business|primary|alternate|cell|emergency)"
+            + WORD_GAP + ")?";
+    private static final String QUALIFIER = "(?:\\.?[\\h/]{1,5}+(?:res(?:id(?:encial)?)?|com(?:ercial)?"
+            + "|fixo|m[óo]vel|alt|principal|telef[ôo]nico"
+            + "|(?:de|para|p/) contato|d[ao] (?:titular|cliente)|" + LABEL + "))?";
+    private static final String AREA_LABEL = "(?:\\.?" + SPACE + "(?:\\((?:com )?(?:ddi" + SPACE
+            + "[+/]" + SPACE + ")?ddd\\)|com ddd))?";
+    private static final String NUMBER = "(?:\\.?[\\h_]{1,4}+(?:n\\.?[o0º°]|n[úu]mero|number|num))?";
+    private static final String REQUEST = "(?:ligue|ligar?|disque|call(?: me)?(?: back)?|callback|dial|text me|reach me)";
+    private static final String LINK = "(?:" + WORD_GAP + "(?:é(?: o)?|e\\x{301}|eh|no|em|para|pra|p/|is|was|at|on|me at))?";
+    private static final String MARK = "[\\h.:=#~\"'“”‘’,|>\\p{Pd}]";
+    private static final String SEPARATOR = "(?:" + MARK + "{0,8}+\\R" + MARK + "{0,8}+|" + MARK + "{1,8}+|(?=[(+]))";
+
+    // A hyphen glued to an identifier on either side of TEL can be part of a public code.
+    static final String CUE = "(?<![\\p{L}\\p{N}]-)(?:" + PREFIX + LABEL + QUALIFIER
+            + AREA_LABEL + NUMBER + "|" + REQUEST + ")"
+            + LINK + "(?!-[\\p{L}\\p{N}])" + SEPARATOR;
+
+    // Keep lookalikes local to the number. Only group boundaries can wrap to another line.
+    private static final String DIGIT = "[0-9OoIlSB]";
+    private static final String DASH = "[\\p{Pd}.·]";
+    private static final String BREAK = "(?:\\R" + SPACE + ")?+";
+    private static final String GAP = SPACE + "(?:" + DASH + SPACE + ")?+" + BREAK;
+    private static final String DIVIDER = SPACE + DASH + SPACE + BREAK;
+    private static final String LAST = digits(3) + "(?!" + WORD_GAP + "[0-9][:hH][0-5][0-9])" + SPACE + DIGIT;
+    private static final String BR_COUNTRY = "(?:(?:[0Oo]{2}" + SPACE + ")?5" + SPACE + "5|"
+            + optionallyParenthesized("\\+" + SPACE + "[5S]" + SPACE + "[5S]") + ")";
+    private static final String BR_AREA = optionallyParenthesized("(?:[0Oo]" + SPACE + ")?" + digits(2));
+    private static final String BR = "(?:" + BR_COUNTRY + GAP + ")?" + BR_AREA + "(?:" + SPACE + "/"
+            + SPACE + "|" + GAP + ")(?:9" + GAP + ")?" + digits(4) + GAP + LAST;
+    private static final String US = "(?:(?:\\+" + SPACE + "[1Il]|1)" + GAP + ")?"
+            + optionallyParenthesized(digits(3)) + GAP + digits(3) + GAP + LAST;
+
+    // Without an area code require explicit punctuation before the last four digits.
+    private static final String LOCAL = "(?:(?:9" + SPACE + ")?" + digits(4) + "|" + digits(3) + ")" + DIVIDER + LAST;
+    // Prefer a complete compact number before an independent count or clock time.
+    private static final String COMPACT = DIGIT + "{10}(?=" + WORD_GAP + DIGIT + "(?![\\p{L}\\p{N}]))";
+    static final String VALUE = "(?:" + COMPACT + "|" + BR + "|" + US + "|" + LOCAL + ")";
+
+    private OcrPhone() {}
+
+    private static String digits(int count) {
+        return DIGIT + "(?:" + SPACE + DIGIT + "){" + (count - 1) + "}+";
+    }
+
+    private static String optionallyParenthesized(String code) {
+        return "(?:\\(" + SPACE + code + SPACE + "\\)|" + code + ")";
+    }
+
+    // OCR can insert spaces between letters or confuse l, I and 1 in a label.
+    private static String labels(String... words) {
+        var choices = new StringJoiner("|", "(?:", ")");
+        for (var word : words) {
+            var letters = new StringJoiner("\\h{0,2}+");
+            for (var letter : word.toCharArray()) {
+                letters.add(switch (letter) {
+                    case 's' -> "[s5]";
+                    case 'o' -> "[o0]";
+                    case 'i', 'l' -> "[il1]";
+                    default -> String.valueOf(letter);
+                });
+            }
+            choices.add(letters.toString());
+        }
+        return choices.toString();
+    }
+}

@@ -119,6 +119,9 @@ the detector across requests and keep the scope local.
 All three detection profiles apply [OCR rules](core/src/test/java/incognito/OcrFieldTests.java) to labeled
 CPF, CNPJ, CEP, SSN, phone and birth date fields. These rules require a supported format and at least
 three digits in the value. They tolerate some letter substitutions such as `O` for `0` and `l` for `1`.
+[Scanned phones](core/src/test/java/incognito/OcrPhoneTests.java) can include spaces in the label,
+an international prefix and line breaks between groups. For example, in `Te1ef0ne: +55 (4I) 9 8765–43O1`,
+only the number is protected. Local numbers without an area code need punctuation before the final four digits.
 Other rules and models can also match unlabeled values. See the [OCR evaluation](onnx/evaluation/ocr/README.md)
 for missed values and false alarms.
 

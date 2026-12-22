@@ -1,0 +1,94 @@
+package incognito;
+
+import java.util.List;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
+
+class OcrPhoneTests {
+
+    static Stream<Arguments> phones() {
+        return Stream.of(
+                arguments("📱 Te1ef0ne residencial — ", "( 2 I ) 32 O1–O1 45"),
+                arguments("Ｃｅｌｕｌａｒ：\r\n  ", "（１１）９７３\u200b４Ｏ‑𝟎１２３"),
+                arguments("T E L. / C E L.: ", "+ 5 5 (O O) 9 78 3O-\n12 l4"),
+                arguments("F0ne (com DDD): ", "O11 9 7842.3O15"),
+                arguments("C0ntat0 nº ", "55 31 9O003 O2I4"),
+                arguments("WhatsApp: ", "+55\u202f(4I)\n99O45—1O23"),
+                arguments("TeI. comercial (DDD): ", "(+55) 4I/9.22O7-86I3"),
+                arguments("What5App: ", "+5S (3O) 9 78B2-45S6"),
+                arguments("Cel. p/ contato ", "00 55 (6I) 9\n2O73-6O98"),
+                arguments("Contato principal: ", "(0I1) 9 732O-5654"),
+                arguments("Tel. (DDI + DDD): ", "+55 (5I) 9 28O1-6I48"),
+                arguments("Pode me ligar no ", "4I 9 56I8-457O"),
+                arguments("Meu celular é ", "9 678O-12l4"),
+                arguments("Me ligue no ", "(O1) 31I2 - 3884"),
+                arguments("Ligue para ", "38O4-5O08"),
+                arguments("Ph0ne No. # ", "+1 (2 O 2) 55 5-Ol73"),
+                arguments("Work phone: ", "+I (2O2) 555-01S4"),
+                arguments("My mob1le number is ", "2O2.555.O183"),
+                arguments("Call me back at ", "(2O2) 555-\r\nO134"),
+                arguments("Reach me at ", "555-Ol83"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("phones")
+    void restoresOnlyThePhoneVerbatim(String before, String phone) {
+        String text = before + phone + ".";
+        for (var profile : DetectionProfile.values()) {
+            var detector = profile.detector(ignored -> List.of());
+            assertThat(detector.detect(text)).as(profile.name()).containsExactly(
+                    new Detector.Hit("PHONE", before.length(), before.length() + phone.length()));
+            try (var scope = new Scope()) {
+                var result = scope.detectAndProtect(text, detector);
+                assertThat(result.text()).isEqualTo(before + result.tokens().getFirst() + ".");
+                assertThat(scope.restore(result.text(), scope.referencesFor("PHONE", phone))).isEqualTo(text);
+            }
+        }
+    }
+
+    @Test
+    void leavesAdjacentLabelsAndTimesVisible() {
+        String prefix = "Nome Completo: Lia ";
+        for (String label : List.of("Telefone Residencial: ", "Home Phone: ", "Número de Contato: ", "F0ne: ")) {
+            String phone = "(I1) 9O41 5632";
+            String text = prefix + label + phone + " 9:30";
+            int start = prefix.length() + label.length();
+            for (var profile : DetectionProfile.values()) {
+                assertThat(profile.detector(ignored -> List.of()).detect(text)).as("%s %s", profile, label)
+                        .containsExactly(new Detector.Hit("PERSON", 15, 18),
+                                new Detector.Hit("PHONE", start, start + phone.length()));
+            }
+        }
+    }
+
+    @Test
+    void leavesNumericMailboxesAuthorizedAsEmail() {
+        String label = "Contato: ";
+        for (String email : List.of("9O234-15I7@example.org", "3O14-5912 [at] example [dot] org")) {
+            for (var profile : DetectionProfile.values()) {
+                assertThat(profile.detector(ignored -> List.of()).detect(label + email)).as("%s %s", profile, email)
+                        .containsExactly(new Detector.Hit("EMAIL", label.length(), label.length() + email.length()));
+            }
+        }
+    }
+
+    @Test
+    void rejectsUnlabeledCodesAndMalformedFields() {
+        var detector = DetectionProfile.PERFORMANCE.detector(null);
+        for (String text : List.of("Peça (I1) 9O401–5632", "Pedido nº TEL9O401-5632", "SKU-CEL9O401-5632",
+                "SKU TEL-3O14-5912", "Peça PH-555-Ol12", "REF-CEL: 9O401-5632", "Protocolo CEL-9O401-5632",
+                "Referência 3O14-5912", "Número: 3O14-5912", "Contato pendente. Lote 3O14-5912",
+                "WhatsApp: indisponível\n3O14-5912", "Ligue para 3O14-5912-B", "Fone: 9O401-5632X",
+                "F0ne: 9O401-56321", "Contato: (OI) OOOI-I2O3 Sala 201", "Phone: (2O2) 555-O18",
+                "Phone:\n\n2O2-555-O183", "Contact ID: 2O2-555-O183", "Contato: 12/03/2O26")) {
+            assertThat(detector.detect(text)).as(text).isEmpty();
+        }
+    }
+}
