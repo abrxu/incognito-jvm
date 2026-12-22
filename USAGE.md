@@ -162,7 +162,9 @@ A nearby email label or delivery instruction helps recover split words, as in \`
 and \`Send it to maya li@office org\`. More distinctive forms such as \`call@site. org\` and
 \`press+group(Hsender test\` can match without a label.
 Adding \`Detector.spanish()\` enables cues such as \`Correo:\` and \`Buzón:\`. Restoration preserves the
-observed characters. Unlabeled damage can be missed, and a mixed-case domain can resemble a damaged address.
+observed characters. With a delivery cue the rules can also recover some substitutions for `@`,
+as in `Escrever para propostasQarquivo.com.br`. A long lowercase string with an internal `g` can
+also match after a cue. Public domains can look like these forms, and ambiguous or unlabeled damage can be missed.
 
 See the [registration](core/src/test/java/incognito/AlphanumericCnpjTests.java),
 [email](core/src/test/java/incognito/ObfuscationDetectorTests.java) and

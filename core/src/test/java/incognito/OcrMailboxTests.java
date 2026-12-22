@@ -122,6 +122,67 @@ class OcrMailboxTests {
         }
     }
 
+    @ParameterizedTest
+    @CsvSource({
+            "'📨 Pode mandar os recibos pra ', boletinsgoficina.org, ' ainda esta semana.'",
+            "'Escrever para ', propostasQarquivo.com.br, ' com o pedido.'",
+            "'Compartilhe o arquivo com ', nota+azulwcaixa.net, '.'",
+            "'E-mail para receber os avisos: ', cadastro 09 oficina.test, '.'",
+            "'Encaminhe uma cópia para ', jardim sulGTporto org, ' que eu verifico.'",
+            "'Coloque ', aviso-azul(Gposto.net, ' em cópia.'",
+            "'Resposta em ', retorno27Qarquivo.org, '.'",
+            "'Acesso à conta ', azul.rioOempresa.test, '.'",
+            "'Para receber, use a caixa ', mar.norte(Qporto.net, '.'",
+            "'📎 ', equipe+azul(Imesa test, ' é o endereço cadastrado.'"
+    })
+    void recoversDeliveryAddressesWithoutExtendingTheRestorationPermission(String prefix, String value, String suffix) {
+        assertScannedAddress(DetectionProfile.PERFORMANCE.detector(null), prefix, value, suffix);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "'✉️ Escribe a ', agendaQoficina.mx, ' e indica la fecha.'",
+            "'Reenvía el formulario a ', patio Garchivo.org, '.'",
+            "'Buzón de respuesta del equipo: ', turno_nuevooficina.es, '.'",
+            "'Poner en copia a ', sala. surOoficina test, ' cuando termine.'",
+            "'Mensaje dirigido a «', copia.7b:Qescuela.org, '» por correo.'",
+            "'Lo recibe ', agenda-9G%empresa.net, ' hasta el viernes.'",
+            "'Desde ', turno-surGlago.es, ' nos mandan el recibo.'",
+            "'', boletinesWcentro.test, ' es la cuenta de la escuela.'"
+    })
+    void usesSpanishDeliveryEvidenceOnlyWhenEnabled(String prefix, String value, String suffix) {
+        var profile = DetectionProfile.PERFORMANCE.detector(null);
+        assertThat(profile.detect(prefix + value + suffix)).isEmpty();
+        assertScannedAddress(Detector.combine(profile, Detector.spanish()), prefix, value, suffix);
+    }
+
+    private static void assertScannedAddress(Detector detector, String prefix, String value, String suffix) {
+        String text = prefix + value + suffix;
+        assertThat(detector.detect(text)).containsExactly(
+                new Detector.Hit("EMAIL", prefix.length(), prefix.length() + value.length()));
+        try (var scope = new Scope()) {
+            var result = scope.detectAndProtect(text, detector);
+            String token = result.tokens().getFirst();
+            assertThat(result.text()).isEqualTo(prefix + token + suffix);
+            assertThat(scope.restore(token, scope.referencesFor("EMAIL", value))).isEqualTo(value);
+        }
+    }
+
+    @Test
+    void deliveryWordsAloneCannotTurnLinksOrPublicHostsIntoAddresses() {
+        var detector = Detector.combine(DetectionProfile.PERFORMANCE.detector(null), Detector.spanish());
+        for (String text : List.of("Enviar para ajuda.oficina.org", "Escreva para helpCenter.org",
+                "Escribe a biblioteca.local.es", "Reenvía a https://agendaQarchivo.org",
+                "Escreva para arquivoQoficina.org/download", "Manda pra arquivoQoficina.org?ref=12",
+                "E-mail para contato: portal-2025docs.org", "Enviar para manuais org",
+                "Reenvía a ayuda(archivo.org)", "Poner en copia a portalOnline.org",
+                "Site: portal2024Online.org", "Site: version2Guide.org", "Email: photography.org",
+                "Enviar para stagingarea.org", "Escreva para photography.org", "Email site: helpCenter.org",
+                "Site: retorno76Store.net", "Escreva para equipe (arquivo.org)", "Manda pra conta.org")) {
+            assertThat(detector.detect(text)).as(text).isEmpty();
+        }
+    }
+
     @Test
     void keepsTheNeighborsOfScannedAndLiteralMailboxesIndependent() {
         var detector = Detector.combine(DetectionProfile.PERFORMANCE.detector(null), Detector.spanish());
