@@ -278,7 +278,7 @@ class IncognitoAdvisorAutoConfigurationTests {
                     throw new AssertionError("Unexpected review");
                 })
                 .run(context -> {
-                    assertThat(context).doesNotHaveBean(Pseudonymizer.class);
+                    assertThat(context).doesNotHaveBean(Pseudonymizer.class).hasSingleBean(DetectionPolicy.class);
                     var client = context.getBean(ChatClient.Builder.class).build();
                     assertThatThrownBy(() -> client.prompt().user("EMP-1234 demo@example.org").call().content())
                             .isInstanceOfSatisfying(DispatchRejectedException.class,

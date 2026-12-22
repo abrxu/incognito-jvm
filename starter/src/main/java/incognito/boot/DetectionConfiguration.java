@@ -74,7 +74,7 @@ class DetectionConfiguration {
     }
 
     // Keep the composed policy distinct from the local Detector supplied by the host or ONNX.
-    record ProfileDetector(Detector detector) {}
+    record ProfileDetector(Detector detector) implements DetectionPolicy {}
 
     interface Monitoring {
         Detector wrap(Detector detector);

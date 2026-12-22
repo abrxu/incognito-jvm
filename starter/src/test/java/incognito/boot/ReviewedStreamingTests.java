@@ -10,6 +10,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
@@ -22,8 +23,12 @@ import incognito.springai.DispatchRejectedException;
 import incognito.springai.DispatchReview;
 import incognito.springai.IncognitoAdvisor;
 import incognito.springai.ProtectedChat;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.metadata.ChatGenerationMetadata;
@@ -33,6 +38,7 @@ import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.context.ApplicationContext;
 import reactor.core.publisher.Flux;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -78,6 +84,71 @@ class ReviewedStreamingTests {
             var stop = ChatGenerationMetadata.builder().finishReason("STOP").build();
             return new ChatResponse(List.of(new Generation(new AssistantMessage("ok"), stop)));
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"performance", "balanced"})
+    void reviewedPromptsShareTheLocalDetectionPolicy(String profile) {
+        var model = new RecordingModel();
+        var runner = new ApplicationContextRunner().withUserConfiguration(Consumer.class)
+                .withBean(ChatModel.class, () -> model)
+                .withBean(MeterRegistry.class, SimpleMeterRegistry::new)
+                .withBean(DetectionRule.class, () ->
+                        new DetectionRule(Detector.pattern("LOT", Pattern.compile("LOT-ABC"))))
+                .withPropertyValues("incognito.pseudonymization.enabled=true", "incognito.metrics.enabled=true",
+                        "incognito.profile=" + profile, "incognito.spanish.enabled=true",
+                        "incognito.rules[0].type=BADGE", "incognito.rules[0].pattern=EMP-[0-9]{4}");
+        boolean balanced = profile.equals("balanced");
+        if (balanced) {
+            runner = runner.withBean(Detector.class, () -> Detector.pattern("PROJECT", Pattern.compile("Bluebird")));
+        }
+        runner.run(context -> {
+            assertThat(context.getBeansOfType(Detector.class)).hasSize(balanced ? 1 : 0);
+            var input = "Me llamo Luz Niebla. EMP-1234 demo@example.org LOT-ABC Bluebird";
+            var expected = "Me llamo <PERSON:[0-9a-f]{32}>[.] <BADGE:[0-9a-f]{32}> <EMAIL:[0-9a-f]{32}> "
+                    + "<LOT:[0-9a-f]{32}> " + (balanced ? "<PROJECT:[0-9a-f]{32}>" : "Bluebird");
+            verifyReviewedPrompts(context, model, input, expected);
+            var registry = context.getBean(MeterRegistry.class);
+            assertThat(registry.get("incognito.detection").tag("outcome", "matched").timer().count()).isEqualTo(3);
+            assertThat(registry.get("incognito.detection.spans").counter().count()).isEqualTo(balanced ? 15 : 12);
+        });
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "incognito.ptbr.directory", matches = ".+")
+    void reviewedPromptsCombineTheLocalModelWithConfiguredRules() {
+        var model = new RecordingModel();
+        new ApplicationContextRunner().withUserConfiguration(Consumer.class)
+                .withBean(ChatModel.class, () -> model)
+                .withPropertyValues("incognito.pseudonymization.enabled=true", "incognito.onnx.enabled=true",
+                        "incognito.onnx.directory=" + System.getProperty("incognito.ptbr.directory"),
+                        "incognito.spanish.enabled=true", "incognito.rules[0].type=BADGE",
+                        "incognito.rules[0].pattern=EMP-[0-9]{4}")
+                .run(context -> {
+                    assertThat(context).hasSingleBean(Detector.class).hasSingleBean(PtBrDetector.class);
+                    verifyReviewedPrompts(context, model, MESSAGE + " DNI: 00000000Z EMP-1234 demo@example.org",
+                            REVIEWED + " DNI: <DOCUMENT:[0-9a-f]{32}> <BADGE:[0-9a-f]{32}> <EMAIL:[0-9a-f]{32}>");
+                });
+    }
+
+    private static void verifyReviewedPrompts(ApplicationContext context, RecordingModel model, String input,
+            String expected) {
+        try (var scope = new Scope()) {
+            var local = context.getBean(Pseudonymizer.class).protect(scope, input);
+            assertThat(local.text()).matches(expected);
+        }
+        var chat = context.getBean(ProtectedChat.class);
+        var detector = context.getBean(DetectionPolicy.class).detector();
+        var reviewed = new CopyOnWriteArrayList<String>();
+        Predicate<String> review = candidate -> {
+            reviewed.add(candidate);
+            return candidate.matches(expected);
+        };
+        try (var scope = new Scope()) {
+            chat.callReviewed(scope, input, detector, review);
+            chat.streamReviewed(scope, input, detector, review).blockLast(Duration.ofSeconds(10));
+        }
+        assertThat(model.received).hasSize(2).containsExactlyElementsOf(reviewed).doesNotHaveDuplicates();
     }
 
     @Test
@@ -244,6 +315,7 @@ class ReviewedStreamingTests {
                 .withPropertyValues("incognito.onnx.enabled=true",
                         "incognito.onnx.directory=" + System.getProperty("incognito.ptbr.directory"))
                 .run(context -> {
+                    assertThat(context).doesNotHaveBean(DetectionPolicy.class);
                     try (var scope = new Scope()) {
                         var detector = context.getBean(Detector.class);
                         var chat = context.getBean(ProtectedChat.class);
