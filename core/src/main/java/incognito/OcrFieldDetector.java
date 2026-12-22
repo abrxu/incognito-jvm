@@ -19,6 +19,9 @@ final class OcrFieldDetector implements Detector {
             + "(?:\\h{1,4}(?:n[o0]|number|resid|alt))?";
     private static final String DATE_CUE = "(?:nasc(?:im(?:ento)?)?|d\\.?o\\.?b|b[i1]rthdate|date of b[i1]rth)"
             + "(?:\\h{0,4}\\((?:mm/dd|dd/mm)/yyyy\\))?";
+    private static final String SSN_CUE = "(?:ssn(?:/t[i1l]n)?|social security number|soc\\.? sec\\.? n[o0])";
+    static final String NEXT_FIELD = "(?:" + PHONE_CUE + "|" + DATE_CUE + "|" + SSN_CUE + ")"
+            + FIELD_GAP + "(?=[(+]?[OoIl]{0,3}[0-9])";
     private static final String DATE_DIGIT = "[0-9OoIlB]";
     private static final String DATE_PART = DATE_DIGIT + SPACE + DATE_DIGIT;
     private static final String DATE_GAP = SPACE + "[-./,]" + SPACE;
@@ -37,14 +40,13 @@ final class OcrFieldDetector implements Detector {
             new Field("CNPJ", "cnpj(?:\\h{1,4}(?:da )?(?:empresa|unidade))?" + FIELD_GAP,
                     "[a-zA-Z0-9]{2}\\.[a-zA-Z0-9]{3}\\.[a-zA-Z0-9]{3}/[a-zA-Z0-9]{4}-" + DIGIT + "{2}"),
             new Field("CEP", POSTAL_CUE, DIGIT + "{2}" + DOT + DIGIT + "{3}" + DASH + DIGIT + "{3}"),
-            new Field("SSN", "(?:ssn(?:/t[i1l]n)?|social security number|soc\\.? sec\\.? n[o0])" + FIELD_GAP,
+            new Field("SSN", SSN_CUE + FIELD_GAP,
                     DIGIT + "{3}" + DASH + DIGIT + "{2}" + DASH + DIGIT + "{4}"),
             new Field("PHONE", PHONE_CUE + FIELD_GAP, BR_PHONE + "|" + US_PHONE + "|" + DIGIT + "{3}-" + PHONE_END),
             new Field("DATE_OF_BIRTH", DATE_CUE + FIELD_GAP, YEAR + DATE_GAP + DATE_PART + DATE_GAP + DATE_PART
                     + "|" + DATE_PART + DATE_GAP + DATE_PART + DATE_GAP + YEAR));
 
     private static final Pattern LABELED = compileFields();
-    private static final Detector EMAILS = new RegexDetector("EMAIL", EmailPatterns.PLAIN, 1);
 
     // One capture per field. \G lets the next label start immediately after a recognized value.
     private static Pattern compileFields() {
@@ -91,10 +93,6 @@ final class OcrFieldDetector implements Detector {
             }
         } while (matcher.find());
 
-        // A numeric mailbox following "Contact:" must keep its EMAIL authorization.
-        if (!hits.isEmpty() && text.indexOf('@') >= 0) {
-            return List.copyOf(DetectionText.additional(EMAILS.detect(text), hits, (email, number) -> true));
-        }
         return List.copyOf(hits);
     }
 }

@@ -65,14 +65,15 @@ class OcrFieldTests {
 
     @Test
     void preservesEmailAuthorizationWhenTheMailboxLooksLikeANumber() {
-        for (var local : List.of("555-O118", "555-O118+tag", "555-O118.test", "555-O118-test", "CEP12345-67O")) {
-            String email = local + "@example.org";
+        for (var email : List.of("555-O118@example.org", "555-O118+tag@example.org", "555-O118.test@example.org",
+                "555-O118-test@example.org", "CEP12345-67O@example.org", "555-0100 @ example.org",
+                "555-O118 [at] example.org", "555-O118 [arroba] exemplo [ponto] org", "555-O118@mail . example . org")) {
             String text = "Contact: " + email;
             for (var profile : DetectionProfile.values()) {
                 try (var scope = new Scope()) {
                     var result = scope.detectAndProtect(text, profile.detector(ignored -> List.of()));
                     var allowed = scope.referencesFor("EMAIL", email);
-                    assertThat(allowed).as("%s %s", profile, local).hasSize(1);
+                    assertThat(allowed).as("%s %s", profile, email).hasSize(1);
                     assertThat(scope.restore(result.text(), allowed)).isEqualTo(text);
                 }
             }

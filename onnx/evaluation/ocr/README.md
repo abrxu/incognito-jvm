@@ -110,13 +110,13 @@ Microsoft OpenJDK 21.0.10 and 25.0.3 produced the same scores with two processor
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | PT-BR | Performance | 32 / 7 / 28 | 82.1% | 53.3% | 64.6% | 32/60 | 4 / 24 | 3/14 | 515/1138 | 55/2439 |
 | PT-BR | Balanced | 47 / 36 / 13 | 56.6% | 78.3% | 65.7% | 54/60 | 4 / 2 | 7/14 | 44/1138 | 203/2439 |
-| PT-BR | Strict | 45 / 52 / 15 | 46.4% | 75.0% | 57.3% | 54/60 | 4 / 2 | 10/14 | 37/1138 | 558/2439 |
+| PT-BR | Strict | 46 / 49 / 14 | 48.4% | 76.7% | 59.4% | 54/60 | 4 / 2 | 10/14 | 37/1138 | 535/2439 |
 | EN | Performance | 23 / 7 / 21 | 76.7% | 52.3% | 62.2% | 23/44 | 3 / 18 | 4/14 | 431/813 | 44/3013 |
 | EN | Balanced | 29 / 43 / 15 | 40.3% | 65.9% | 50.0% | 36/44 | 5 / 3 | 9/14 | 76/813 | 156/3013 |
-| EN | Strict | 23 / 133 / 21 | 14.7% | 52.3% | 23.0% | 36/44 | 5 / 3 | 11/14 | 76/813 | 1277/3013 |
+| EN | Strict | 24 / 132 / 20 | 15.4% | 54.5% | 24.0% | 36/44 | 5 / 3 | 11/14 | 76/813 | 1269/3013 |
 
-The rules matched all 15 phones and 12 birth dates exactly. Controls flagged and excess units stayed
-unchanged in each language and profile. Balanced still left text exposed in 6 of 48 PT-BR rows and
+The rules matched all 15 phones and 12 birth dates exactly. Controls flagged stayed unchanged. Strict masked 23 fewer public units in PT-BR and eight fewer in English.
+The other profiles masked the same number of public units as before. Balanced still left text exposed in 6 of 48 PT-BR rows and
 8 of 48 English rows. Six of those rows in each language also had a detection. Review the entire
 candidate before dispatch. An independent sample is needed to measure how well the rules generalize.
 

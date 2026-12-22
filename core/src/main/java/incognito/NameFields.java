@@ -27,8 +27,7 @@ final class NameFields {
             + "(?:(?:legal|full)" + GAP + ")?name|nome" + GAP + "d[ao]" + GAP + "(?:produto|empresa))";
     private static final String LABEL_END = "\\b[\"']?" + SPACE + "[:=>]";
     // Adjacent form labels delimit a name even when a copied form loses its line breaks.
-    private static final String FIELD_LABEL = "(?iu:(?:phone|mobile|telephone|contact)" + GAP
-            + "n[o0]\\.?" + SPACE + "(?:[:=>]|(?=[(+0-9]))"
+    private static final String FIELD_LABEL = "(?iu:" + OcrFieldDetector.NEXT_FIELD
             + "|(?:" + NAME_FIELD + "|" + OTHER_NAME_FIELD
             + "|(?:(?:e[- ]?)?mail|mailing|postal|home|billing|shipping|street|delivery)" + GAP + "address"
             + "|(?:phone|mobile|telephone|contact)" + GAP + "number"
