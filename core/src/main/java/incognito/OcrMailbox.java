@@ -26,10 +26,14 @@ final class OcrMailbox {
     // A field qualifier may precede or follow the colon. Keep it out of a split local part.
     private static final String QUALIFIER = "(?:private|personal|work|business|primary|secondary|preferred"
             + "|shared|compartid[oa]|compartilhad[oa]|privad[oa]|particular|pessoal|principal|alternativ[oa]|profissional|laboral|institucional)";
+    // A consumed qualifier must not backtrack into the restoration permission.
+    private static final String SEPARATOR = GAP + "(?:" + QUALIFIER + GAP + ")?+";
+    private static final String ADDRESS_CAPTION = "é o endere[çc]o";
+    private static final String SPANISH_CAPTION = "es la (?:cuenta|direcci[oó]n)";
     // A final word such as "com" or "test" can be prose. Limit continuations to a short list.
     private static final String END = "(?=\\h{0,4}(?:\\z|\\R|[,;|)\\]}>\"'’”»]|[.?!](?=\\s|\\z))"
             + "|\\h{1,4}+(?:before|after|antes|depois|despu[eé]s|en|de|em|com|para|que|quando|cuando|hasta|ainda"
-            + "|[ey]|al|nos|[—–]|é o endere[çc]o|es la cuenta)\\h)";
+            + "|[ey]|al|nos|[—–]|" + ADDRESS_CAPTION + "|" + SPANISH_CAPTION + ")\\h)";
     private static final String SUFFIX = "(?:(?:com|org|edu|gov|net)(?:\\.br)?|mil|info|biz|io|dev|app|test)";
     private static final String SPACE = "\\h{1,3}+";
     private static final String DOT = "(?:\\.\\h{0,3}+|" + SPACE + ")";
@@ -65,10 +69,11 @@ final class OcrMailbox {
     private static final String LOST = "[\\p{L}0-9][\\p{L}\\p{M}0-9.-]{0,61}+"
             + "[+_][\\p{L}0-9][\\p{L}\\p{M}0-9.-]{2,62}\\.";
     private static final String GLYPH = "(?-i:[GQOWD])";
-    // A lowercase substitution cannot be distinguished from a public host by case.
-    // Require a direct destination cue and a long local part or a separate tag.
-    private static final String DIRECTED = "(?:\\p{L}[\\p{L}0-9.-]{0,31}+\\+[\\p{L}0-9-]{5,62}+\\."
-            + "|(?-i:\\p{Ll}{4,32}[GQ]\\p{Ll}{4,32}+)\\."
+    private static final String CASE_CHANGE = "(?-i:\\p{Ll}{4,32}[GQ]\\p{Ll}{4,32}+)\\.";
+    // A mailbox label or delivery instruction can support a tag, a likely OCR glyph,
+    // or even a lowercase 'g' between two long runs of letters.
+    private static final String CUED = "(?:\\p{L}[\\p{L}0-9.-]{0,31}+\\+[\\p{L}0-9-]{5,62}+\\."
+            + "|" + CASE_CHANGE
             + "|(?-i:\\p{Ll}{7,32}g\\p{Ll}{6,32}+)\\."
             + "|\\p{L}{2,32}+" + SPACE + GLYPH + LOWER_HOST + "\\.)";
     private static final String LABELED = "(?:" + LOST
@@ -81,28 +86,27 @@ final class OcrMailbox {
             + "|(?:(?:com|edu|gob|org|net)\\.)?(?:es|ar|cl|co|mx|pe|uy))";
     private static final Pattern SPANISH = fields(SPANISH_LABEL, SPANISH_DELIVERY, SPANISH_SUFFIX);
 
-    // With only a destination preposition, require digits and a likely OCR substitution.
-    private static final Pattern NUMBERED_DESTINATION = Pattern.compile(START + "(?:em|para|pra|to)" + SPACE
+    // A preposition alone can also introduce navigation to a numbered public host.
+    private static final Pattern NUMBERED_DESTINATION = Pattern.compile(START
+            + "(?:resposta|entrega|convite|mensagem)" + OBJECT + "em" + SPACE
             + "(\\p{L}{2,32}+[0-9]{1,5}+" + GLYPH + LOWER_HOST + DOT + SUFFIX + ")" + END);
-    // A reference to an account can precede or follow the value. A weaker cue
-    // such as "desde" still requires a marked local part and a case transition.
-    private static final Pattern ACCOUNT = account("caixa|conta|endere[çc]o(?: novo)?|uso", "é o endere[çc]o", SUFFIX);
-    private static final Pattern SPANISH_ACCOUNT = account("desde|cuenta", "es la (?:cuenta|direcci[oó]n)", SPANISH_SUFFIX);
+    // A reference to an account can precede or follow the value.
+    private static final Pattern ACCOUNT = account("caixa|conta|endere[çc]o(?: novo)?|uso", ADDRESS_CAPTION, SUFFIX);
+    private static final Pattern SPANISH_ACCOUNT = account("desde|cuenta", SPANISH_CAPTION, SPANISH_SUFFIX);
 
     private OcrMailbox() {}
 
     private static Pattern fields(String label, String delivery, String suffix) {
-        // A consumed qualifier must not backtrack into the restoration permission.
-        String separator = GAP + "(?:" + QUALIFIER + GAP + ")?+";
-        String field = label + "(?:(?:\\h{1,4}+\\p{L}{1,20}+){1,5}(?=\\h{0,4}[:=]))?+" + separator;
-        String address = "(?:" + FIRST + ")?" + SPLIT + "|" + DAMAGED + "|" + DIRECTED;
-        return Pattern.compile(START + "(?:(?:" + field + "|" + delivery + separator + ")"
+        String field = label + "(?:(?:\\h{1,4}+\\p{L}{1,20}+){1,5}(?=\\h{0,4}[:=]))?+" + SEPARATOR;
+        String address = "(?:" + FIRST + ")?" + SPLIT + "|" + DAMAGED + "|" + CUED;
+        return Pattern.compile(START + "(?:(?:" + field + "|" + delivery + SEPARATOR + ")"
                 + "((?:" + address + ")" + suffix + ")"
                 + "|" + field + "(" + LABELED + suffix + "))" + END);
     }
 
     private static Pattern account(String before, String after, String suffix) {
-        return Pattern.compile(START + "(?:(?:" + before + ")" + GAP + "(" + DAMAGED + suffix + ")" + END
+        return Pattern.compile(START + "(?:(?:" + before + ")" + SEPARATOR
+                + "((?:" + DAMAGED + "|" + CASE_CHANGE + ")" + suffix + ")" + END
                 + "|(\\p{L}{4,32}" + GLYPH + LOWER_HOST + "\\." + suffix + ")(?=\\h{1,4}" + after + "\\b))");
     }
 

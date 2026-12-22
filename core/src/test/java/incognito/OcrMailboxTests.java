@@ -98,6 +98,10 @@ class OcrMailboxTests {
             "'Buzón privado ', alba.surWcorreo.test",
             "'Correo personal: ', alba.surWcorreo.test",
             "'E-mail pessoal ', folha.sulWcaixa.org",
+            "'Conta pessoal ', arquivoQempresa.org",
+            "'Conta: profissional ', julia.rioGempresa.com.br",
+            "'Desde personal ', citaQoficina.es",
+            "'Desde privado: ', luz.azulGempresa.es",
             "'Email address for ', jo@office.org",
             "'Email address for ', jo@office org",
             "'Send to shared ', user@office org",
@@ -166,6 +170,28 @@ class OcrMailboxTests {
             assertThat(result.text()).isEqualTo(prefix + token + suffix);
             assertThat(scope.restore(token, scope.referencesFor("EMAIL", value))).isEqualTo(value);
         }
+    }
+
+    @Test
+    void overlappingAccountAndTaggedMailboxRulesKeepTheSamePermission() {
+        String prefix = "📨 Desde personal ";
+        String value = "avisos+surQempresa.org";
+        var profile = DetectionProfile.PERFORMANCE.detector(null);
+        assertScannedAddress(profile, prefix, value, ".");
+        assertScannedAddress(Detector.spanish(), prefix, value, ".");
+        assertScannedAddress(Detector.combine(profile, Detector.spanish()), prefix, value, ".");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "Go to version2Guide.org",
+            "Acesse o portal em sales2024Dashboard.com",
+            "Navegue para loja2Online.com",
+            "Ir pra loja2Online.com"
+    })
+    void leavesNumberedPublicHostsVisibleAfterAPreposition(String text) {
+        var detector = Detector.combine(DetectionProfile.PERFORMANCE.detector(null), Detector.spanish());
+        assertThat(detector.detect(text)).isEmpty();
     }
 
     @Test
