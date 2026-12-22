@@ -63,8 +63,10 @@ final class OcrFieldDetector implements Detector {
             new Field("DATE_OF_BIRTH", DATE_CUE, YEAR + DATE_GAP + DATE_PART + DATE_GAP + DATE_PART
                     + "|" + DATE_PART + DATE_GAP + DATE_PART + DATE_GAP + YEAR));
 
+    // A copied form can join a number straight to the next label. Require the mailbox itself too.
+    private static final String MAILBOX = "e-?mail\\h{0,4}[:=]\\h{0,4}" + EmailPatterns.ADDRESS;
     private static final String FOLLOWING_CUE = FIELDS.stream().map(Field::cue)
-            .collect(Collectors.joining("|", "(?=-?(?iu:", "))"));
+            .collect(Collectors.joining("|", "(?=-?(?iu:" + MAILBOX + "|", "))"));
 
     // A complete OCR value may have no real digit until after the first separator or area code.
     // Keep the shorter digit cue for other formats. NameFields matches labels case-insensitively.

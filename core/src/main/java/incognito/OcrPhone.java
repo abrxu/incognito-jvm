@@ -31,7 +31,8 @@ final class OcrPhone {
 
     // A hyphen glued to an identifier on either side of TEL can be part of a public code.
     private static final String FIELD = PREFIX + LABEL + QUALIFIER + AREA_LABEL + NUMBER;
-    private static final String START = "(?<![\\p{L}\\p{N}]-)";
+    private static final String REFERENCE = "\\b(?:sku|id|ref|code|c[oó]d(?:igo)?)";
+    private static final String START = "(?<![\\p{L}\\p{N}]-)(?<!" + REFERENCE + "\\p{Pd})";
     private static final String END = LINK + "(?!-[\\p{L}\\p{N}])" + SEPARATOR;
     static final String CUE = START + "(?:" + FIELD + "|" + REQUEST + ")" + END;
     // Verbs like Call and Dial are also surnames. Only field labels can end an adjacent name.
@@ -87,7 +88,7 @@ final class OcrPhone {
 
     // Without a label require literal country digits, an area code, and a separate last group.
     static final String INTERNATIONAL_CUE = "(?=\\+)(?<![\\p{L}\\p{M}\\p{N}_@#+.\\p{Pd}])"
-            + "(?<![0-9=+*/]\\h{0,8})(?<!\\b(?:sku|id|ref|code|c[oó]d(?:igo)?)[.\\h:#=]{1,8})";
+            + "(?<![0-9=+*/]\\h{0,8})(?<!" + REFERENCE + "[.\\h:#=]{1,8})";
     private static final String GROUP_GAP = "(?=[\\h\\p{Pd}.·\\v])" + GAP;
     private static final String FINAL_GROUP = GROUP_GAP + "(?=(?:" + DIGIT + SPACE + "){0,3}[0-9])"
             + digits(3) + "(?!" + NEXT_VALUE + ")" + SPACE + DIGIT;
