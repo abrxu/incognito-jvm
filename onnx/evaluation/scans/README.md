@@ -111,6 +111,15 @@ one US phone and one SSN gained full coverage. None of the other records changed
 The model-backed profiles had already covered those values. The rules preserve the
 observed text, including any misread characters, when authorized restoration is requested.
 
+After the mailbox boundary change (`0a3f65e`), nine records improved, all exact, from
+just two lines. Performance reached **28/25/23 PT-BR** and **26/26/23 English**. Both
+model-backed profiles reached **32/29/28 PT-BR** and **31/31/30 English**. No other
+record changed. The rules require a field or delivery cue before a split domain suffix.
+If OCR removes `@`, a mailbox label plus evidence such as a `+` tag is needed.
+A dotted domain can already be a complete address. In `dock-lease@harbor.example org`,
+the rule leaves `org` outside the existing address to preserve its restoration permission.
+This still exposes part of the original value on that reduced scan.
+
 ## Reproduce the detector comparison
 
 The [current checks](../../CHALLENGE.md#printed-ocr-evaluation) need no rendering tools.
