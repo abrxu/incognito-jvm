@@ -38,7 +38,7 @@ The unbound run uses the owner labels only for scoring. Equal spellings may refe
 
 A shared contact counts once even when it has two owners. A correction starts a new ID. Later references to the old value still count toward its original ID, including references with no binding (`?`). The annotations allow alternate spellings of one value and independent IDs for equal text. A hand-checked test refuses one of four mentions of a shared phone. That gives 3/4 by mention, 0/1 for the original number and 1/1 for its replacement.
 
-The following results use PERFORMANCE with the `f52936b` detector on the same ten regression conversations. Both binding modes gave the same attribute counts. The first column of scores (`identifiersFullyCovered`) includes singletons. Every UTF-16 unit of every mention must be masked, even if covered by several tokens. Exact type and boundaries are scored separately above.
+The following results use the `f52936b` detector on the same ten regression conversations. PERFORMANCE, BALANCED and STRICT gave the same attribute counts with and without bindings on Linux x64, JDK 21. The first column of scores (`identifiersFullyCovered`) includes singletons. Every UTF-16 unit of every mention must be masked, even if covered by several tokens. Exact type and boundaries are scored separately above.
 
 | Language | All IDs | Attribute mentions | Repeated IDs | Repeated contacts | Previous numbers | Replacement numbers |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
