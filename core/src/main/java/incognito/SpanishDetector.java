@@ -166,8 +166,10 @@ final class SpanishDetector implements Detector {
 
     // In copied forms a number label may follow a name or city with no line break.
     // Require a field separator or a plausible value after it so "Rut" remains a possible name.
+    // A period already ends the previous field, even if the next RUT is truncated by OCR.
     private static final String NUMBER_LABEL = alternatives(PHONE_LABEL, CEDULA_LABEL, ECUADORIAN_CEDULA,
-            DNI_LABEL, PERUVIAN_DNI, "n\\.?i\\.?[fe]\\.?", PASSPORT_CUE, RUC, RFC, ELECTOR, "curp", CUIT);
+            DNI_LABEL, PERUVIAN_DNI, "n\\.?i\\.?[fe]\\.?", PASSPORT_CUE, RUC, RFC, ELECTOR, "curp", CUIT,
+            "(?<=\\.)" + RUT);
     // A different field like "DNI 0..." can start like an RFC. It supplies no evidence for a RUT.
     private static final String NEXT_NUMBER = alternatives(
             NUMBER_LABEL + "(?:" + FIELD + "|" + NUMBER_VALUE

@@ -209,6 +209,16 @@ class SpanishPrintedFormTests {
     }
 
     @Test
+    void preservesPrecedingFieldsEvenWhenTheNextRutIsTruncated() {
+        for (String label : List.of("RUT 12345", "RUN 0000000", "R.U.T. 00.000", "RUT **.***")) {
+            expect("Nombre: Ana Sol." + label, new Detector.Hit("PERSON", 8, 15));
+            expect("DNI 00000000Z." + label, new Detector.Hit("DOCUMENT", 4, 13));
+        }
+        expect("Nombre: Ana Sol.rut");
+        expect("DNI 00000000Z.rut");
+    }
+
+    @Test
     void keepsNumbersIndependentAcrossSeveralRutFields() {
         String address = "Calle Sol 12, 00000 Villa Luz";
         String prefix = address + " RUT DEL TITULAR ";
