@@ -172,7 +172,8 @@ final class SpanishDetector implements Detector {
     private static final String NEXT_NUMBER = alternatives(
             NUMBER_LABEL + "(?:" + FIELD + "|" + NUMBER_VALUE
                     + "(?=[(+\\d*•]|xx|" + RFC_LETTER + "{1,4}[- ]?[\\d*•]|" + ELECTOR_NUMBER + "))",
-            RUT + "(?:" + FIELD + "|" + NUMBER_VALUE + "(?=" + RUT_VALUE + END + "))");
+            // The following dot can itself introduce a field. NUMBER_END validates it at extraction.
+            RUT + "(?:" + FIELD + "|" + NUMBER_VALUE + "(?=" + RUT_VALUE + WORD_END + "(?![.-]\\d)))");
     private static final String NEXT_BIRTH = alternatives(BIRTH_LABEL + "(?=\\d|primero)", BIRTH + FIELD);
     private static final String ADDRESS_NAME = "(?:direcci" + O + "n(?: de env" + I + "o)?|domicilio)";
     private static final String NEXT_LABEL = alternatives(

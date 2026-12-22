@@ -1,5 +1,7 @@
 package incognito;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -194,6 +196,16 @@ class SpanishPrintedFormTests {
         expect(label + "02-05-1980", name);
         expect(label + "0000000000", name);
         expect(label + "00000000Z", name);
+    }
+
+    @Test
+    void keepsAllTheFieldsWhenARutIsBetweenTwoDotSeparatedValues() {
+        for (String prefix : List.of("DNI 00000000Z.", "Nombre: Ana Sol ")) {
+            String text = prefix + "RUT 00.000.001-K.Tel: 00000000";
+            int code = prefix.length() + 4;
+            expect(text, prefix.startsWith("DNI") ? new Detector.Hit("DOCUMENT", 4, 13) : new Detector.Hit("PERSON", 8, 15),
+                    new Detector.Hit("DOCUMENT", code, code + 12), new Detector.Hit("PHONE", text.length() - 8, text.length()));
+        }
     }
 
     @Test
