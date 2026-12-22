@@ -150,6 +150,9 @@ The [first printed sample](evaluation/scans/README.md) and the
 [independent recheck](evaluation/scans/recheck/README.md) each pair 144 clean synthetic
 lines with two Tesseract readings per line. The [transfer study and replication](evaluation/scans/transfer/README.md)
 add 180 more lines, plus 56 English operational messages tested as clean text.
+The [mailbox and inventory study](evaluation/scans/field/README.md) adds 108 pilot
+lines and an independent set of 72 lines. Both sets include PT-BR and Spanish
+email addresses and English controls that resemble personal numbers.
 Use the frozen transcriptions directly.
 No OCR installation is required.
 
@@ -163,7 +166,8 @@ No OCR installation is required.
 ```
 
 Expect eight tests, zero skips, 1,152 pairs each for `scans` and `recheck`, 972 for
-`transfer` and 648 for `replication`. Without models, three tests skip. The limits for the [first study](evaluation/scans/limits.tsv)
+`transfer` and `field` individually and 648 each for `replication` and `sealed`.
+Without models, three tests skip. The limits for the [first study](evaluation/scans/limits.tsv)
 and [recheck](evaluation/scans/recheck/limits.tsv) list one-based lines allowed to be incomplete or
 trigger on controls. A dash means none. The test also bounds total exposed and excess UTF-16
 units and unmatched predictions and requires a minimum number of exact matches. Use

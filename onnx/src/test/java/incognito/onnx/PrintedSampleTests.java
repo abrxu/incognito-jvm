@@ -132,8 +132,8 @@ class PrintedSampleTests {
         try (var model = new EnglishDetector(directory)) {
             checkModel("english", model);
             var balanced = DetectionProfile.BALANCED.detector(model);
-            checkOperations("english", balanced, 16, 10, 131);
-            checkOperations("check", balanced, 12, 12, 160);
+            checkOperations("english", balanced, 16, 8, 110);
+            checkOperations("check", balanced, 12, 6, 106);
         }
     }
 
