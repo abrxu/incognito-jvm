@@ -31,6 +31,7 @@ class IncognitoSwitchAutoConfiguration {
             }
             enabled(environment, "advisor.enabled", false);
             enabled(environment, "pseudonymization.enabled", false);
+            enabled(environment, "spanish.enabled", false);
             enabled(environment, "conversation.enabled", false);
             enabled(environment, "metrics.enabled", false);
             if (enabled(environment, "onnx.enabled", false)) {

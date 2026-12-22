@@ -20,13 +20,13 @@ At startup the starter rejects old keys in configuration files, system propertie
 
 ## Feature switches
 
-Use `true` or `false` (case-insensitive) for `incognito.enabled` and the `enabled` switches for `advisor`, `pseudonymization`, `conversation`, `metrics` and `onnx`. The global switch defaults to `true`. Each feature defaults to `false`. When ONNX is enabled, the same rule applies to `incognito.onnx.metrics-enabled`, which defaults to `false`.
+Use `true` or `false` (case-insensitive) for `incognito.enabled` and the `enabled` switches for `advisor`, `pseudonymization`, `spanish`, `conversation`, `metrics` and `onnx`. The global switch defaults to `true`. Each feature defaults to `false`. When ONNX is enabled, the same rule applies to `incognito.onnx.metrics-enabled`, which defaults to `false`.
 
 An invalid value on a recognized switch stops startup, even with lazy initialization. In a properties file, aliases such as `1`, `on` or `yes` are invalid. Setting `incognito.enabled=false` leaves application beans untouched and skips validation of subordinate switches. Check the property names too. A misspelled key can leave a feature at its default.
 
 ## Local pseudonymization
 
-For local text processing, enable the `Pseudonymizer` bean and select a profile. The first two settings below are enough for built-in rules without a `ChatModel`, ONNX files or any additional beans. The remaining settings add two optional domain rules.
+For local text processing, enable the `Pseudonymizer` bean and select a profile. The first two settings below are enough for built-in rules without a `ChatModel`, ONNX files or any additional beans. The remaining settings add optional Spanish rules and two domain patterns.
 
 For a local-only application, the [minimal consumer POM](examples/local/pom.xml) excludes both `incognito-spring-ai` and `org.springframework.ai:*` on the starter. The [consumer tests](examples/local/README.md) check the resulting classpath and use the packaged bean. With the adapter excluded, local protection also works when another dependency supplies a `ChatModel`. Enabling the advisor in that setup fails startup with a missing dependency error.
 
@@ -35,6 +35,7 @@ For a local-only application, the [minimal consumer POM](examples/local/pom.xml)
 ```properties
 incognito.pseudonymization.enabled=true
 incognito.profile=performance
+incognito.spanish.enabled=true
 incognito.rules[0].type=BADGE
 incognito.rules[0].pattern=\\bEMP-[0-9]{4}\\b
 incognito.rules[1].type=LOT
@@ -48,6 +49,8 @@ incognito:
   pseudonymization:
     enabled: true
   profile: performance
+  spanish:
+    enabled: true
   rules:
     - type: BADGE
       pattern: '\bEMP-[0-9]{4}\b'
@@ -74,6 +77,12 @@ try (var scope = new Scope()) {
 | `strict` | Adds broader heuristics to `balanced`. Measure false positives on representative inputs. |
 
 The local bean is opt-in. An application-provided `Pseudonymizer` takes over local calls and owns its own policy. The guarded builder always uses the configured profile and rules independently of any custom `Pseudonymizer`. Setting `incognito.enabled=false` disables all starter auto-configuration.
+
+### Add Spanish rules
+
+Set `incognito.spanish.enabled=true` (or `INCOGNITO_SPANISH_ENABLED=true`) to add [`Detector.spanish()`](SPANISH.md) to any profile. The default is `false`. The rules run locally on every input, without language detection or a Spanish model. The `balanced` and `strict` profiles still require a local detector or provider.
+
+The switch applies to the starter's `Pseudonymizer` and [guarded builder](#guarded-builder). Enable each one separately. For example, with the settings above, `Me llamo Luz Niebla. DNI: 00000000Z. EMP-1234.` becomes `Me llamo <PERSON:…>. DNI: <DOCUMENT:…>. <BADGE:…>.` The [Spring AI test](starter/src/test/java/incognito/boot/IncognitoAdvisorAutoConfigurationTests.java) checks this template before dispatch on calls and streams. The advisor leaves tokens in model replies. For local restoration, authorize only the specific tokens needed in the issuing scope.
 
 ### Configure rules
 
@@ -107,7 +116,7 @@ DetectionRule inventoryLots() {
 }
 ```
 
-The starter runs the profile detector first, then configured patterns in list order, then `DetectionRule` beans on the same original text. Use Spring's `@Order` on the bean methods to control their sequence. Keep rules local and thread-safe, and avoid logging sensitive text. `Detector.combine` merges overlapping spans and uses `SENSITIVE` when their types differ. A rule failure blocks dispatch before `DispatchReview`.
+The starter runs the profile detector first, followed by any enabled Spanish rules, configured patterns in list order and `DetectionRule` beans on the same original text. Use Spring's `@Order` on the bean methods to control their sequence. Keep rules local and thread-safe, and avoid logging sensitive text. `Detector.combine` merges overlapping spans and uses `SENSITIVE` when their types differ. A rule failure blocks dispatch before `DispatchReview`.
 
 The `performance` profile uses built-in and contributed rules without invoking a local model. The `balanced` and `strict` profiles require a local detector from ONNX, a named provider or the application. Registering a `DetectionRule` leaves ONNX auto-configuration active when enabled. Registering a standalone `Detector` selects a custom local detector instead. Injecting the raw `Detector` bypasses this composition.
 

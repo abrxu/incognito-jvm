@@ -13,6 +13,12 @@
       "defaultValue": false
     },
     {
+      "name": "incognito.spanish.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Add Spanish field and contact rules to the selected profile for the auto-configured Pseudonymizer and guarded builder.",
+      "defaultValue": false
+    },
+    {
       "name": "incognito.metrics.enabled",
       "type": "java.lang.Boolean",
       "description": "Record detection time and final span counts for the auto-configured Pseudonymizer and guarded builder in the application's unique or primary Micrometer registry.",
