@@ -42,6 +42,11 @@ class IncognitoSwitchAutoConfiguration {
 
     private static boolean enabled(Environment environment, String suffix, boolean defaultValue) {
         var key = "incognito." + suffix;
+        // Check presence without resolving or echoing the misspelled property's value.
+        var typo = key.replace("enabled", "enable");
+        if (environment.containsProperty(typo)) {
+            throw new IllegalStateException("Replace " + typo + " with " + key);
+        }
         var value = environment.getProperty(key, Boolean.toString(defaultValue));
         if (!"true".equalsIgnoreCase(value) && !"false".equalsIgnoreCase(value)) {
             throw new IllegalStateException(key + " must be true or false");

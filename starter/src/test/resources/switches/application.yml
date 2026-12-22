@@ -1,0 +1,6 @@
+incognito:
+  pseudonymization:
+    enabled: true
+  profile: performance
+  spanish:
+    enable: true
