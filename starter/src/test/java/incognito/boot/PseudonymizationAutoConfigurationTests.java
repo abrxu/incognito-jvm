@@ -1,6 +1,7 @@
 package incognito.boot;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
@@ -18,6 +19,7 @@ import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.FilteredClassLoader;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.core.env.SystemEnvironmentPropertySource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -331,6 +333,44 @@ class PseudonymizationAutoConfigurationTests {
                 .run(context -> assertThat(context.getStartupFailure()).rootCause()
                         .hasMessageContaining("incognito.profile=" + profile)
                         .hasMessageContaining("incognito.Detector"));
+    }
+
+    @Test
+    void rejectsUnresolvedPatternPlaceholdersBeforeOpeningAProvider() {
+        var opens = new AtomicInteger();
+        var configured = enabled.withBean(ModelProvider.class, () -> new TestProvider("local", opens))
+                .withPropertyValues("incognito.model.provider=local", "incognito.model.name=employee-v2",
+                        "incognito.rules[0].type=LOT", "incognito.rules[0].pattern=LOT-[A-Z]{3}",
+                        "incognito.rules[1].type=BADGE", "incognito.rules[1].pattern=PRIVATE-[${badge.digits}]{4}");
+        configured.run(context -> assertThat(context.getStartupFailure()).rootCause()
+                .hasMessageContaining("incognito.rules[1].pattern")
+                .hasMessageNotContaining("PRIVATE-").hasMessageNotContaining("badge.digits"));
+        assertThat(opens).hasValue(0);
+        configured.withPropertyValues("badge.digits=0-9").run(context -> {
+            assertThat(context).hasNotFailed();
+            try (var scope = new Scope()) {
+                var result = context.getBean(Pseudonymizer.class).protect(scope, "PRIVATE-1234 LOT-XYZ");
+                assertThat(result.text()).matches("<BADGE:[0-9a-f]{32}> <LOT:[0-9a-f]{32}>");
+            }
+        });
+        assertThat(opens).hasValue(1);
+    }
+
+    @Test
+    void appliesPlaceholderChecksToRulesSuppliedViaEnvironmentVariables() {
+        var rules = enabled.withPropertyValues("incognito.profile=performance")
+                .withInitializer(context -> context.getEnvironment().getPropertySources().addFirst(
+                        new SystemEnvironmentPropertySource("systemEnvironment", Map.of(
+                                "INCOGNITO_RULES_0_TYPE", "LOT",
+                                "INCOGNITO_RULES_0_PATTERN", "PRIVATE-[${lot.range}]{3}"))));
+        rules.run(context -> assertThat(context.getStartupFailure()).rootCause()
+                .hasMessageContaining("incognito.rules[0].pattern").hasMessageNotContaining("PRIVATE-"));
+        rules.withPropertyValues("lot.range=A-Z").run(context -> {
+            try (var scope = new Scope()) {
+                assertThat(context.getBean(Pseudonymizer.class).protect(scope, "PRIVATE-XYZ").text())
+                        .matches("<LOT:[0-9a-f]{32}>");
+            }
+        });
     }
 
     @Test

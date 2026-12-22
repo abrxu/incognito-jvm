@@ -48,14 +48,28 @@ class DetectionConfiguration {
                 checkPlaceholders("model.provider");
                 checkPlaceholders("model.name");
             }
+            if ("true".equalsIgnoreCase(environment.getProperty("incognito.advisor.enabled"))) {
+                requireResolved("advisor.trusted-system-prompt");
+            }
             var configured = new ArrayList<Detector>();
             if (settings.spanish().enabled()) {
                 configured.add(Detector.spanish());
             }
             for (int i = 0; i < settings.rules().size(); i++) {
+                requireResolved("rules[" + i + "].pattern");
                 configured.add(settings.rules().get(i).compile(i));
             }
             this.rules = List.copyOf(configured);
+        }
+
+        private void requireResolved(String key) {
+            try {
+                checkPlaceholders(key);
+            }
+            catch (IllegalArgumentException unresolved) {
+                // The cause can include the original pattern or prompt.
+                throw new IllegalStateException("Resolve placeholders in incognito." + key);
+            }
         }
 
         void checkPlaceholders(String key) {
