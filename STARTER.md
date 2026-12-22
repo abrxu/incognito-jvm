@@ -96,6 +96,14 @@ Rules are additive and apply when the starter creates the local bean or the guar
 
 Provide a dedicated ChatModel without default tools, history or context injection. Spring Boot discovers ProtectedChat and ProtectedTools when there is one candidate or one primary candidate. Inject these beans explicitly. Existing user-defined adapters take precedence. By default the ordinary ChatClient and direct ChatModel calls bypass these adapters. Enable the [guarded builder](ADVISOR.md) to integrate protection into ordinary ChatClient calls and streams. Keep each Scope local to a request or authenticated conversation and close it at the end.
 
+### Reviewed free text
+
+Inject `incognito.boot.DetectionPolicy` alongside `ProtectedChat`. Pass `policy.detector()` to `callReviewed` or `streamReviewed` with the original text, a request scope and your local approval predicate. See [calls and streams with and without Boot](USAGE.md#reviewed-free-text) and the [packaged consumer](examples/boot/src/test/java/example/NamedModelTest.java).
+
+The starter provides one policy when it creates the [local pseudonymizer](#local-pseudonymization) or the [guarded builder](#guarded-builder). For explicit reviewed calls alone, enable `incognito.pseudonymization.enabled=true` and choose a profile. If your application supplies its own `Pseudonymizer`, only the guarded builder activates the starter policy. A `ChatModel`, ONNX or rules alone leave it inactive.
+
+The policy shares the configured profile, local model where applicable, Spanish and domain rules, and optional detection metrics. A raw `Detector` bean represents the local model and can be absent with `performance` or a named provider. Registering `policy.detector()` as another `Detector` bean would interfere with local model selection. The adapter still adds its baseline checks and requires explicit approval for each request. Enabling detection alone leaves ordinary chat calls unguarded.
+
 ## Guarded builder
 
 The [existing application example](examples/boot/README.md) checks the actual messages delivered before and after enabling the guard, including what happens to a pre-existing system instruction. Check every client creation path before adopting the starter.
@@ -247,6 +255,8 @@ The store keeps sensitive mappings in JVM memory. Call `store.remove(principal, 
 ## Updating a local build
 
 The examples stage each checkout in its own Maven repository. Keep the Spring Boot 3 and 4 builds in separate checkouts. They require different major versions of Spring AI. Replace the old snapshot coordinates in your application with the group and version above. Build the host against the matching framework line.
+
+Existing reviewed calls keep using the detector you pass. To adopt the configured rules, inject [`DetectionPolicy`](#reviewed-free-text) and pass `policy.detector()` at each call site.
 
 Earlier builds ignored the `.enable` spelling on [feature switches](#feature-switches). Before upgrading, rename keys such as `incognito.advisor.enable` to `incognito.advisor.enabled` and `INCOGNITO_SPANISH_ENABLE` to `INCOGNITO_SPANISH_ENABLED`. If both spellings are present, remove the incorrect one from every active source. Confirm which features you intend to enable before restarting.
 

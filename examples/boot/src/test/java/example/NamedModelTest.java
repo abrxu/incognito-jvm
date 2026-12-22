@@ -7,9 +7,11 @@ import example.ClinicConsumerTest.LocalModel;
 import incognito.Detector;
 import incognito.ModelProvider;
 import incognito.Scope;
+import incognito.boot.DetectionPolicy;
 import incognito.boot.Pseudonymizer;
 import incognito.springai.DispatchRejectedException;
 import incognito.springai.DispatchReview;
+import incognito.springai.ProtectedChat;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.ai.chat.client.ChatClient;
@@ -91,7 +93,14 @@ class NamedModelTest {
 
             assertEquals("OK", client.prompt().user(APPROVED).call().content());
             assertEquals("OK", client.prompt().user(APPROVED).stream().content().blockLast(Duration.ofSeconds(10)));
-            assertEquals(2, model.received.size());
+            var chat = app.getBean(ProtectedChat.class);
+            var detector = app.getBean(DetectionPolicy.class).detector();
+            var review = app.getBean(DispatchReview.class);
+            try (var scope = new Scope()) {
+                chat.callReviewed(scope, APPROVED, detector, review::approve);
+                chat.streamReviewed(scope, APPROVED, detector, review::approve).blockLast(Duration.ofSeconds(10));
+            }
+            assertEquals(4, model.received.size());
             for (var messages : model.received) {
                 assertEquals(1, messages.size());
                 assertTrue(messages.getFirst().matches(TEMPLATE));
