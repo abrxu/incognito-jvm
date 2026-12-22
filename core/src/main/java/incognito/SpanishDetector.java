@@ -1,5 +1,6 @@
 package incognito;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.StringJoiner;
 import java.util.regex.Pattern;
@@ -57,14 +58,10 @@ final class SpanishDetector implements Detector {
             + "|direcci" + O + "n de env" + I + "o)" + FIELD
             + "|" + NUMBER_LABEL + "(?:" + FIELD + "|" + VALUE + "(?=[(+\\d]|" + RFC_LETTER + "{1,4}[- ]?\\d)))";
     private static final String PART_END = "(?:(?=\\." + NEXT_LABEL + ")|(?![+%]|" + SPACE + "[:=])" + END + ")";
-    private static final String PERSON_PART = "(?!" + NEXT_LABEL + ")"
-            + "(?!(?:pendiente|desconocid[oa]|no|sin|null)" + WORD_END + ")"
-            + "(?-i:(?:\\p{Lu}\\.?" + GAP + "){0,2}" + NameFields.NAME_PART + ")" + PART_END;
     // Reject the whole file name before a name match can stop just short of the extension.
     private static final String FILE = "(?-i:(?:" + NameFields.NAME_PART + GAP + "){1,5}" + NameFields.NAME_PART + ")"
             + "\\.(?!" + NEXT_LABEL + ")[a-z0-9]{2,5}" + END;
     private static final String PARTICLE = "(?:(?:del|de(?:" + GAP + "l[ao]s?)?)" + GAP + ")?";
-    private static final String PERSON = PARTICLE + PERSON_PART + "(?:" + GAP + PARTICLE + PERSON_PART + "){0,5}";
 
     // Require a named street or a numbered street with a # marker, then a house number.
     private static final String STREET = "(?:(?:calle|avenida|av\\.?|paseo|plaza|camino|carrera|pasaje)"
@@ -81,6 +78,60 @@ final class SpanishDetector implements Detector {
             + "\\.?" + GAP + "(?:\\d{1,4}[a-z]?|[a-z])|\\d{1,2}\\.?[ºª°]" + SPACE + "[a-z])\\b){0,2}";
     private static final String ADDRESS = STREET + "(?:" + STREET_NAME + "|\\d{1,3}[a-z]?(?=" + GAP + "#))"
             + SEPARATOR + HOUSE + "(?!" + DISTANCE + ")" + UNIT + "(?:," + SPACE + "\\d{5}" + GAP + CITY + ")?";
+
+    private static final String ROLE = "(?:client[ea]|titular(?:" + JOIN + "de" + JOIN + "la" + JOIN + "cuenta)?"
+            + "|paciente|solicitante|beneficiari[oa]|pasajer[oa]"
+            + "|destinatari[oa]|remitente|asesora?|agente|representante" + JOIN + "legal"
+            + "|persona" + JOIN + "de" + JOIN + "contacto)";
+    // A role can end a public label such as "Referencia de cliente" or "Servicio al cliente".
+    private static final String PERSON_FIELD = "(?:" + NAME + "|(?:primer|segundo)" + JOIN + "(?:nombre|apellido)"
+            + "|nombres?(?:" + JOIN + "completos?)?" + JOIN + "(?:del|de(?:" + JOIN + "la)?)"
+            + JOIN + "(?:" + ROLE + "|contacto)"
+            + "|(?<!(?:del?|al)" + GAP + ")(?:" + ROLE + "|contacto|firma)|(?:atendid[oa]|firmado)" + JOIN + "por)";
+    private static final String SPEAKER = "(?:" + INTRO + "|" + ROLE + GAP + "(?:se llama|es)"
+            + "|(?:te|les?|nos)" + GAP + "(?:atiende|escribe|habla|saluda)|me" + GAP + "atendi" + O + ")";
+    private static final String SIGN_OFF = "(?:atentamente|atte\\.?|cordialmente|saludos(?: cordiales)?|un saludo|gracias)"
+            + SPACE + "(?:[,:]" + GAP + "|[,:]?" + SPACE + "\\R" + SPACE + ")";
+    private static final String COURTESY = "(?:sr(?:a|ta)?\\.?|señor(?:a|ita)?)";
+    private static final String TITLE = "(?:(?:(?:el|la)" + GAP + ")?(?:" + COURTESY + "|dra?\\.?|don|doña|dña\\.)"
+            + GAP + ")?+";
+    private static final String OTHER_CUE = "(?:(?:soy|a nombre de|a la atenci" + O + "n de|firmado por|fdo\\.?"
+            + "|(?:habl|contact)" + E + " con|(?<!" + STREET + "(?:de" + GAP + ")?)(?:el|la)" + GAP + COURTESY
+            + ")" + AFTER_VERB + "|" + SIGN_OFF + ")";
+
+    // Stop at fields, references and street names without changing how cities end.
+    private static final String NEXT_PERSON_FIELD = "(?:" + PERSON_FIELD + "|" + PHONE + ")" + FIELD
+            + "|(?:ref|referencia|pedido|lote|folio|ticket|caso|c" + O + "digo|correo|e-?mail|direcci" + O + "n|domicilio)"
+            + WORD_END + "|" + STREET + "(?=" + PARTICLE + "(?-i:\\p{Lu})|\\d)";
+    private static final String NOT_PERSON = "(?:pendiente|desconocid[oa]|no|sin|null|por|ver|escrib(?:[ae]|ir)"
+            + "|introduzca|introducir|ingres(?:e|ar)|indique|complet(?:e|ar)|rellen(?:e|ar)|el|la|un[ao]?"
+            + "|cliente|usuario|plan|producto|empresa|equipo|servicio|soporte|atenci" + O + "n"
+            + "|(?:mesa|centro) de ayuda|firma digital)" + WORD_END;
+    private static final String INITIALS = "(?-i:(?:\\p{Lu}\\p{M}{0,3}(?:\\." + SPACE + "|" + GAP + ")){1,2}+)";
+    private static final String PERSON_PART = "(?!" + NEXT_LABEL + "|" + NEXT_PERSON_FIELD + "|" + NOT_PERSON + ")"
+            + PARTICLE + "(?-i:" + NameFields.NAME_PART + ")" + PART_END;
+    // A suffix such as "S. A." can instead be two initials before a surname.
+    private static final String COMPANY = "(?:s\\.?\\h?[al]|sas|srl|ltda)\\.?+" + WORD_END
+            + "(?!" + GAP + "(?-i:\\p{Lu}))";
+    private static final Pattern PERSON = Pattern.compile("(?iu)" + START
+            + "(?:" + PERSON_FIELD + FIELD + "|" + SPEAKER + AFTER_VERB
+            + "|(?<other>" + OTHER_CUE + ")(?!del?" + GAP + "))"
+            + TITLE + "(?!" + FILE + ")(?<name>(?<initial>" + INITIALS + ")?+" + PERSON_PART
+            + "(?<more>" + GAP + "(?!" + COMPANY + ")(?:" + INITIALS + ")?+" + PERSON_PART + "){0,5}+)"
+            + "(?!,?" + GAP + COMPANY + ")");
+
+    private static List<Hit> people(String text) {
+        var matches = PERSON.matcher(text);
+        var names = new ArrayList<Hit>();
+        while (matches.find()) {
+            // "Soy" and sign-offs can introduce roles and teams. Require a second part or initial.
+            if (matches.start("other") >= 0 && matches.start("initial") < 0 && matches.start("more") < 0) {
+                continue;
+            }
+            names.add(new Hit("PERSON", matches.start("name"), matches.end("name")));
+        }
+        return names;
+    }
 
     // National numbers need a phone cue. A recognized international prefix supplies its own context.
     private static final String PHONE_SEP = "[.\\h-]?";
@@ -121,7 +172,7 @@ final class SpanishDetector implements Detector {
             field("DOCUMENT", "rfc", RFC_LETTER + "{3,4}\\d{6}[a-z0-9]{3}"),
             field("PASSPORT", "pasaporte", "(?:[a-z]{1,3}-?\\d{5,9}|\\d{6,10})"),
             field("DATE_OF_BIRTH", BIRTH, "(?:" + BirthDateDetector.NUMERIC + "|" + WRITTEN_DATE + ")"),
-            match("PERSON", "(?:" + NAME + FIELD + "(?!" + FILE + ")|" + INTRO + AFTER_VERB + ")(" + PERSON + ")"),
+            SpanishDetector::people,
             match("ADDRESS", "(" + ADDRESS + ")" + END),
             international("53|50[2-7]|591|598", national(8, 8)),
             international("34|51|56|593|595", national(9, 9)),

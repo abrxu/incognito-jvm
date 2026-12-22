@@ -44,7 +44,7 @@ For framework configuration, see [Spring Boot](STARTER.md) and [Quarkus](QUARKUS
 
 | Type | Selected cues and formats | Synthetic example |
 | --- | --- | --- |
-| `PERSON` | Capitalized names, including particles and two surnames, after personal fields or introductions | `Nombre completo: Inés de la Bruma Sol` |
+| `PERSON` | Capitalized names with initials, particles or two surnames in personal fields, introductions and service messages. After `soy` or a sign-off, the rules require a second part or an initial. | `Nombre completo: Inés de la Bruma Sol`, `Le atiende Luz M. del Río` |
 | `DOCUMENT` | Labeled DNI, NIF, NIE, cédula, RUT, RUN, CUIT, CUIL, CURP and RFC formats | `NIE n.º X-0000000-R`, `RUT: 00.000.005-K` |
 | `PASSPORT` | A passport label followed by digits or a short letter prefix and digits | `Pasaporte número ZZZ000007` |
 | `DATE_OF_BIRTH` | Birth cues with numeric dates or Spanish month names and a four-digit year | `Nací el 7 de septiembre de 1991` |
