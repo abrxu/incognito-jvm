@@ -49,9 +49,10 @@ final class OcrPhone {
 
     // "Time" often heads the next form field, including the Portuguese word for team.
     private static final String CLOCK = WORD_GAP + "\\d[:hH][0-5]\\d(?!\\d)";
-    private static final String FREQUENCY = "(?:per|a|each|every|only|today|tonight|tomorrow|yesterday)";
-    static final String NEXT_VALUE = "(?:" + CLOCK + "|" + WORD_GAP + "\\d" + WORD_GAP
-            + "(?iu:times|vez|vezes|time(?=" + WORD_GAP + FREQUENCY + "\\b|" + SPACE + "(?:$|[.,;!?])))\\b)";
+    private static final String TIME_FIELD = "(?:" + WORD_GAP + "(?:zone|of|respons[áa]vel)\\b"
+            + "|(?:" + WORD_GAP + "[\\p{L}\\p{M}]{1,20}+){0,3}" + SPACE + "[:=])";
+    static final String NEXT_VALUE = "(?:" + CLOCK + "|" + WORD_GAP + "(?iu:\\d" + WORD_GAP
+            + "(?:times|vez|vezes)|1" + WORD_GAP + "time(?!" + TIME_FIELD + "))\\b)";
     private static final String LAST = digits(3) + "(?!" + CLOCK + ")" + SPACE + DIGIT;
     private static final String BR_COUNTRY = "(?:(?:[0Oo]{2}" + SPACE + ")?5" + SPACE + "5|"
             + optionallyParenthesized("\\+" + SPACE + "[5S]" + SPACE + "[5S]") + ")";

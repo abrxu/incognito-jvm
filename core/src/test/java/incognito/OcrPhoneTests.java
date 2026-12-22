@@ -187,7 +187,8 @@ class OcrPhoneTests {
         for (var profile : DetectionProfile.values()) {
             var detector = profile.detector(ignored -> List.of());
             for (String line : List.of("Telephone: 555-O12 3", "Phone: (2O2) 555-O12 3", "Fone: 38O4-5O0 8",
-                    "Phone: 1 2O2 555 O12 3", "Fone: 2I 9 9780 112 3", "+1 2O2 555 O12 3")) {
+                    "Phone: 1 2O2 555 O12 3", "Fone: 2I 9 9780 112 3", "Fone: 2I 9 9780 112 1",
+                    "+1 2O2 555 O12 3", "+1 2O2 555 O12 1")) {
                 int start = line.startsWith("+") ? 0 : line.indexOf(": ") + 2;
                 var phone = new Detector.Hit("PHONE", start, line.length());
                 for (String next : List.of(" Time of call: 10:00", " Time Zone: ET", " Time: 9:00",
@@ -228,11 +229,13 @@ class OcrPhoneTests {
                         new Detector.Hit("ADDRESS", text.indexOf(address), text.length()));
             }
         }
-        String command = "Call 2O9 555 1234";
-        for (String count : List.of(" 1 time per day", " 1 time today", " 1 time only", " 1 time.",
-                " 2 times daily", " 2 vezes por dia")) {
-            assertThat(DetectionProfile.PERFORMANCE.detector(null).detect(command + count))
-                    .as(count).containsExactly(new Detector.Hit("PHONE", 5, command.length()));
+        for (String command : List.of("Call 2O9 555 1234", "Call 209 555 1234")) {
+            for (String count : List.of(" 1 time per day", " 1 time today", " 1 time only", " 1 time.",
+                    " 1 time daily", " 1 time weekly", " 1 time before noon", " 1 time last week",
+                    " 1 time if possible", " 2 times daily", " 2 vezes por dia")) {
+                assertThat(DetectionProfile.PERFORMANCE.detector(null).detect(command + count))
+                        .as(command + count).containsExactly(new Detector.Hit("PHONE", 5, command.length()));
+            }
         }
     }
 
