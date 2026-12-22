@@ -59,6 +59,7 @@ For a domain-specific identifier, see the [policy number example](examples/plain
 | `PASSPORT` | A passport label followed by digits or a short letter prefix and digits. A space after the prefix requires uppercase letters | `Pasaporte número ZZZ000007` |
 | `DATE_OF_BIRTH` | Birth declarations, corrections and short answers with numeric dates or Spanish month names. A written month also allows a two-digit year after `del`. | `Nací el 7 de septiembre de 1991`, `¿Cuándo nació? El 3 de mayo del 58` |
 | `PHONE` | A phone cue and 8–11 digits including masked digits, or a supported international prefix and matching length | `Móvil: 600 00 00 00`, `+52 (55) 0000 0005` |
+| `EMAIL` | Spanish dictation with `arroba` or `punto`, including bracketed separators and selected regional endings | `Correo electrónico: luna [arroba] biblioteca [punto] org`, `ana punto sol arroba ejemplo punto com punto mx` |
 | `ADDRESS` | A named street and house number, or a numbered street with a house marker. May include units, a labeled neighborhood, a postal code and a capitalized locality on the same line. Without a postal code, a locality needs a preceding comma and a clear ending. | `Calle de la Nube, 12, piso 3`, `Cra. 7A # 12-34, apto. 5, Barrio Azul, Villa Luz` |
 
 The international phone rule accepts `+34`, `+51`, `+52`, `+53`, `+54`, `+56`, `+57`, `+58`, `+502` through `+507`, `+591`, `+593`, `+595` and `+598`. The rules check shapes. They do not verify checksums, calendar validity, phone assignments or the existence of an address.
@@ -79,6 +80,28 @@ A phone cue can be a field such as `telefono_movil` or a phrase such as `Puedes 
 For supported document, passport and phone formats, the rules accept `*`, `•` and `X` or `x` in place of individual digits. For example, `DNI: ***0000**` and `Cel: 000 *** 000` protect the complete values, including the masks. A shortened value or one with no visible digits can escape detection. Abbreviated labels such as `C.C.` can also introduce unrelated codes.
 
 [Contact tests](core/src/test/java/incognito/SpanishContactTests.java) cover these formats and numeric mailboxes. With `PERFORMANCE` and the Spanish rules, `Tel: 0000000000+tag@example.org` yields one `EMAIL` hit. A mailbox containing eleven consecutive digits can already match the baseline CPF rule and produce `SENSITIVE` before the Spanish rules run.
+
+[Dictated email tests](core/src/test/java/incognito/SpanishSpokenEmailTests.java) show how to protect
+the whole address with one token and restore its original spelling. Keep the profile for literal
+addresses such as `luna@example.org`. The Spanish rule handles mixed forms such as
+`luna@ejemplo punto org` on a single line. It checks selected endings such as `org`, `es` and `mx`
+to avoid interpreting `punto final` or `punto pdf` as a domain ending. It can miss unfamiliar
+endings, letter-by-letter dictation and addresses split across lines.
+
+A complete literal address ends before a spoken `punto`. In `ana@ejemplo.org punto juan@otro.org`,
+the two mailboxes get independent permissions. This leaves `punto mx` outside the token in
+`ana@ejemplo.com punto mx`. Dictating the full domain as `ana arroba ejemplo punto com punto mx`
+protects the regional suffix too. To make the boundary clear in a list of dictated addresses,
+separate them with a comma. A word like `me` after `punto` can be a domain ending or the start
+of another mailbox.
+
+An explicit document or passport field can overlap a dictated address. For example,
+`RUT: 00.000.000-K arroba correo punto cl` produces one `SENSITIVE` token so an email-only
+policy cannot disclose the identifier. The existing behavior for literal mailboxes stays the same.
+
+In `Tel: 0000000000+alta arroba ejemplo punto org`, the Spanish rule recognizes the whole
+address. Performance independently identifies the digits as a phone number. Combining them
+produces one `SENSITIVE` token, so an email-only disclosure policy cannot restore it.
 
 ## Check your messages
 

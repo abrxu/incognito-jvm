@@ -8,6 +8,11 @@ permissions:
 jobs:
   starter:
     runs-on: ubuntu-latest
+    env:
+      MAVEN_ARGS: >-
+        -Daether.connector.http.retryHandler.count=4
+        -Daether.connector.http.retryHandler.interval=10000
+        -Daether.connector.http.retryHandler.intervalMax=60000
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
