@@ -18,6 +18,7 @@ class PseudonymizerOverrideTests {
     @RegisterExtension
     static final QuarkusExtensionTest application = new QuarkusExtensionTest()
             .withApplicationRoot(archive -> archive.addClass(ApplicationPseudonymizer.class))
+            .overrideConfigKey("quarkus.incognito.spanish.enabled", "true")
             .overrideConfigKey("quarkus.incognito.profile", "balanced");
 
     @Singleton
@@ -41,7 +42,8 @@ class PseudonymizerOverrideTests {
     void skipsDefaultStartupValidationWhenTheApplicationProvidesItsOwnPseudonymizer() {
         assertThat(producer.creations).isZero();
         try (var scope = new Scope()) {
-            assertThat(pseudonymizer.get().protect(scope, "demo@example.org").tokens()).hasSize(1);
+            var result = pseudonymizer.get().protect(scope, "DNI: 12345678Z, demo@example.org");
+            assertThat(result.text()).matches("DNI: 12345678Z, <EMAIL:[0-9a-f]{32}>");
         }
         assertThat(producer.creations).isOne();
     }
