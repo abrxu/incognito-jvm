@@ -108,7 +108,7 @@ final class ObfuscationDetector implements Detector {
         return Detector.combine(ignored -> hits.stream().map(view::original).toList()).detect(raw);
     }
 
-    private static String separator(String symbol, String words) {
+    static String separator(String symbol, String words) {
         String word = "(?:" + words + ")";
         return "(?:" + SPACE + "(?:" + (symbol.isEmpty() ? "" : symbol + "|") + "\\[" + SPACE + word + SPACE + "\\]|\\(" + SPACE + word + SPACE
                 + "\\)|\\{" + SPACE + word + SPACE + "\\})" + SPACE + "|\\h{1,8}" + word + "\\h{1,8})";
