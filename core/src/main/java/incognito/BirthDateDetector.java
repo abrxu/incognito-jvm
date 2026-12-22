@@ -28,6 +28,7 @@ final class BirthDateDetector implements Detector {
     private static final String MONTH_NUMBER = "(?:" + UNIT + "|dez|onze|doze|0?[1-9]|1[0-2])";
     private static final String PORTUGUESE = PT_DAY + "(?: de " + PT_MONTH + "| do " + MONTH_NUMBER
             + ") de (?:" + YEAR + "|" + SPOKEN_YEAR + "|" + TWO_DIGITS + ")";
+    static final String VALUE = "(?:" + NUMERIC + "|" + PORTUGUESE + "|" + ENGLISH + ")";
     private static final String JOIN = "(?:[_-]|\\h{1,4}+)?";
     // Qualify field labels with a person role, without skipping arbitrary words or another field.
     private static final String PT_FIELD = "(?:(?:dia|data)" + JOIN + "(?:de" + JOIN + ")?)?nasc(?:im(?:ento)?|\\.)?"
@@ -41,10 +42,13 @@ final class BirthDateDetector implements Detector {
     private static final String CUE = "(?:" + FIELD + "|(?:nasci|nascid[oa]|nasceu|nacid[oa]|anivers[áa]rio|birthday|born)\\b)";
     private static final String LINK = "(?:(?:\\h{1,4}+(?:de|da|do|dela|dele|el|foi|consta|como|teste|test|marquei|registrad[oa]|"
             + "correç[ãa]o|corrigid[ao]|correction|corrected|is|was|as|é|em|para|on|to)){0,4}"
-            + "|[^\\d\\r\\n]{1,48}\\b(?:should (?:be|read)|corrected to|corret[ao] [eé]))[\\h:=,#\"'>–—-]{1,8}+";
+            + "|[^\\d\\v.!?;]{1,48}(?:[.!?]" + GAP + "(?:it|a)" + GAP + ")?"
+            + "\\b(?:should (?:be|read)|corrected to|corret[ao] [eé]))[\\h:=,#\"'>–—-]{1,8}+";
+    // A copied form can use a hyphen before a time or a neighboring field, e.g. "1978-SSN:".
+    private static final String NEXT_CELL = "-(?:\\d{1,2}[:h]\\d{2}|[\\p{L}.]{1,24}" + SPACE + "[:=])";
     private static final Pattern LABELED = Pattern.compile("(?iu)\\b" + CUE + "(?:" + LINK + "|" + LEADER + ")"
-            + "(" + NUMERIC + "|" + PORTUGUESE + "|" + ENGLISH + ")"
-            + "(?=T\\d{2}:|(?![\\p{L}\\p{M}\\p{N}_]|-[\\p{L}\\p{N}]))");
+            + "(" + VALUE + ")"
+            + "(?=T\\d{2}:|" + NEXT_CELL + "|(?![\\p{L}\\p{M}\\p{N}_]|-[\\p{L}\\p{N}]))");
 
     @Override
     public List<Hit> detect(String text) {

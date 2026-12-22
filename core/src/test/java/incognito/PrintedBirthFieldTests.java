@@ -45,6 +45,35 @@ class PrintedBirthFieldTests {
     }
 
     @Test
+    void keepsASurnameBeforeAnUnrelatedNumber() {
+        String prefix = "Nome completo: ";
+        for (String tail : List.of("300", "1ª via", "1.234,50", "212 912 3456")) {
+            String name = "Davi Nascimento";
+            String text = prefix + name + " ............ " + tail;
+            for (var profile : DetectionProfile.values()) {
+                assertThat(profile.detector(ignored -> List.of()).detect(text)).as("%s %s", profile, tail)
+                        .contains(new Detector.Hit("PERSON", prefix.length(), prefix.length() + name.length()));
+            }
+        }
+    }
+
+    @Test
+    void separatesWordDatesFromThePreviousName() {
+        String english = "Full Name: Eva Date of Birth of Applicant: ";
+        String portuguese = "Nome completo: Eva Data de nascimento da paciente por extenso: ";
+        for (var profile : DetectionProfile.values()) {
+            var detector = profile.detector(ignored -> List.of());
+            for (String label : List.of(english, portuguese)) {
+                String text = label + (label.equals(english) ? "July 14, 1987" : "seis de abril de 1978");
+                int name = label.indexOf("Eva");
+                assertThat(detector.detect(text)).as("%s %s", profile, label).containsExactly(
+                        new Detector.Hit("PERSON", name, name + 3),
+                        new Detector.Hit("DATE_OF_BIRTH", label.length(), text.length()));
+            }
+        }
+    }
+
+    @Test
     void keepsNeighboringLabelsAndValuesSeparate() {
         String label = "Nome completo: Eva Data de nascimento da paciente ............ ";
         String date = "0B/O5/1992";
@@ -67,6 +96,33 @@ class PrintedBirthFieldTests {
                 assertThat(detector.detect(label + email + ".")).as("%s %s", profile, email)
                         .containsExactly(new Detector.Hit("EMAIL", label.length(), label.length() + email.length()));
             }
+        }
+    }
+
+    @Test
+    void protectsBirthBeforeAHyphenAndTheNextField() {
+        for (String text : List.of("Born 24 June 1978-SSN: 000-54-1274", "DOB: 12/09/1978-CPF: 000.008.999-55",
+                "DOB: I2/O9/1978-CPF: 000.008.999-55", "DOB: 12/09/1978-18:00")) {
+            int end = text.indexOf('-');
+            for (var profile : DetectionProfile.values()) {
+                var hits = profile.detector(ignored -> List.of()).detect(text);
+                assertThat(hits).as("%s %s", profile, text).contains(new Detector.Hit("DATE_OF_BIRTH", 5, end));
+                if (text.contains("-CPF")) {
+                    assertThat(hits).contains(new Detector.Hit("CPF", end + 6, text.length()));
+                } else if (text.contains("-SSN")) {
+                    assertThat(hits).contains(new Detector.Hit("SSN", end + 6, text.length()));
+                }
+            }
+        }
+    }
+
+    @Test
+    void doesNotTreatACorrectionToTheNextFieldAsABirthDate() {
+        var rules = DetectionProfile.PERFORMANCE.detector(null);
+        for (String text : List.of("D.O.B. of insured (MM/DD/YYYY): missing. Issue date should be 11/17/2022",
+                "Nascimento do titular: em branco. A data de emissão correta é 02/03/2024",
+                "DOB: not provided; appointment date corrected to July 15, 2024")) {
+            assertThat(rules.detect(text)).as(text).isEmpty();
         }
     }
 

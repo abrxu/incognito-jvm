@@ -24,6 +24,11 @@ final class OcrFieldDetector implements Detector {
         Field(String type, String cue, String value) {
             this(type, cue, value, 3);
         }
+
+        String nameBoundary() {
+            String start = type.equals("DATE_OF_BIRTH") ? BirthDateDetector.VALUE : "[(+]?[OoIl]{0,3}[0-9]";
+            return cue + "(?=" + start + "|(?-i:" + value + "))";
+        }
     }
 
     private static final List<Field> FIELDS = List.of(
@@ -41,10 +46,11 @@ final class OcrFieldDetector implements Detector {
                     + "|" + DATE_PART + DATE_GAP + DATE_PART + DATE_GAP + YEAR));
 
     // A complete OCR value may have no real digit until after the first separator or area code.
-    // Keep the shorter digit cue for other formats. NameFields matches labels case-insensitively.
+    // Nascimento is also a surname. A dotted leader and an isolated digit cannot end the name.
+    // NameFields matches labels case-insensitively.
     static final String NEXT_FIELD = FIELDS.stream()
             .filter(field -> !field.type.equals("PHONE"))
-            .map(field -> field.cue + "(?=[(+]?[OoIl]{0,3}[0-9]|(?-i:" + field.value + "))")
+            .map(Field::nameBoundary)
             .collect(Collectors.joining("|", "(?:" + OcrPhone.NEXT_FIELD + "|", ")"));
 
     private static final Pattern VALUES = compileFields();
@@ -54,7 +60,7 @@ final class OcrFieldDetector implements Detector {
         String fields = FIELDS.stream().map(field -> "(?iu:" + field.cue + ")(" + field.value + ")")
                 .collect(Collectors.joining("|"));
         String next = FIELDS.stream().map(Field::cue).collect(Collectors.joining("|"));
-        String boundary = "(?:(?![\\p{L}\\p{M}\\p{N}_]|-[\\p{L}\\p{N}])|(?=(?iu:" + next + ")))";
+        String boundary = "(?:(?![\\p{L}\\p{M}\\p{N}_]|-[\\p{L}\\p{N}])|(?=-?(?iu:" + next + ")))";
         // All labels start with a letter (or OCR '1' for 'l'). Skip expensive alternatives
         // after a word and within numeric values, except for the explicit international cue.
         return Pattern.compile("(?=[\\p{L}1+])(?:\\b|\\G|(?=\\+))(?:" + fields + ")" + boundary);
