@@ -100,7 +100,9 @@ Run the corpus audit and the rules-only diagnostic probes from the repository ro
 
 [CorpusInventoryTests](src/test/java/incognito/onnx/CorpusInventoryTests.java) reads all ONNX test resource text files, including those with ownership markers and annotated controls. It compares independent messages and files after Unicode NFC normalization, lowercasing and folding whitespace. It also repeats the check with each sensitive value replaced by a placeholder to catch reused message templates. The detector still receives the original text with annotation markup removed. Repeated templates within a single thread can represent corrections, as in [the claims fixture](src/test/resources/conversations/claims.txt).
 
-The [intake sample](evaluation/intake/README.md) adds 80 messages in two files, including 20 controls and 76 labels. Including the [cross-language diagnostic](evaluation/cross-language/README.md), both [OCR batches](evaluation/ocr-holdout/README.md) and the [Spanish rules evaluation](evaluation/spanish/README.md), the inventory contains 98 files, 2,645 unique messages, 894 controls and 2,454 labeled spans. The inventory at `f76582b` contains 78 files, 1,153 messages, 248 control rows and 1,434 labeled spans. The two repeated templates occur within the claims thread. It covers several tasks, from stateless detection through trusted identity binding. There is no single accuracy score for this collection. Duplicate checks cannot detect paraphrases, verify the author's intent or guarantee an independent split. The [OCR sample](evaluation/ocr/README.md) adds 96 rows with 104 labels, including 28 controls, and `CorpusInventoryTests` includes them in the duplicate checks. Before adding a new blind batch, ask a second reviewer to verify its types, boundaries, negative controls and domain assumptions. Freeze the annotations and record the first run before tuning.
+The [intake sample](evaluation/intake/README.md) adds 80 messages in two files, including 20 controls and 76 labels. Including the [cross-language diagnostic](evaluation/cross-language/README.md), both [OCR batches](evaluation/ocr-holdout/README.md), the [Spanish rules evaluation](evaluation/spanish/README.md) and the [phone and form sample](evaluation/fields/PROTOCOL.md), the inventory contains 101 files, 2,813 unique messages, 950 controls, 2,600 labeled spans and 2,811 distinct templates.
+
+The inventory at `f76582b` contains 78 files, 1,153 messages, 248 control rows and 1,434 labeled spans. The two repeated templates occur within the claims thread. It covers several tasks, from stateless detection through trusted identity binding. There is no single accuracy score for this collection. Duplicate checks cannot detect paraphrases, verify the author's intent or guarantee an independent split. The [OCR sample](evaluation/ocr/README.md) adds 96 rows with 104 labels, including 28 controls, and `CorpusInventoryTests` includes them in the duplicate checks. Before adding a new blind batch, ask a second reviewer to verify its types, boundaries, negative controls and domain assumptions. Freeze the annotations and record the first run before tuning.
 
 [ChallengeTests](src/test/java/incognito/onnx/ChallengeTests.java) replays the 12 diagnostic conversations with PERFORMANCE, including 24 negative turns. The model-free checks enforce a minimum covered count and exact count and a maximum unmatched prediction count **per domain**. They also require exact phones and emails, zero masked controls and zero excess units across each language. A gain on one thread cannot offset a regression below another thread's limits.
 
@@ -123,6 +125,22 @@ Use Java 21, cached Maven dependencies and the [two local model directories](../
 ```
 
 Expect ten tests and zero skips. Without model paths, five tests run and five model-dependent tests skip. Omitting `incognito.holdout` selects diagnostics, evasion and the new classification cases for model inference. Add `-Dincognito.trace=true` for local failure analysis by row, offset and type. Trace output omits raw message text.
+
+### Paired phone and form evaluation
+
+[FieldSampleTests](src/test/java/incognito/onnx/FieldSampleTests.java) verifies the manifest frozen at `b8ca1d5`. Each phone set has 48 rows, 32 labeled phones and 16 controls. The Spanish set has 72 rows, 82 labels and 24 controls. To check the inputs and inventory without running detectors, select `-Dtest='CorpusInventoryTests,FieldSampleTests#verifyInputs'` in the offline command above.
+
+For each revision, run the same harness with the same two local models from a clean checkout.
+
+```sh
+./mvnw -o -pl onnx -am test -Dtest=FieldSampleTests \
+  -Dsurefire.failIfNoSpecifiedTests=false -Dincognito.revision="$(git rev-parse HEAD)" \
+  -Dincognito.ocr.pairs=true \
+  -Dincognito.ptbr.directory="$PWD/../models/pii-br" \
+  -Dincognito.en.directory="$PWD/../models/pii-en"
+```
+
+Expect five tests, zero skips and 432 `fields pair` lines. The three phone profiles contribute 144 lines per language. Spanish PERFORMANCE and PERFORMANCE+SPANISH contribute 72 each. Check the Java version, architecture, manifest, weight and vocabulary hashes before pairing by language, profile and one-based line number. The `covered` and `exact` bits follow annotation order and are empty on controls. Compare each bit, the `exposed` and `excess` UTF-16 unit counts and the control `alarm` flag. The report omits message text and annotated values. Use `-Dincognito.ocr.report=true` alone for metadata and aggregate results.
 
 ## Limits and next tests
 
