@@ -132,7 +132,8 @@ def wait_healthy(container, ports, seconds=180):
         for language in sorted(pending):
             try:
                 status, _, data = overload.exchange(ports[language], "/actuator/health", timeout=remaining(3))
-                if status == 200 and json.loads(data).get("status") == "UP":
+                # A socket timeout bounds individual operations, not the full HTTP exchange.
+                if status == 200 and json.loads(data).get("status") == "UP" and time.monotonic() < deadline:
                     pending.discard(language)
             except (OSError, ValueError):
                 pass

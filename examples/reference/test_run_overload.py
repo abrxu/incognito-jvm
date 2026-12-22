@@ -149,6 +149,20 @@ class LauncherTests(unittest.TestCase):
             launcher.wait_healthy(CONTAINER, {"pt": 1234, "en": 1235}, seconds=0.5)
         self.assertEqual(now, 0.5)
 
+    @patch("time.monotonic")
+    @patch("overload.exchange")
+    def test_does_not_start_load_after_a_late_healthy_response(self, exchange, monotonic):
+        monotonic.return_value = 4.0
+
+        def late_response(port, path, timeout):
+            monotonic.return_value = 5.1
+            return 200, {}, b'{"status":"UP"}'
+
+        exchange.side_effect = late_response
+        self.responses["inspect"] = "true"
+        with self.assertRaisesRegex(RuntimeError, "not healthy"):
+            launcher.wait_healthy(CONTAINER, {"en": 1235}, seconds=1)
+
     def test_rejects_non_loopback_or_ambiguous_ports_before_contacting_services(self):
         for index, result in enumerate(("0.0.0.0:1234", "", "127.0.0.1:1234\n127.0.0.1:5678", "127.0.0.1:65536")):
             self.responses["port"] = result
