@@ -51,7 +51,7 @@ public class ReminderService {
 }
 ```
 
-The [ticket example](examples/quarkus-extension/src/main/java/example/TicketService.java) handles both Portuguese and English. It restores only the ticket token in an approved response. The application owns the scope and must keep it open until any authorized restoration finishes. Never share mappings across users.
+The [ticket example](examples/quarkus-extension/src/main/java/example/TicketService.java) handles Portuguese, English and Spanish requests. It restores only the ticket token in an approved response. The application owns the scope and must keep it open until any authorized restoration finishes. Never share mappings across users.
 
 ## Configure detection
 
@@ -74,6 +74,20 @@ Configured rules apply to every profile. Use a trusted Java regex and an upperca
 - To add a rule in code, implement [DetectionRule](quarkus/runtime/src/main/java/incognito/quarkus/DetectionRule.java) as a CDI bean. Its detector must support concurrent calls. See [BadgeRule](examples/quarkus-extension/src/main/java/example/BadgeRule.java).
 - To supply local inference, provide one unqualified `incognito.Detector` bean for `balanced` or `strict`. Multiple competing beans or a missing detector fail startup. The application controls its detector's lifecycle.
 - To own the whole policy, provide an unqualified [Pseudonymizer](quarkus/runtime/src/main/java/incognito/quarkus/Pseudonymizer.java) bean. It replaces the default producer, including the producer's rule composition and instrumentation.
+
+## Enable Spanish rules
+
+The default pseudonymizer leaves [Spanish field and contact rules](SPANISH.md) off. Enable them in `application.properties` or set `QUARKUS_INCOGNITO_SPANISH_ENABLED=true` at startup.
+
+```properties
+quarkus.incognito.spanish.enabled=true
+```
+
+The switch accepts only `true` and `false` (case-insensitive). A misspelled value fails startup. Quarkus can ignore a misspelled key such as `quarkus.incognito.spanish.enable` after logging a warning. Test a known Spanish field with your deployed configuration.
+
+The rules run on every input alongside the selected profile, configured patterns and CDI rules. They require no model download. The `balanced` and `strict` profiles still require their usual detector or model. An application-provided `Pseudonymizer` controls its own policy.
+
+For example, the [ticket service](examples/quarkus-extension/src/main/java/example/TicketService.java) accepts `Envía TKT-4821 de EMP-2734 a demo@example.org, DNI: 12345678Z.` only if the output matches its full template with `TICKET`, `BADGE`, `EMAIL` and `DOCUMENT` tokens. If another detector labels just the digits of the DNI as `REFERENCE`, the merged token covers the entire value, including the final letter, as `SENSITIVE`. The service rejects that unexpected type before dispatch.
 
 ## Select a named model
 
