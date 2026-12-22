@@ -17,6 +17,8 @@ class PrintedBirthFieldTests {
         return Stream.of(
                 arguments("📋 Data de nascimento da dependente: ", "04/07/1986"),
                 arguments("Nascimento do titular por extenso: ", "vinte de junho de 1976"),
+                arguments("Data de nascimento do dependente por extenso; ", "17 de março de 2009"),
+                arguments("DOB of applicant; ", "08/0I/1986"),
                 arguments("Data de nascimento do paciente = ", "2001-05-13"),
                 arguments("Birth date of insured: ", "6 April 1982"),
                 arguments("Date of birth of the patient — ", "July 22, 1997"),
@@ -47,7 +49,8 @@ class PrintedBirthFieldTests {
     @Test
     void keepsASurnameBeforeAnUnrelatedNumber() {
         String prefix = "Nome completo: ";
-        for (String tail : List.of("300", "1ª via", "1.234,50", "212 912 3456")) {
+        for (String tail : List.of("300", "1ª via", "1.234,50", "212 912 3456", "OO/OO/OOOO", "03.12.2000kg",
+                "O1.O2.OOOO", "01/01/1998_id")) {
             String name = "Davi Nascimento";
             String text = prefix + name + " ............ " + tail;
             for (var profile : DetectionProfile.values()) {
@@ -102,7 +105,8 @@ class PrintedBirthFieldTests {
     @Test
     void protectsBirthBeforeAHyphenAndTheNextField() {
         for (String text : List.of("Born 24 June 1978-SSN: 000-54-1274", "DOB: 12/09/1978-CPF: 000.008.999-55",
-                "DOB: I2/O9/1978-CPF: 000.008.999-55", "DOB: 12/09/1978-18:00")) {
+                "DOB: I2/O9/1978-CPF: 000.008.999-55", "DOB: 12/09/1978-18:00",
+                "DOB: 12/09/1978-Patient ID: unknown")) {
             int end = text.indexOf('-');
             for (var profile : DetectionProfile.values()) {
                 var hits = profile.detector(ignored -> List.of()).detect(text);
@@ -133,6 +137,7 @@ class PrintedBirthFieldTests {
                 "Data de nascimento da dependente pendente. Emissão: 03/09/2012",
                 "Enrollment date of insured: 6 April 1982", "Birth date of the company: July 22, 1997",
                 "DOB of dependent: missing. Verified on 11/03/2012",
+                "DOB of dependent; Issue date: 01/03/2005", "Born; 03/07/1987",
                 "Nascimento (dd/mm/aaaa) ............. Emissão: 20/12/2010",
                 "Data de nascimento do paciente (revisão) 06/12/1980", "DOB (MM/DD/YYYY) ........",
                 "Date of birth .............\n02/04/2025", "DOB of patient ........ 04/05/1999X",

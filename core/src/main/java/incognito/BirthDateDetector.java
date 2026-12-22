@@ -38,17 +38,18 @@ final class BirthDateDetector implements Detector {
             + "(?:" + GAP + "of" + GAP + "(?:the" + GAP + ")?(?:dependent|patient|insured|beneficiary|applicant))?";
     private static final String TEMPLATE = SPACE + "\\((?:dd/mm/(?:aaaa|yyyy)|mm/dd/yyyy|(?:yyyy|aaaa)-mm-dd)\\)";
     static final String FIELD = "(?:" + PT_FIELD + "|" + EN_FIELD + ")(?![\\p{L}\\p{M}\\p{N}_])(?:" + TEMPLATE + ")?";
-    static final String LEADER = SPACE + "\\.{2,64}+" + SPACE;
+    static final String FORM_SEPARATOR = SPACE + "(?:\\.{2,64}+|;)" + SPACE;
     private static final String CUE = "(?:" + FIELD + "|(?:nasci|nascid[oa]|nasceu|nacid[oa]|anivers[áa]rio|birthday|born)\\b)";
     private static final String LINK = "(?:(?:\\h{1,4}+(?:de|da|do|dela|dele|el|foi|consta|como|teste|test|marquei|registrad[oa]|"
             + "correç[ãa]o|corrigid[ao]|correction|corrected|is|was|as|é|em|para|on|to)){0,4}"
             + "|[^\\d\\v.!?;]{1,48}(?:[.!?]" + GAP + "(?:it|a)" + GAP + ")?"
             + "\\b(?:should (?:be|read)|corrected to|corret[ao] [eé]))[\\h:=,#\"'>–—-]{1,8}+";
     // A copied form can use a hyphen before a time or a neighboring field, e.g. "1978-SSN:".
-    private static final String NEXT_CELL = "-(?:\\d{1,2}[:h]\\d{2}|[\\p{L}.]{1,24}" + SPACE + "[:=])";
-    private static final Pattern LABELED = Pattern.compile("(?iu)\\b" + CUE + "(?:" + LINK + "|" + LEADER + ")"
-            + "(" + VALUE + ")"
-            + "(?=T\\d{2}:|" + NEXT_CELL + "|(?![\\p{L}\\p{M}\\p{N}_]|-[\\p{L}\\p{N}]))");
+    private static final String NEXT_CELL = "-(?:\\d{1,2}[:h]\\d{2}|[\\p{L}.]{1,24}(?:" + GAP + "[\\p{L}.]{1,24}){0,2}"
+            + SPACE + "[:=])";
+    static final String END = "(?=T\\d{2}:|" + NEXT_CELL + "|(?![\\p{L}\\p{M}\\p{N}_]|-[\\p{L}\\p{N}]))";
+    private static final Pattern LABELED = Pattern.compile("(?iu)\\b(?:" + CUE + LINK + "|" + FIELD + FORM_SEPARATOR + ")"
+            + "(" + VALUE + ")" + END);
 
     @Override
     public List<Hit> detect(String text) {
