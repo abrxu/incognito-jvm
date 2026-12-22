@@ -84,6 +84,9 @@ class NamedModelTest {
             var failure = assertThrows(DispatchRejectedException.class,
                     () -> client.prompt().user(CONFLICT).call().content());
             assertEquals(DispatchRejectedException.Reason.REVIEW_DENIED, failure.reason());
+            var streamFailure = assertThrows(DispatchRejectedException.class,
+                    () -> client.prompt().user(CONFLICT).stream().content().blockLast(Duration.ofSeconds(10)));
+            assertEquals(DispatchRejectedException.Reason.REVIEW_DENIED, streamFailure.reason());
             assertTrue(model.received.isEmpty());
 
             assertEquals("OK", client.prompt().user(APPROVED).call().content());
