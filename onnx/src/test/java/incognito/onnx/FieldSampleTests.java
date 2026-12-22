@@ -63,15 +63,16 @@ class FieldSampleTests {
     @Test
     void rulesOnly() throws IOException {
         var rules = DetectionProfile.PERFORMANCE.detector(null);
-        PT.check("PERFORMANCE", rules);
-        EN.check("PERFORMANCE", rules);
+        PT.check("PERFORMANCE", rules, 23, 114, 9, new ScoreLimits(23, 3, 3, 34));
+        EN.check("PERFORMANCE", rules, 25, 81, 7, new ScoreLimits(25, 4, 3, 47));
     }
 
     @Test
     void spanish() throws IOException {
         var rules = DetectionProfile.PERFORMANCE.detector(null);
-        ES.check("PERFORMANCE", rules);
-        ES.check("PERFORMANCE+SPANISH", Detector.combine(rules, Detector.spanish()));
+        ES.check("PERFORMANCE", rules, 11, 1133, 47, new ScoreLimits(9, 6, 0, 0));
+        ES.check("PERFORMANCE+SPANISH", Detector.combine(rules, Detector.spanish()),
+                59, 368, 22, new ScoreLimits(55, 7, 0, 0));
     }
 
     @Test
@@ -80,8 +81,9 @@ class FieldSampleTests {
         var directory = Path.of(System.getProperty("incognito.ptbr.directory"));
         PT.reportModel(directory, "model_int8.onnx");
         try (var model = new PtBrDetector(directory)) {
-            PT.check("BALANCED", DetectionProfile.BALANCED.detector(model));
-            PT.check("STRICT", DetectionProfile.STRICT.detector(model));
+            for (var profile : List.of(DetectionProfile.BALANCED, DetectionProfile.STRICT)) {
+                PT.check(profile.name(), profile.detector(model), 26, 21, 6, new ScoreLimits(23, 19, 3, 48));
+            }
         }
     }
 
@@ -91,8 +93,9 @@ class FieldSampleTests {
         var directory = Path.of(System.getProperty("incognito.en.directory"));
         EN.reportModel(directory, "model_quantized.onnx");
         try (var model = new EnglishDetector(directory)) {
-            EN.check("BALANCED", DetectionProfile.BALANCED.detector(model));
-            EN.check("STRICT", DetectionProfile.STRICT.detector(model));
+            for (var profile : List.of(DetectionProfile.BALANCED, DetectionProfile.STRICT)) {
+                EN.check(profile.name(), profile.detector(model), 32, 0, 0, new ScoreLimits(31, 14, 8, 107));
+            }
         }
     }
 
@@ -104,7 +107,8 @@ class FieldSampleTests {
             }
         }
 
-        void check(String profile, Detector detector) throws IOException {
+        void check(String profile, Detector detector, int minCovered, int maxExposed, int maxIncomplete,
+                ScoreLimits limits) throws IOException {
             var rows = Corpus.loadBracketed(ROOT, List.of(dataset));
             var scores = new Corpus.Scores();
             int incompleteWithHits = 0;
@@ -126,6 +130,10 @@ class FieldSampleTests {
             assertThat(rows).hasSize(size);
             assertThat(scores.controls).isEqualTo(controls);
             assertThat(scores.expected).isEqualTo(spans.values().stream().mapToInt(Integer::intValue).sum());
+            assertThat(scores.full).as("%s full coverage", suite).isGreaterThanOrEqualTo(minCovered);
+            assertThat(scores.exposedUnits).as("%s exposed units", suite).isLessThanOrEqualTo(maxExposed);
+            assertThat(scores.leakedExamples).as("%s incomplete messages", suite).isLessThanOrEqualTo(maxIncomplete);
+            limits.verify(suite, scores);
         }
 
         private static String bits(Corpus.Example row, Collection<Detector.Hit> matches) {
