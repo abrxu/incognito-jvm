@@ -42,20 +42,20 @@ final class OcrPhone {
     private static final String BR_PREFIX = "(?:" + BR_COUNTRY + GAP + ")?" + BR_AREA + "(?:" + SPACE + "/"
             + SPACE + "|" + GAP + ")";
     private static final String BR = BR_PREFIX + "(?:9" + GAP + ")?" + digits(4) + GAP + LAST;
-    private static final String US = "(?:(?:\\+" + SPACE + "[1Il]|1)" + GAP + ")?"
-            + optionallyParenthesized(digits(3)) + GAP + digits(3) + GAP + LAST;
+    private static final String US = optionallyParenthesized(digits(3)) + GAP + digits(3) + GAP + LAST;
+    private static final String US_WITH_COUNTRY = "(?:\\+" + SPACE + "[1Il]|1)" + GAP + US;
 
     // Without an area code require explicit punctuation before the last four digits.
     private static final String LOCAL = "(?:(?:9" + SPACE + ")?" + digits(4) + "|" + digits(3) + ")" + DIVIDER + LAST;
     // A US area ending in 9 or a Brazilian landline starting in 9 can look like a mobile number.
     // Prefer complete groups before a following word, time or email. A separated final digit
     // can still belong to an eleven-digit mobile, so a space alone is insufficient.
-    static final String NEXT_VALUE = WORD_GAP + "\\d(?:[:hH][0-5]\\d(?!\\d)|"
-            + WORD_GAP + "(?iu:times?|vez|vezes)\\b|"
-            + EmailPatterns.LOCAL + "{0,63}+\\h{0,4}(?:@|\\[(?i:at|arroba)\\]))";
+    static final String NEXT_VALUE = WORD_GAP + "(?:\\d(?:[:hH][0-5]\\d(?!\\d)|"
+            + WORD_GAP + "(?iu:times?|vez|vezes)\\b)|"
+            + DIGIT + EmailPatterns.LOCAL + "{0,63}+(?iu:" + EmailPatterns.AT + "))";
     private static final String COMPLETE = "(?:" + BR_PREFIX + digits(4) + GAP + LAST
-            + "|" + US + ")(?=" + NEXT_VALUE + "|" + WORD_GAP + "[OoIlSB](?![\\p{L}\\p{N}]))";
-    static final String VALUE = "(?:" + COMPLETE + "|" + BR + "|" + US + "|" + LOCAL + ")";
+            + "|" + US + ")(?=" + NEXT_VALUE + "|" + WORD_GAP + "[OoIlSB]" + WORD_GAP + "\\p{L})";
+    static final String VALUE = "(?:" + COMPLETE + "|" + US_WITH_COUNTRY + "|" + BR + "|" + US + "|" + LOCAL + ")";
 
     private OcrPhone() {}
 

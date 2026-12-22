@@ -30,6 +30,8 @@ class OcrPhoneTests {
                 arguments("Meu celular é ", "9 678O-12l4"),
                 arguments("Me ligue no ", "(O1) 31I2 - 3884"),
                 arguments("Tel: ", "I1 9 22O7 86I 3"),
+                arguments("Tel: ", "I1 9 22O7 86I O"),
+                arguments("Phone: ", "1 2O2 555 012 3"),
                 arguments("Fone: ", "2I 9 9780 112 3"),
                 arguments("Ligue para ", "38O4-5O08"),
                 arguments("Ph0ne No. # ", "+1 (2 O 2) 55 5-Ol73"),
@@ -82,6 +84,16 @@ class OcrPhoneTests {
     }
 
     @Test
+    void aForeignDialingCodeAfterAnExplicitLabelStillDelimitsTheName() {
+        String text = "Full Name: Dana Phone No.: +44 20 7946 0958";
+        for (var profile : DetectionProfile.values()) {
+            assertThat(profile.detector(ignored -> List.of()).detect(text)).as(profile.name())
+                    .filteredOn(hit -> hit.type().equals("PERSON"))
+                    .containsExactly(new Detector.Hit("PERSON", 11, 15));
+        }
+    }
+
+    @Test
     void aRequestVerbCanBePartOfANameBeforeAnAddress() {
         for (String name : List.of("Dana Call", "Ana Dial", "Lena Landline")) {
             String label = "Full Name: ";
@@ -105,7 +117,8 @@ class OcrPhoneTests {
                 assertThat(detector.detect(prefix + " o canal")).as("%s %s", profile, phone)
                         .containsExactly(number);
                 for (String mailbox : List.of("1@example.org", "I.Silva@example.org", "O+tag@example.org",
-                        "1 [at] example [dot] org")) {
+                        "1 [at] example [dot] org", "1 at example dot org", "1 (at) example (dot) org",
+                        "1 arroba example ponto org", "1 {arroba} example {ponto} org")) {
                     String text = prefix + " " + mailbox;
                     assertThat(detector.detect(text)).as("%s %s", profile, text).containsExactly(number,
                             new Detector.Hit("EMAIL", prefix.length() + 1, text.length()));

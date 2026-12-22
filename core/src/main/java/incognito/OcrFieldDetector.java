@@ -38,7 +38,7 @@ final class OcrFieldDetector implements Detector {
     // A complete OCR value may have no real digit until after the first separator or area code.
     // Keep the shorter digit cue for other formats. NameFields matches labels case-insensitively.
     static final String NEXT_FIELD = FIELDS.stream()
-            .map(field -> field.type.equals("PHONE") ? OcrPhone.FIELD_CUE + "(?=(?-i:" + field.value + "))"
+            .map(field -> field.type.equals("PHONE") ? OcrPhone.FIELD_CUE + "(?=\\+\\h{0,3}\\d|(?-i:" + field.value + "))"
                     : field.cue + "(?=[(+]?[OoIl]{0,3}[0-9]|(?-i:" + field.value + "))")
             .collect(Collectors.joining("|", "(?:", ")"));
 
