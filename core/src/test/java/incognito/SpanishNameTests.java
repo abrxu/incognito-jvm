@@ -62,6 +62,76 @@ class SpanishNameTests {
     }
 
     @Test
+    void readsTravelAndDeliveryFieldsWithoutTakingAdjacentLabels() {
+        person("Viajera: ", "Inés del Mar", " Titular del documento: pendiente");
+        person("\"nombre_del_viajero\":\"", "Noe\u0301 del Río", "\"");
+        person("Titular del documento: ", "Ana Luz", " Firma aclarada: sin datos");
+        person("Firma aclarada: ", "M. de la Rosa", " Recibe: pendiente");
+        person("Recibe: ", "Lía Peña", " Referencia ABC-37");
+        visible("Referencia de viajera: Ruta Azul", "El viajero recibe Luz Verde",
+                "Recibe: Plan Familiar", "Recibe: Viento Sur S.A.", "Firma aclarada: Firma Digital",
+                "Titular del documento: Empresa Nacional", "Viajero: Sin Asignar", "Recibe: Transferencia Bancaria",
+                "Recibe: Departamento Comercial", "Recibe: Fundación Amanecer", "Recibe: Aviso");
+    }
+
+    @Test
+    void findsTheNameWhenAFormFieldContainsAnotherIntroduction() {
+        for (var opening : new String[] {"Yo, ", "Firma aclarada: ", "Viajera: ", "Recibe: "}) {
+            for (var cue : new String[] {"Me llamo ", "Mi nombre es ", "Fdo. ", "Firmado por ", "Saludos cordiales, "}) {
+                person(opening + cue, "Ana Lucía Díaz", ".");
+            }
+        }
+        visible("Recibe: Acuse de Recibo", "Recibe: Aviso de Entrega", "Recibe: Tarjeta de Crédito",
+                "Recibe: Factura Electrónica", "Recibe: Orden de Compra", "Recibe: Envío Gratis");
+        person("Firma aclarada: Yo, ", "Ana Luz", ", me identifico.");
+        person("Nombre: ", "F. Nacimiento López", ".");
+        person("Soy ", "Ana F. Nacimiento", " y vivo en Madrid.");
+        visible("Firma aclarada: Firma Electrónica", "Firma aclarada: Firma Manuscrita");
+    }
+
+    @Test
+    void stopsBeforeAnotherDeclarationInTheSameParagraph() {
+        for (var cue : new String[] {" Firmado por ", " Fdo. ", " Saludos cordiales, ", " Le atiende ", " Me llamo "}) {
+            var lead = "Recibe: Ana Sol";
+            var text = lead + cue + "Luis Díaz";
+            assertThat(spanish.detect(text)).as(text).containsExactly(
+                    new Detector.Hit("PERSON", 8, lead.length()),
+                    new Detector.Hit("PERSON", lead.length() + cue.length(), text.length()));
+        }
+    }
+
+    @Test
+    void recognizesExplicitBeneficiaryNameChanges() {
+        person("Solicito cambiar el nombre de la beneficiaria a ", "Ana del Río", ".");
+        person("Cambié el nombre de la beneficiaria a ", "Luz del Monte", ".");
+        person("Cambie el nombre del beneficiario por ", "Luz Peña", " DNI: pendiente");
+        person("El nombre del beneficiario debe decir: ", "Ángel Sol", ".");
+        person("El nombre de la beneficiaria cambio\u0301 a ", "Ámbar Sol", ".");
+        person("El nombre del beneficiario debe quedar como ", "Lucía López", ".");
+        visible("Cambiar el nombre del producto a Nube Azul", "Cambiar el nombre de la empresa por Mar Azul",
+                "El nombre del beneficiario debe decir Plan Verde", "Cambiar el nombre del beneficiario a Viento Sur SL");
+    }
+
+    @Test
+    void requiresAnIdentificationClauseAfterAFormalIntroduction() {
+        person("Yo, ", "Nai\u0301ra de los Montes", ", me identifico con mi documento.");
+        person("Yo, Soy ", "Ana Sol", " y necesito ayuda.");
+        person("YO, ", "J. M. DEL RÍO", ", ME IDENTIFICO ante la oficina.");
+        visible("Yo, Ana Sol, prefiero esperar", "Yo, Cliente Premium, me identifico con la marca",
+                "Yo, Nube Azul, me identificoCon", "Yo, Viento Sur S.L., me identifico.");
+    }
+
+    @Test
+    void joinsInvertedNamesOnlyWithAnExplicitSurnameFirstLabel() {
+        person("Apellidos, nombres: ", "De la Peña Sol, María Inés", " Teléfono: pendiente");
+        person("Apellido, nombre: ", "D’Olmo, Noe\u0301", " Primer apellido: pendiente");
+        person("Apellido: ", "Ríos", ", Luz");
+        person("Nombre: ", "Luz", ", Ventas");
+        visible("Apellidos, nombres: Pendiente, Sin Asignar", "Apellidos, nombres: Nube Azul, S.A.",
+                "Apellidos, nombres: Nube Azul, SA", "Apellidos, nombres: Nube Azul SL, Ventas");
+    }
+
+    @Test
     void separatesAddressesAndOtherDetectionsWithoutChangingTheirTypes() {
         var text = "Titular: Luz Peña Calle Sol 14 DNI: 00000000Z";
         assertThat(spanish.detect(text)).containsExactly(

@@ -63,6 +63,11 @@ For a domain-specific identifier, see the [policy number example](examples/plain
 
 The international phone rule accepts `+34`, `+51`, `+52`, `+53`, `+54`, `+56`, `+57`, `+58`, `+502` through `+507`, `+591`, `+593`, `+595` and `+598`. The rules check shapes. They do not verify checksums, calendar validity, phone assignments or the existence of an address.
 
+For forms, the field name matters. `Apellidos, nombres` allows surname-first order across a comma.
+`DNI peruano`, `Cédula ecuatoriana`, `Clave de elector`, `RFC del titular` and `Teléfono de casa`
+give the detector context for a number. A block and lot can form part of an address, as in
+`Urb. Las Brisas, Mz. B Lt. 12, Lima`. A bare lot number can also refer to inventory.
+
 A phone cue can be a field such as `telefono_movil` or a phrase such as `Puedes llamarme al`. With a cue, `0034 000 000 000` also matches. The `00` prefix alone can start a public reference, so the Spanish rules leave it visible without a cue. A following schedule such as `9 a 18` stays outside the phone span.
 
 For supported document, passport and phone formats, the rules accept `*`, `•` and `X` or `x` in place of individual digits. For example, `DNI: ***0000**` and `Cel: 000 *** 000` protect the complete values, including the masks. A shortened value or one with no visible digits can escape detection. Abbreviated labels such as `C.C.` can also introduce unrelated codes.
@@ -75,8 +80,10 @@ On the [first independent evaluation](onnx/evaluation/spanish/README.md), Perfor
 fully covered 36 of 90 values. It caught all 12 emails but only 1 of 25 names and 1 of 8 addresses.
 Three of 32 controls triggered a prediction, with or without the extra rules.
 After improving the rules on these known examples, the [regression run](onnx/evaluation/spanish/README.md#subsequent-regression-check)
-covered 68 of 90 values. It still missed 17 names. On a [separate sample of 72 Spanish forms](onnx/evaluation/fields/README.md),
-the updated opt-in covered 59 of 82 values. Of 48 positive forms, 22 still had at least one exposed value or fragment.
+covered 68 of 90 values. On a [separate sample of 72 Spanish forms](onnx/evaluation/fields/README.md),
+that version covered 59 of 82 values. After adapting the rules to both samples, the opt-in
+covered 71 of 90 and 78 of 82 respectively. It still missed 17 names in the first sample
+and four in the second.
 Check your formats against full message templates before enabling dispatch.
 
 - The Spanish detector alone leaves `Lote 00000000Z`, `Nombre del producto: Luz Nueva` and `Fecha de entrega: 1991-01-02` visible. Other detectors can match those same messages, especially in `STRICT`.
