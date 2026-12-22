@@ -104,6 +104,13 @@ with the Spanish rules from 15/10/9 to **25/20/16**. All 27 gains were exact. Am
 Spanish rules still raised no alarms on the 16 controls per reading. The other profiles
 were unchanged. Half the values in reduced Spanish scans remain incompletely protected.
 
+Allowing printed CPF group commas, a slash after a US area code and SSN length hints
+(`925f6cd`) brought Performance to **28/24/22 PT-BR** and **26/26/22 English**. The
+nine exact gains came from five lines. Three reduced CPFs and all three readings of
+one US phone and one SSN gained full coverage. None of the other records changed.
+The model-backed profiles had already covered those values. The rules preserve the
+observed text, including any misread characters, when authorized restoration is requested.
+
 ## Reproduce the detector comparison
 
 The [current checks](../../CHALLENGE.md#printed-ocr-evaluation) need no rendering tools.
