@@ -28,7 +28,7 @@ class SpanishDetectorTests {
         var pieces = new CasedWordPiece(List.of("Ayer", "Elena", "Ríos", "Acme", "Lima"))
                 .encode("Ayer Elena Ríos Acme Lima");
         var logits = new float[7][9];
-        logits[1][1] = logits[2][3] = logits[3][4] = logits[4][5] = logits[5][7] = 1;
+        logits[1][8] = logits[2][3] = logits[3][7] = logits[4][2] = logits[5][0] = 1;
         assertThat(SpanishDetector.people(pieces, logits)).containsExactly(new Hit("PERSON", 5, 15));
         logits[4][5] = Float.NaN;
         assertThatThrownBy(() -> SpanishDetector.people(pieces, logits)).isInstanceOf(IllegalStateException.class);

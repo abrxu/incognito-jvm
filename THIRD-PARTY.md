@@ -38,7 +38,7 @@ The [pinned DistilBERT v5 model card](https://huggingface.co/ChadTollison/pii-di
 
 ## Separately provisioned Spanish name recognition
 
-The optional `ner-es` download uses the [pinned ONNX Community export](https://huggingface.co/onnx-community/bert-base-multilingual-cased-ner-hrl-ONNX/tree/cfe67b1c1c4c91c1b26ac192955fc0971e62d8c8) of [Davlan multilingual NER](https://huggingface.co/Davlan/bert-base-multilingual-cased-ner-hrl). The export's model card lists AFL-3.0. Review the upstream terms and training sources for your deployment. The installer verifies the quantized ONNX file and vocabulary. Neither is bundled.
+The optional `ner-es` download uses the [pinned SantiMB ONNX export](https://huggingface.co/SantiMB/bert-spanish-cased-ner-onnx/tree/8c06043e03d6a6ee32d5afdcb5342d26d26e6ad2) of [Spanish BERT fine-tuned for NER](https://huggingface.co/mrm8488/bert-spanish-cased-finetuned-ner). The export lists Apache-2.0. Check the base model and training terms separately for your deployment. The installer verifies the quantized ONNX file and vocabulary. Neither is bundled.
 
 ## Maven Central distribution
 

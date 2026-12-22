@@ -28,9 +28,9 @@ class SpanishNames {
 }
 ```
 
-The [multilingual NER model](THIRD-PARTY.md#separately-provisioned-spanish-name-recognition)
-learned from Spanish news among other sources. The adapter keeps person predictions
-and baseline rules. It ignores the model's organization, location and date labels.
+The [Spanish BETO model](THIRD-PARTY.md#separately-provisioned-spanish-name-recognition)
+provides nine labels. The adapter keeps person predictions
+and baseline rules. It ignores the model's organization, location and miscellaneous labels.
 The separate Spanish rules handle selected identifiers and contacts. Results may
 include partial names, public names or misspelled text. Check the entire protected
 message before sending it. Reuse a model instance and close it at shutdown.

@@ -23,7 +23,7 @@ class PtBrDetectorTests {
 
     @Test
     void preservesWholeWordUtf16BoundariesAcrossSubwords() {
-        var tokenizer = new CasedWordPiece(List.of("Jo", "##ão", "Silva"));
+        var tokenizer = new CasedWordPiece(List.of("Jo", "##ão", "Silva", "[UNK]"));
         var pieces = tokenizer.encode("🙂 João Silva");
         var logits = new float[6][19];
         logits[3][1] = 1;

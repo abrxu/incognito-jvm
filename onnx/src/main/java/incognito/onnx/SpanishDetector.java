@@ -9,8 +9,7 @@ import java.util.List;
  */
 public final class SpanishDetector extends WordPieceDetector {
 
-    // The pinned multilingual checkpoint emits O followed by four B/I pairs.
-    private static final List<String> TYPES = List.of("DATE", "PERSON", "ORGANIZATION", "LOCATION");
+    private static final List<String> TYPES = List.of("PERSON");
 
     public SpanishDetector(Path directory) {
         this(directory, 1);
@@ -26,8 +25,8 @@ public final class SpanishDetector extends WordPieceDetector {
 
     public SpanishDetector(Path directory, InferenceLimits limits, InferenceObserver observer) {
         super(directory, "model_quantized.onnx",
-                "fe0fda7c425b48c516fc8f160d594c8022a0808447475c1a7c6d6479763f310c",
-                "1213fdd405d295768b0d41d8214062f2f278f0e3acff6af67d8fd47360d2be0f",
+                "c1e38f192565ee7c97726d6d2e11862aed357bc4317dfee0fced12abd9f47584",
+                "921e1348c7be913755c3f58aeddba4c8a43de3555beec3f1c720da35d75599a6",
                 TYPES, true, limits, observer);
     }
 
@@ -37,6 +36,11 @@ public final class SpanishDetector extends WordPieceDetector {
     }
 
     static List<Hit> people(List<CasedWordPiece.Piece> pieces, float[][] logits) {
-        return decode(pieces, logits, TYPES).stream().filter(hit -> hit.type().equals("PERSON")).toList();
+        // Select the winning label across all nine BETO scores before mapping to O/B/I.
+        return decode(pieces, logits, TYPES, 9, label -> switch (label) {
+            case 3 -> 1; // B-PER
+            case 7 -> 2; // I-PER
+            default -> 0;
+        });
     }
 }
