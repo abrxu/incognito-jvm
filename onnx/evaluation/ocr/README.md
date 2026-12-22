@@ -19,6 +19,8 @@ The PT-BR sample spans 11 form domains and the English sample 8. Controls are be
 protocol, tracking and part numbers shaped like identifiers, company or hospital names, dates that are not
 birth dates, and labels without a value.
 
+See the [independent follow-up](../ocr-holdout/README.md) for a paired comparison on 160 new forms after the numeric rules were developed.
+
 ## Limits of this sample
 
 - Both authors and the reviewer used the same model in separate sessions. Both authors saw a shared
