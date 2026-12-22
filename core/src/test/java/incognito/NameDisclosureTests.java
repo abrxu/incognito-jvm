@@ -66,6 +66,21 @@ class NameDisclosureTests {
     }
 
     @Test
+    void keepsLabelsBeforeScannedValuesWithNoDigitsInTheFirstGroup() {
+        assertForm("Full Name: ", "Dana", " Soc. Sec. No.: ", "OOO-l2-3O45", "SSN");
+        assertForm("Full Name: ", "Dana", " Phone No.: ", "(OO) 9 5555-O1 12", "PHONE");
+        assertForm("Nome Completo: ", "Lia", " Tel. ", "(OO) 5555-O1 12", "PHONE");
+        assertForm("Full Name: ", "Dana", " Date of Birth (MM/DD/YYYY): ", "O I/1l/1985", "DATE_OF_BIRTH");
+        assertDeclaration("Full Name: ", "Dana Ph Li", " arrived.");
+    }
+
+    @Test
+    void keepsLabelsVisibleBeforeNumericMailboxes() {
+        assertForm("Full Name: ", "Dana", " Phone No.: ", "555-O112@example.org", "EMAIL");
+        assertForm("Full Name: ", "Dana", " Soc. Sec. No.: ", "OOO-l2-3O45@example.org", "EMAIL");
+    }
+
+    @Test
     void keepsNamesSeparateFromAdjacentMailboxesStartingWithTheSameName() {
         assertForm("Nome completo: ", "ANA COSTA", " ", "ANA.COSTA@example.org", "EMAIL");
         assertForm("Full Name: ", "Dana Zane", " ", "DANA+test@example.org", "EMAIL");
