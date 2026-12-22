@@ -86,6 +86,25 @@ The model-backed profiles still missed part or all of four PT-BR phones and stil
 on half of the English controls. The two Spanish runs were unchanged. The regression test
 checks every previously covered phone as well as the aggregate limits.
 
+## Subsequent Spanish regression check
+
+After seeing the forms, we expanded regional labels, name fields, dates and addresses.
+With Spanish enabled, `3957e14` to `2b54728` on JDK 21 gave the following changes on **known inputs**.
+
+| Metric | Before | After |
+| --- | ---: | ---: |
+| Fully covered fields | 59/82 | 78/82 |
+| Exact matches | 55 | 73 |
+| Unmatched predictions | 7 | 5 |
+| Exposed UTF-16 units | 368 | 80 |
+| Incomplete positive forms | 22/48 | 4/48 |
+| Incomplete forms with a hit | 15 | 2 |
+
+No row lost coverage or an exact match. Both versions masked zero excess units and triggered
+on zero of 24 controls. All four remaining misses were names. The tests guard the other 78
+fields individually, including those on forms with an uncovered name. The default Spanish
+result and all PT-BR and English rows were unchanged.
+
 ## Reproduce without altering the checkout
 
 From the repository root with Bash, JDK 21, Python 3.9+ and both [local models](../../../ONNX.md#provision-once),

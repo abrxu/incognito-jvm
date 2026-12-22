@@ -179,6 +179,61 @@ class SpanishDetectorTests {
     }
 
     @Test
+    void recognizesShortBirthLabelsAndValuesTypedIntoNamedFields() {
+        assertValue("DATE_OF_BIRTH", "F. de nac.: ", "09/04/1990");
+        assertValue("DATE_OF_BIRTH", "Fecha nac. = ", "8 de junio de 1975");
+        assertValue("DATE_OF_BIRTH", "En «Fecha de nacimiento» puse ", "1990-05-04");
+        assertValue("DATE_OF_BIRTH", "En “F. de nacimiento” anoté el ", "01.02.1985");
+        assertValue("DATE_OF_BIRTH", "En \"Fecha de nac.\" escribí ", "2 de enero de 1987");
+        assertAdjacent("Titular: ", "PERSON", "Ana Sol", ".F. de nac.: ", "DATE_OF_BIRTH", "04/03/1988");
+        assertVisible("F. de entrega: 01/01/2026", "En «fecha de alta» puse 1990-05-04",
+                "Fecha de nacionalidad: 02/03/1990", "Entrega nac. 02/03/1990", "F. 10/02/1990",
+                "En «fecha de nacimiento» puse pendiente, cita el 04.07.2026",
+                "En «Fecha de nacimiento» puse\n1990-05-04", "F. de nac.: 10/01/199900");
+    }
+
+    @Test
+    void keepsDottedBirthAndPhoneLabelsSeparate() {
+        for (var separator : List.of(" ", ".")) {
+            assertAdjacent("Nombre: ", "PERSON", "Luz Peña", separator + "F. de Nac.: ", "DATE_OF_BIRTH", "11/12/1989");
+            assertAdjacent("DNI peruano: ", "DOCUMENT", "00000002", separator + "Nombre: ", "PERSON", "Luz Peña");
+            assertAdjacent("DNI peruano: ", "DOCUMENT", "00000002", separator + "F. de nac.: ", "DATE_OF_BIRTH", "11/12/1989");
+            for (var label : List.of("Cel.", "Tlf.", "Teléfono de casa", "Celular de contacto")) {
+                var cue = separator + label + ": ";
+                assertAdjacent("DNI peruano: ", "DOCUMENT", "00000002", cue, "PHONE", "000000000");
+                assertAdjacent("F. Nac.: ", "DATE_OF_BIRTH", "11/12/1989", cue, "PHONE", "000000000");
+            }
+        }
+        assertVisible("DNI peruano: 00000000.csv", "F. de nac.: 12/03/1999.xls",
+                "DNI: 00000000.NombreDelArchivo", "DNI peruano: 00000000.Tlf.txt");
+    }
+
+    @Test
+    void keepsAnAdjacentPlotLabelOutOfAPersonOrDocument() {
+        for (var label : List.of("Dirección", "Dirección de envío", "Domicilio")) {
+            assertAdjacent("DNI: ", "DOCUMENT", "00000000", "." + label + ": ", "ADDRESS", "Mz B Lt 3");
+            assertAdjacent("Titular: ", "PERSON", "Ana Luz", "." + label + ": ", "ADDRESS", "Mz B Lt 3");
+        }
+    }
+
+    @Test
+    void separatesDottedNationalIdentifiersAcrossCopiedFields() {
+        for (String label : List.of("R.U.T.", "R.U.N.")) {
+            assertAdjacent("F. de nac.: ", "DATE_OF_BIRTH", "12/06/1987", "." + label + ": ", "DOCUMENT", "00.000.001-9");
+        }
+        for (String label : List.of("C.U.I.L.", "C.U.I.T.")) {
+            assertAdjacent("DNI peruano: ", "DOCUMENT", "00000000", "." + label + ": ", "DOCUMENT", "00-00000001-0");
+        }
+        assertValue("DOCUMENT", "RFC de la solicitante: ", "XXXX000000XX0");
+        assertValue("DOCUMENT", "RFC del cliente: ", "XXXX000000XX1");
+        assertValue("PHONE", "Anoté mi número anterior, ", "000 000 00XX");
+        assertValue("PHONE", "Mi número viejo. El nuevo es ", "099 000 0XX");
+        assertValue("PHONE", "Que me timbre al ", "9XX 000 184");
+        assertVisible("El código viejo. El nuevo es 099 000 000", "En el timbre figura 000000000",
+                "Número anterior, 000 000 000", "RFC del trámite: XXXX000000XX1");
+    }
+
+    @Test
     void recognizesLabeledCorrectionsAndRegionalDocumentFormats() {
         assertValue("DOCUMENT", "Cédula de identidad: ", "0.000.000-8");
         assertValue("DOCUMENT", "RUC de persona natural ", "10000000000");

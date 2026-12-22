@@ -11,6 +11,12 @@ final class SpanishDetector implements Detector {
 
     static final Detector INSTANCE = new SpanishDetector();
 
+    // Compose shared alternatives once. Inlining the complete label set at each use can
+    // exceed the class-file limit for a single UTF-8 constant.
+    private static String alternatives(String... choices) {
+        return "(?:" + String.join("|", choices) + ")";
+    }
+
     private static final String SPACE = "\\h{0,4}+";
     private static final String GAP = "\\h{1,4}+";
     private static final String JOIN = "(?:[-_]|" + GAP + ")?";
@@ -43,6 +49,14 @@ final class SpanishDetector implements Detector {
     private static final String MARK = "(?:n" + U + "m(?:ero)?\\.?|nro\\.?|n\\.?[º°]|no\\.?)";
     private static final String NUMBER_OF = MARK + JOIN + "(?:de" + JOIN + ")?";
     private static final String DNI_LABEL = DNI + "(?:" + SPACE + "/" + SPACE + "nie)?(?:," + GAP + "el)?";
+    private static final String PERUVIAN_DNI = DNI + JOIN + "peruano";
+    private static final String ECUADORIAN_CEDULA = "c" + E + "dula" + JOIN + "ecuatoriana";
+    private static final String RFC = "rfc(?:" + JOIN + "(?:del|de(?:" + JOIN + "la)?)" + JOIN
+            + "(?:titular|solicitante|client[ea]))?";
+    private static final String RUT = "r\\.?u\\.?[tn]\\.?";
+    private static final String CUIT = "c\\.?u\\.?i\\.?[tl]\\.?";
+    private static final String ELECTOR = "clave" + JOIN + "de" + JOIN + "elector(?:" + JOIN + "mexicana)?";
+    private static final String ELECTOR_NUMBER = LETTER + "{6}" + DIGIT + "{8}[hmx*•]" + DIGIT + "{3}";
     private static final String RUC = "r\\.?u\\.?c\\.?(?: de persona natural)?";
     private static final String CEDULA_LABEL = "(?:" + CEDULA + "|c\\.?[ci]\\.?|c" + E + "dula" + JOIN
             + "de" + JOIN + "(?:ciudadan" + I + "a|identidad|extranjer" + I + "a)"
@@ -56,35 +70,67 @@ final class SpanishDetector implements Detector {
             + GAP + DIGIT + "{5,9}|" + DIGIT + "{6,10})";
     private static final String NUMBER_VALUE = "(?:" + VALUE + "(?:" + MARK + SPACE + "[:=#]?" + SPACE
             + ")?|#" + SPACE + ")";
-    private static final String NUMBER_END = WORD_END + "(?![.-][\\p{L}\\p{N}])";
 
     private static final String MONTH = "(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|sep?tiembre|"
             + "octubre|noviembre|diciembre)";
     private static final String BIRTH_VERB = "(?:nac" + I + "|naci" + O + ")";
-    private static final String BIRTH = "(?:fecha" + JOIN + "(?:de" + JOIN + ")?nacimiento"
-            + "|nacimiento|" + BIRTH_VERB + "|nacid[oa])";
+    private static final String BIRTH_FIELD = "(?:fecha" + JOIN + "|f\\." + SPACE + ")(?:de" + JOIN
+            + ")?(?:nacimiento|nac\\.?)";
+    private static final String BIRTH = "(?:" + BIRTH_FIELD + "|nacimiento|" + BIRTH_VERB + "|nacid[oa])";
+    private static final String FILLED_BIRTH = BIRTH_FIELD + "[»”\"']" + GAP
+            + "(?:puse|anot" + E + "|escrib" + I + "|indiqu" + E + ")(?:" + GAP + "el)?" + AFTER_VERB;
     private static final String WRITTEN_DATE = "(?:\\d{1,2}|primero)" + GAP + "de" + GAP + MONTH
             + GAP + "(?:del?" + GAP + "\\d{4}|del" + GAP + "\\d{2})";
     // A short reply must directly follow the birth question, with no intervening appointment or delivery.
     private static final String ANSWER = "(?:" + GAP + "(?:la|el)" + GAP + "(?:beb[éea]|niñ[ao]|paciente))?"
             + "[?.]" + SPACE + "[—–-]?" + SPACE + "(?:fue" + GAP + ")?el" + GAP;
-    private static final String BIRTH_LABEL = "(?:" + BIRTH_VERB + ANSWER + "|" + BIRTH
+    private static final String BIRTH_LABEL = "(?:" + BIRTH_VERB + ANSWER + "|" + FILLED_BIRTH + "|" + BIRTH
             + "(?:" + GAP + "corregida|,?" + GAP + "(?:debe|tendr" + I + "a que) decir)?" + VALUE + ")";
 
     private static final String NAME = "(?:nombres?(?:" + JOIN + "(?:completos?|y" + JOIN + "apellidos?"
             + "|del" + JOIN + "(?:cliente|paciente|titular|solicitante)))?|apellidos?(?:" + JOIN + "[pm]aterno)?)";
     private static final String INTRO = "(?:me" + GAP + "llamo|mi" + GAP + NAME + GAP + "es)";
-    private static final String PHONE = "(?:tel" + E + "fono(?: (?:m" + O + "vil|fijo|de contacto))?"
-            + "|m" + O + "vil|celular|tel\\.?|whatsapp|mi fijo"
+    private static final String PHONE = "(?:tel" + E + "fono(?:" + JOIN + "(?:m" + O + "vil|fijo|celular|de"
+            + JOIN + "(?:contacto|casa)))?|celular(?:" + JOIN + "de" + JOIN + "contacto)?"
+            + "|m" + O + "vil|tel\\.?|whatsapp|(?:mi|el)" + GAP + "fijo"
+            + "|mi" + GAP + "n" + U + "mero(?:" + JOIN + "(?:anterior|viejo)"
+            + "(?:" + GAP + "era|\\." + GAP + "el nuevo es|,)?)?"
+            + "|(?:me" + GAP + "timbre|t" + I + "mbrame)" + GAP + "al"
             + "|ll" + A + "ma(?:me|nos)? al|llamar al)";
+
+    private static final String COMMA = SPACE + "," + SPACE;
+    private static final String ROLE = "(?:client[ea]|titular(?:" + JOIN + "(?:de" + JOIN + "la" + JOIN + "cuenta"
+            + "|del" + JOIN + "(?:billete|pasaje|contrato|documento)))?"
+            + "|acudiente(?:" + JOIN + "principal)?|responsable"
+            + "|paciente|solicitante|beneficiari[oa]|pasajer[oa]|viajer[oa]"
+            + "|destinatari[oa]|remitente|asesora?|agente|representante" + JOIN + "legal"
+            + "|persona" + JOIN + "de" + JOIN + "contacto)";
+    private static final String INVERTED_LABEL = "apellidos?" + COMMA + "nombres?";
+    private static final String RECEIPT = "recibe";
+    // A role can end a public label such as "Referencia de cliente" or "Servicio al cliente".
+    private static final String PERSON_FIELD = "(?:" + NAME + "|(?:primer|segundo)" + JOIN + "(?:nombre|apellido)"
+            + "|nombres?(?:" + JOIN + "completos?)?" + JOIN + "(?:del|de(?:" + JOIN + "la)?)"
+            + JOIN + "(?:" + ROLE + "|contacto)"
+            + "|(?<!(?:del?|al)" + GAP + ")(?:" + ROLE + "|contacto|firma(?:" + JOIN + "aclarada)?)"
+            + "|(?:atendid[oa]|firmado)" + JOIN + "por)";
+
+    private static final String PHONE_LABEL = "(?:" + PHONE + "|cel\\.?|tlf(?:no)?\\.?|tel" + E + "f\\.?"
+            + "|" + NUMBER_OF + "(?:tel" + E + "fono|contacto)|whatsapp al|marca el"
+            + "|(?:ll" + A + "m(?:e|ar(?:me|nos)?)|escr" + I + "beme|cont" + A + "cta(?:r?me)?"
+            + "|comun" + I + "cate) (?:al|a))";
 
     // In copied forms a number label may follow a name or city with no line break.
     // Require a field separator or a plausible value after it so "Rut" remains a possible name.
-    private static final String NUMBER_LABEL = "(?:" + PHONE + "|" + CEDULA + "|" + DNI
-            + "|n\\.?i\\.?[fe]\\.?|" + PASSPORT_CUE + "|" + RUC + "|rfc|curp|ru[tn]|cui[tl])";
-    private static final String NEXT_LABEL = "(?:(?:" + NAME + "|correo electr" + O + "nico"
-            + "|direcci" + O + "n de env" + I + "o)" + FIELD + "|" + BIRTH_LABEL + "(?=\\d|primero)|" + BIRTH + FIELD
-            + "|" + NUMBER_LABEL + "(?:" + FIELD + "|" + VALUE + "(?=[(+\\d]|" + RFC_LETTER + "{1,4}[- ]?\\d)))";
+    private static final String NUMBER_LABEL = alternatives(PHONE_LABEL, CEDULA_LABEL, ECUADORIAN_CEDULA,
+            DNI_LABEL, PERUVIAN_DNI, "n\\.?i\\.?[fe]\\.?", PASSPORT_CUE, RUC, RFC, ELECTOR, "curp", RUT, CUIT);
+    private static final String NEXT_NUMBER = NUMBER_LABEL + "(?:" + FIELD + "|" + NUMBER_VALUE
+            + "(?=[(+\\d*•]|xx|" + RFC_LETTER + "{1,4}[- ]?[\\d*•]|" + ELECTOR_NUMBER + "))";
+    private static final String NEXT_BIRTH = alternatives(BIRTH_LABEL + "(?=\\d|primero)", BIRTH + FIELD);
+    private static final String ADDRESS_NAME = "(?:direcci" + O + "n(?: de env" + I + "o)?|domicilio)";
+    private static final String NEXT_LABEL = alternatives(
+            alternatives(PERSON_FIELD, INVERTED_LABEL, RECEIPT, "correo electr" + O + "nico", ADDRESS_NAME) + FIELD,
+            NEXT_BIRTH, NEXT_NUMBER);
+    private static final String NUMBER_END = WORD_END + "(?:(?![.-][\\p{L}\\p{N}])|(?=\\." + NEXT_LABEL + "))";
     private static final String PART_END = "(?:(?=\\." + NEXT_LABEL + ")|(?![+%]|" + SPACE + "[:=])" + END + ")";
     // Reject the whole file name before a name match can stop just short of the extension.
     private static final String FILE = "(?-i:(?:" + NameFields.NAME_PART + GAP + "){1,5}" + NameFields.NAME_PART + ")"
@@ -92,9 +138,9 @@ final class SpanishDetector implements Detector {
     private static final String PARTICLE = "(?:(?:del|de(?:" + GAP + "l[ao]s?)?)" + GAP + ")?";
 
     private static final String STREET = "(?:(?:calle|avenida|av(?:da)?\\.?|paseo|plaza|camino|carrera|pasaje"
-            + "|cra\\.?|cll\\.?|diagonal|transversal|jir" + O + "n|jr\\.?|bulevar|blvd\\.?|calzada)"
+            + "|cra\\.?|cll\\.?|diagonal|transversal|jir" + O + "n|jr\\.?|bulevar|blvd\\.?|calzada"
+            + "|(?<!\\b(?:red|clave|copia|sesi" + O + "n|conexi" + O + "n)" + GAP + ")privada(?=" + GAP + "del?" + GAP + "))"
             + GAP + "|c/" + SPACE + ")";
-    private static final String COMMA = SPACE + "," + SPACE;
     private static final String SEPARATOR = "(?:" + COMMA + "|" + GAP + ")";
     private static final String MARKER = "(?:#|n\\.?[º°o]\\.?|n" + U + "m(?:ero|\\.)?)";
     private static final String ADDRESS_BREAK = "(?:observaci" + O + "n(?:es)?|notas?|instrucci" + O + "n(?:es)?"
@@ -105,52 +151,64 @@ final class SpanishDetector implements Detector {
 
     // A number can start a commemorative name ("25 de Mayo"). Otherwise require an explicit house marker.
     private static final String STREET_PART = PARTICLE + "(?-i:" + NameFields.NAME_PART + ")";
+    private static final String DIRECTION = "(?:sur|norte|este|oeste)";
     private static final String NUMBERED_STREET = "\\d{1,3}[a-z]?(?:" + GAP + "bis)?"
-            + "(?:" + GAP + "(?:sur|norte|este|oeste))?(?=" + SEPARATOR + MARKER + ")";
+            + "(?:" + GAP + DIRECTION + ")?(?=" + SEPARATOR + MARKER + ")";
     private static final String DISTANCE = SPACE + "(?:k|km|m|kil" + O + "metros?|metros?|millas?)" + WORD_END;
+    private static final String PLACE_BOUNDARY = "(?:" + SPACE + "(?:$|[.,;!?|\"'”’)}\\]–—]|\\v)|" + GAP + ADDRESS_LABEL + ")";
     private static final String HOUSE = "(?<marker>" + MARKER + SPACE + ")?\\d{1,6}+(?:(?<distance>[km])|[a-z])?"
-            + "(?:" + SPACE + "-" + SPACE + "\\d{1,5}+[a-z]?)?(?:" + GAP + "bis)?" + WORD_END + "(?!" + DISTANCE + ")";
+            + "(?:" + SPACE + "-" + SPACE + "\\d{1,5}+[a-z]?(?:" + GAP + DIRECTION + "(?=" + PLACE_BOUNDARY
+            + "))?)?(?:" + GAP + "bis)?" + WORD_END + "(?!" + DISTANCE + ")";
     private static final String UNIT_LABEL = "(?:piso|puerta|bloque|torre|esc(?:alera)?|planta|oficina|casa"
             + "|depto|dpto|departamento|apto|apartamento|int(?:erior)?)";
     private static final String FLOOR = "\\d{1,2}\\.?[ºª°](?:[a-z]|" + GAP + "(?-i:[A-Z])" + WORD_END + ")?+";
-    private static final String ADDRESS_END = "(?:(?=\\." + NEXT_LABEL + ")|" + END + ")";
-    private static final String UNIT = "(?:" + UNIT_LABEL + "\\.?" + GAP + "(?:#" + SPACE + ")?"
-            + "(?:" + FLOOR + "|\\d{1,4}(?:-?[a-z])?|[a-z])|" + FLOOR + ")" + ADDRESS_END;
+    private static final String FIELD_END = "(?:(?=\\." + NEXT_LABEL + ")|" + END + ")";
+    private static final String NUMBERED_UNIT = "(?:" + UNIT_LABEL + "\\.?" + GAP + "(?:#" + SPACE + ")?"
+            + "(?:" + FLOOR + "|\\d{1,4}(?:-?[a-z])?|[a-z])|bajo" + GAP + "(?:\\d{1,3}|(?-i:[A-Z]))|" + FLOOR + ")";
+    // A named tower needs a following apartment or floor. Keep notes about a building outside the value.
+    private static final String TOWER_PART = "(?!" + ADDRESS_LABEL + "|" + STREET + "|(?:" + UNIT_LABEL + "|bajo)" + WORD_END
+            + ")" + STREET_PART;
+    private static final String TOWER = "torre" + GAP + TOWER_PART + "(?:" + GAP + TOWER_PART + "){0,3}+" + SEPARATOR;
+    private static final String UNIT = "(?:" + TOWER + ")?" + NUMBERED_UNIT + FIELD_END;
+    private static final String BLOCK_LOT = "(?:manzana|mz\\.?)" + GAP + "(?:[a-z](?:-?\\d{1,3})?|\\d{1,3}[a-z]?)"
+            + SEPARATOR + "(?:lote|lt\\.?)" + GAP + "(?:" + MARKER + SPACE + ")?\\d{1,4}(?:-?[a-z])?" + WORD_END;
     private static final String STREET_PREFIX = streetPrefix(false);
-    private static final String NEXT_STREET = STREET_PREFIX + "(?:" + MARKER + SPACE + ")?\\d";
-    private static final Pattern ADDRESS = Pattern.compile("(?iu)" + START + STREET_PREFIX + HOUSE
-            + "(?:" + SEPARATOR + UNIT + "){0,4}+" + ADDRESS_END);
+    private static final String STREET_NUMBER = alternatives("(?:" + MARKER + SPACE + ")?\\d", BLOCK_LOT);
+    private static final String NEXT_STREET = STREET_PREFIX + STREET_NUMBER;
 
     private static final String AREA_LABEL = "(?:barrio|colonia|col|conjunto|urb|urbanizaci" + O + "n|distrito|comuna)";
-    private static final Pattern NEIGHBORHOOD = Pattern.compile("(?iu)" + SEPARATOR
-            + AREA_LABEL + "\\.?(?=" + GAP + ")");
     private static final String POSTAL_LABEL = "(?:c\\.?" + SPACE + "p\\.?|c" + O + "digo postal)";
     private static final Pattern POSTCODE = Pattern.compile("(?iu)(?:(?<marked>" + SEPARATOR + POSTAL_LABEL
-            + SPACE + ")|" + COMMA + ")\\d{4,6}" + ADDRESS_END);
-    private static final String CITY_PART = "(?!" + ADDRESS_LABEL + "|" + STREET + "|(?:" + UNIT_LABEL
+            + SPACE + ")|" + COMMA + ")\\d{4,6}" + FIELD_END);
+    private static final String CITY_PART = "(?!" + ADDRESS_LABEL + "|" + STREET + "|" + BLOCK_LOT + "|(?:" + UNIT_LABEL
             + "|" + AREA_LABEL + "|" + POSTAL_LABEL + ")" + WORD_END + ")" + STREET_PART + PART_END;
-    private static final Pattern PLACE = Pattern.compile("(?iu)(?:(?<comma>" + COMMA + ")|" + GAP + ")"
-            + CITY_PART + "(?:" + GAP + CITY_PART + "){0,5}+(?:" + GAP + "d\\.c\\.)?+");
+    private static final String PLACE_NAME = CITY_PART + "(?:" + GAP + CITY_PART + "){0,5}+(?:" + GAP + "d\\.c\\.)?+";
+    private static final Pattern PLACE = Pattern.compile("(?iu)" + COMMA
+            + "(?!(?:reserva|inventario)" + WORD_END + ")" + PLACE_NAME);
+    private static final String NAMED_AREA = AREA_LABEL + "\\.?" + GAP + PLACE_NAME;
+    private static final Pattern AREA_PLOT = Pattern.compile("(?iu)" + SEPARATOR + BLOCK_LOT
+            + "(?:" + SEPARATOR + UNIT + "){0,4}+" + FIELD_END);
+    private static final Pattern NEIGHBORHOOD = Pattern.compile("(?iu)" + SEPARATOR + NAMED_AREA);
+    private static final Pattern DISTRICT = Pattern.compile("(?iu)" + SEPARATOR + "distrito" + GAP + PLACE_NAME);
+    private static final String ADDRESS_CUE = "(?:" + ADDRESS_NAME
+            + "(?:" + FIELD + "|" + GAP + "(?:es" + GAP + ")?)|(?:vivo|resido)" + GAP + "en" + GAP + ")";
+    private static final Pattern ADDRESS = Pattern.compile("(?iu)" + START + "(?:"
+            + STREET_PREFIX + "(?:" + HOUSE + "(?:" + SEPARATOR + "(?<parcel>" + BLOCK_LOT + "))?|(?<lot>" + BLOCK_LOT + "))"
+            + "|(?:" + NAMED_AREA + SEPARATOR + "|(?<cue>" + ADDRESS_CUE + "))?(?<plot>" + BLOCK_LOT + "))"
+            + "(?:" + SEPARATOR + UNIT + "){0,4}+" + FIELD_END);
     // A locality may contain a unit or street word, e.g. La Torre or Plaza Mayor.
-    private static final String POSTAL_PART = "(?!" + ADDRESS_LABEL + "|" + streetPrefix(true) + "(?:" + MARKER + SPACE
-            + ")?\\d)" + STREET_PART + PART_END;
+    private static final String POSTAL_PART = "(?!" + ADDRESS_LABEL + "|" + streetPrefix(true) + STREET_NUMBER
+            + ")" + STREET_PART + PART_END;
     private static final Pattern POSTAL_CITY = Pattern.compile("(?iu)" + SEPARATOR + POSTAL_PART
             + "(?:" + GAP + POSTAL_PART + "){0,5}+(?:" + GAP + "d\\.c\\.)?+");
-    private static final Pattern PLACE_END = Pattern.compile("(?iu)(?:" + SPACE
-            + "(?:$|[.,;!?|\"'”’)}\\]–—]|\\v)|" + GAP + ADDRESS_LABEL + ")");
+    private static final Pattern PLACE_END = Pattern.compile("(?iu)" + PLACE_BOUNDARY);
 
-    private static final String ROLE = "(?:client[ea]|titular(?:" + JOIN + "(?:de" + JOIN + "la" + JOIN + "cuenta"
-            + "|del" + JOIN + "(?:billete|pasaje|contrato)))?"
-            + "|acudiente(?:" + JOIN + "principal)?|responsable"
-            + "|paciente|solicitante|beneficiari[oa]|pasajer[oa]"
-            + "|destinatari[oa]|remitente|asesora?|agente|representante" + JOIN + "legal"
-            + "|persona" + JOIN + "de" + JOIN + "contacto)";
-    // A role can end a public label such as "Referencia de cliente" or "Servicio al cliente".
-    private static final String PERSON_FIELD = "(?:" + NAME + "|(?:primer|segundo)" + JOIN + "(?:nombre|apellido)"
-            + "|nombres?(?:" + JOIN + "completos?)?" + JOIN + "(?:del|de(?:" + JOIN + "la)?)"
-            + JOIN + "(?:" + ROLE + "|contacto)"
-            + "|(?<!(?:del?|al)" + GAP + ")(?:" + ROLE + "|contacto|firma)|(?:atendid[oa]|firmado)" + JOIN + "por)";
-    private static final String SPEAKER = "(?:" + INTRO + "|" + ROLE + GAP + "(?:se llama|es)"
+    private static final String BENEFICIARY_NAME = "nombre" + GAP + "(?:del" + GAP + "beneficiario|de" + GAP
+            + "la" + GAP + "beneficiaria)";
+    private static final String CHANGE_NAME = "(?:cambi(?:ar|a|" + E + "|" + O + ")" + GAP + "(?:el" + GAP + ")?"
+            + BENEFICIARY_NAME + GAP + "(?:a|por)|" + BENEFICIARY_NAME + GAP + "(?:cambi" + O + GAP
+            + "a|debe" + GAP + "(?:decir|ser|quedar" + GAP + "como)))";
+    private static final String SPEAKER = "(?:" + INTRO + "|" + CHANGE_NAME + "|" + ROLE + GAP + "(?:se llama|es)"
             + "|mi" + GAP + "(?:hij[ao]|madre|padre|herman[ao]) se llama"
             + "|(?:te|les?|nos)" + GAP + "(?:atiende|escribe|habla|saluda)|me" + GAP + "atendi" + O + ")";
     private static final String SIGN_OFF = "(?:atentamente|atte\\.?|cordialmente|saludos(?: cordiales)?|un saludo|gracias)"
@@ -162,48 +220,62 @@ final class SpanishDetector implements Detector {
             + "|(?:habl|contact)" + E + " con|(?<!" + STREET + "(?:de" + GAP + ")?)(?:el|la)" + GAP + COURTESY
             + ")" + AFTER_VERB + "|" + SIGN_OFF + ")";
 
-    // Stop at fields, references and street names without changing how cities end.
-    private static final String NEXT_PERSON_FIELD = "(?:" + PERSON_FIELD + "|" + PHONE + ")" + FIELD
-            + "|(?:ref|referencia|pedido|lote|folio|ticket|caso|c" + O + "digo|correo|e-?mail|direcci" + O + "n|domicilio)"
-            + WORD_END + "|" + NEXT_STREET;
+    private static final String SELF = "yo" + COMMA;
+    private static final String NEXT_PLOT = "(?:" + AREA_LABEL + "\\.?(?:" + GAP + STREET_PART + "){1,6}"
+            + SEPARATOR + ")?" + BLOCK_LOT;
+    // Check every name part. A pasted declaration can follow a label or an earlier name.
+    private static final String NEXT_PERSON_FIELD = "(?:ref|referencia|pedido|lote|folio|ticket|caso|c"
+            + O + "digo|correo|e-?mail|direcci" + O + "n|domicilio)" + WORD_END + "|" + NEXT_STREET
+            + "|" + SPEAKER + AFTER_VERB + "|" + OTHER_CUE + "|" + SELF + "|" + NEXT_PLOT;
     private static final String NOT_PERSON = "(?:pendiente|desconocid[oa]|no|sin|null|por|ver|escrib(?:[ae]|ir)"
             + "|introduzca|introducir|ingres(?:e|ar)|indique|complet(?:e|ar)|rellen(?:e|ar)|un[ao]?"
             + "|(?:el|la)(?!" + GAP + "(?-i:\\p{Lu}))|(?:el|la)" + GAP + "(?:cliente|empresa|usuario|equipo)"
-            + "|recursos humanos|departamento de"
+            + "|recursos humanos|departamento|fundaci" + O + "n|asociaci" + O + "n|transferencia"
             + "|cliente|usuario|plan|producto|empresa|equipo|servicio|soporte|atenci" + O + "n"
-            + "|(?:mesa|centro) de ayuda|firma digital)" + WORD_END;
-    private static final String INITIALS = "(?-i:(?:\\p{Lu}\\p{M}{0,3}(?:\\." + SPACE + "|" + GAP + ")){1,2}+)";
+            + "|(?:mesa|centro) de ayuda|firma (?:digital|electr" + O + "nica|manuscrita)"
+            + "|acuse de recibo|aviso de entrega|tarjeta de cr" + E + "dito|factura electr" + O + "nica"
+            + "|orden de compra|env" + I + "o gratis)" + WORD_END;
+    private static final String INITIALS = "(?:(?!" + NEXT_BIRTH + ")(?-i:\\p{Lu}\\p{M}{0,3}(?:\\."
+            + SPACE + "|" + GAP + "))){1,2}+";
     private static final String PERSON_PART = "(?!" + NEXT_LABEL + "|" + NEXT_PERSON_FIELD + "|" + NOT_PERSON + ")"
             + PARTICLE + "(?-i:" + NameFields.NAME_PART + ")" + PART_END;
     // A suffix such as "S. A." can instead be two initials before a surname.
     private static final String COMPANY = "(?:s\\.?\\h?[al]|sas|srl|ltda)\\.?+" + WORD_END
             + "(?!" + GAP + "(?-i:\\p{Lu}))";
+    private static final String MORE_PART = GAP + "(?!" + COMPANY + ")(?:" + INITIALS + ")?+" + PERSON_PART;
+    // Only an explicit "Apellidos, nombres" label lets the name continue across a comma.
+    private static final String INVERTED = INVERTED_LABEL + FIELD + "(?<surname>" + PERSON_PART
+            + "(?:" + MORE_PART + "){0,3}+)" + COMMA + "(?!" + COMPANY + ")";
+    private static final Pattern IDENTIFICATION = Pattern.compile("(?iu)" + COMMA + "me" + GAP + "identifico" + WORD_END);
     private static final Pattern PERSON = Pattern.compile("(?iu)" + START
-            + "(?:" + PERSON_FIELD + FIELD + "|" + SPEAKER + AFTER_VERB
-            + "|(?<other>" + OTHER_CUE + ")(?!del?" + GAP + "))"
-            + TITLE + "(?!" + FILE + ")(?<name>(?<initial>" + INITIALS + ")?+" + PERSON_PART
-            + "(?<more>" + GAP + "(?!" + COMPANY + ")(?:" + INITIALS + ")?+" + PERSON_PART + "){0,5}+)"
+            + "(?:" + INVERTED + "|" + PERSON_FIELD + FIELD + "|" + SPEAKER + AFTER_VERB
+            + "|(?<other>" + OTHER_CUE + "|" + RECEIPT + FIELD + "|(?<self>" + SELF + "))(?!del?" + GAP + "))"
+            + TITLE + "(?!" + FILE + ")"
+            + "(?<name>(?<initial>" + INITIALS + ")?+" + PERSON_PART
+            + "(?<more>" + MORE_PART + "){0,5}+)"
             + "(?!,?" + GAP + COMPANY + ")");
 
     private static List<Hit> people(String text) {
         var matches = PERSON.matcher(text);
         var names = new ArrayList<Hit>();
         while (matches.find()) {
-            // "Soy" and sign-offs can introduce roles and teams. Require a second part or initial.
+            if (matches.start("self") >= 0
+                    && !IDENTIFICATION.matcher(text).region(matches.end(), text.length()).lookingAt()) {
+                // Let an independent cue after "Yo," introduce the name instead.
+                matches.region(matches.end("self"), text.length());
+                continue;
+            }
+            // Ambiguous cues such as "soy" can introduce roles or teams. Require a second part or initial.
             if (matches.start("other") >= 0 && matches.start("initial") < 0 && matches.start("more") < 0) {
                 continue;
             }
-            names.add(new Hit("PERSON", matches.start("name"), matches.end("name")));
+            int surname = matches.start("surname");
+            names.add(new Hit("PERSON", surname < 0 ? matches.start("name") : surname, matches.end("name")));
         }
         return names;
     }
 
     // National numbers need a phone cue. A recognized international prefix supplies its own context.
-    private static final String PHONE_LABEL = "(?:" + PHONE + "|cel\\.?|tlf(?:no)?\\.?|tel" + E + "f\\.?"
-            + "|tel" + E + "fono" + JOIN + "(?:m" + O + "vil|fijo|celular|de" + JOIN + "contacto)"
-            + "|" + NUMBER_OF + "(?:tel" + E + "fono|contacto)|mi n" + U + "mero|whatsapp al|marca el"
-            + "|(?:ll" + A + "m(?:e|ar(?:me|nos)?)|escr" + I + "beme|cont" + A + "cta(?:r?me)?"
-            + "|comun" + I + "cate) (?:al|a))";
     private static final String PHONE_SEP = "(?:" + GAP + "|[.-])?";
 
     // Stop before a separate time or date only once a complete phone number is available.
@@ -218,7 +290,8 @@ final class SpanishDetector implements Detector {
     private static String streetPrefix(boolean insideLocality) {
         String datePrefix = "\\d{1,2}" + GAP + "(?=de" + GAP + ")";
         String nestedStreet = STREET + "(?=\\p{L}|" + NUMBERED_STREET + "|" + datePrefix + ")";
-        String stop = (insideLocality ? nestedStreet + "|" : "") + ADDRESS_LABEL + "|" + MARKER + "(?=" + SPACE + "\\d)";
+        String stop = (insideLocality ? nestedStreet + "|" : "") + ADDRESS_LABEL + "|" + BLOCK_LOT
+                + "|" + MARKER + "(?=" + SPACE + "\\d)";
         String name = "(?!" + NEXT_LABEL + ")(?:" + datePrefix + ")?" + STREET_PART
                 + "(?:" + GAP + "(?!" + stop + ")" + STREET_PART + "){0,5}+";
         return STREET + "(?:" + name + "|" + NUMBERED_STREET + ")" + SEPARATOR;
@@ -239,23 +312,35 @@ final class SpanishDetector implements Detector {
                     && text.regionMatches(true, street.start(), "carrera", 0, 7)) {
                 continue;
             }
-            next = addressEnd(tail, next);
-            hits.add(new Hit("ADDRESS", street.start(), next));
+            int area = componentEnd(tail, NEIGHBORHOOD, next);
+            // Without a street, address cue or named area, a block and lot can be inventory.
+            if (street.start("plot") == street.start() && area == next) {
+                continue;
+            }
+            int start = street.start("cue") >= 0 ? street.start("plot") : street.start();
+            boolean hasPlot = street.start("plot") >= 0 || street.start("parcel") >= 0 || street.start("lot") >= 0;
+            // A block and lot can also follow the urbanization after a street.
+            if (!hasPlot && area > next) {
+                int plot = componentEnd(tail, AREA_PLOT, area);
+                hasPlot = plot > area;
+                area = plot;
+            }
+            int district = area > next ? componentEnd(tail, DISTRICT, area) : next;
+            // An urbanization after a block and lot can be followed by both district and city.
+            if (hasPlot && area > next && district == area) {
+                int locality = componentEnd(tail, PLACE, area);
+                if (locality > area && componentEnd(tail, PLACE, locality) > locality) {
+                    district = locality;
+                }
+            }
+            next = addressEnd(tail, district);
+            hits.add(new Hit("ADDRESS", start, next));
         } while (street.find(next));
         return hits;
     }
 
     // Commit each component once. An invalid suffix must not invalidate an already complete address.
     private static int addressEnd(Matcher tail, int end) {
-        int area = componentEnd(tail, NEIGHBORHOOD, end);
-        if (area > end) {
-            int name = componentEnd(tail, PLACE, area);
-            if (name == area) {
-                return end;
-            }
-            end = name;
-        }
-
         int code = componentEnd(tail, POSTCODE, end);
         if (code > end) {
             boolean marked = tail.start("marked") >= 0;
@@ -265,7 +350,7 @@ final class SpanishDetector implements Detector {
 
         // Without a postcode, require a comma before the locality and a clear boundary after it.
         int city = componentEnd(tail, PLACE, end);
-        if (city == end || tail.start("comma") < 0) {
+        if (city == end) {
             return end;
         }
         int postal = componentEnd(tail, POSTCODE, city);
@@ -357,12 +442,15 @@ final class SpanishDetector implements Detector {
             number("DOCUMENT", "n\\.?i\\.?f\\.?", "(?:" + EIGHT + "[- ]?" + LETTER + "|" + NIE + ")"),
             number("DOCUMENT", "n\\.?i\\.?e\\.?", NIE),
             number("DOCUMENT", CEDULA_LABEL, CEDULA_NUMBER),
+            number("DOCUMENT", ECUADORIAN_CEDULA, DIGIT + "{10}"),
+            number("DOCUMENT", PERUVIAN_DNI, EIGHT),
             number("DOCUMENT", RUC, DIGIT + "{11}(?:" + DIGIT + "{2})?"),
-            number("DOCUMENT", "r\\.?u\\.?[tn]\\.?", "(?:" + DIGIT + "{7,8}|" + DIGIT
+            number("DOCUMENT", RUT, "(?:" + DIGIT + "{7,8}|" + DIGIT
                     + "{1,2}(?:\\." + DIGIT + "{3}){2})-?[\\dkx*•]"),
-            number("DOCUMENT", "c\\.?u\\.?i\\.?[tl]\\.?", DIGIT + "{2}-?" + DIGIT + "{8}-?" + DIGIT),
+            number("DOCUMENT", CUIT, DIGIT + "{2}-?" + DIGIT + "{8}-?" + DIGIT),
             number("DOCUMENT", "curp", LETTER + "{4}" + DIGIT + "{6}[hmx*•]" + LETTER + "{5}[a-z0-9*•]" + DIGIT),
-            number("DOCUMENT", "rfc", "(?:" + RFC_LETTER + "|[*•]){3,4}" + DIGIT + "{6}[a-z0-9*•]{3}"),
+            number("DOCUMENT", ELECTOR, ELECTOR_NUMBER),
+            number("DOCUMENT", RFC, "(?:" + RFC_LETTER + "|[*•]){3,4}" + DIGIT + "{6}[a-z0-9*•]{3}"),
             number("PASSPORT", PASSPORT_CUE, PASSPORT),
             numericMatch("PHONE", "", "\\+" + INTERNATIONAL_PHONE),
             // Without a phone cue, a leading 00 can also belong to a public reference.
@@ -381,7 +469,7 @@ final class SpanishDetector implements Detector {
 
     private static final Detector RULES = Detector.combine(
             SpanishDetector::numbers,
-            match("DATE_OF_BIRTH", BIRTH_LABEL + "(" + BirthDateDetector.NUMERIC + "|" + WRITTEN_DATE + ")" + END),
+            match("DATE_OF_BIRTH", BIRTH_LABEL + "(" + BirthDateDetector.NUMERIC + "|" + WRITTEN_DATE + ")" + FIELD_END),
             SpanishDetector::people,
             SpanishDetector::addresses);
 

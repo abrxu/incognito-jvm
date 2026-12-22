@@ -31,6 +31,67 @@ class SpanishContactTests {
     }
 
     @Test
+    void recognizesCountryAndHolderLabels() {
+        value("DOCUMENT", "Cédula ecuatoriana: ", "0000000000");
+        value("DOCUMENT", "\"cedula_ecuatoriana\":\"", "000000***0");
+        value("DOCUMENT", "DNI peruano n.º ", "00000000");
+        value("DOCUMENT", "\"dni_peruano\":\"", "00.000.0**");
+        value("DOCUMENT", "RFC de titular: ", "ÑZZZ000000AA0");
+        value("DOCUMENT", "RFC del titular ", "ZZZZ000000***");
+        value("DOCUMENT", "RFC de la titular: ", "ZZZZ000000AA0");
+        value("DOCUMENT", "Clave de elector: ", "ZZZZZZ00000000H000");
+        value("DOCUMENT", "Clave de elector mexicana: ", "ZZZZZZ00******M••0");
+        value("DOCUMENT", "\"clave_de_elector\":\"", "******00000000X***");
+    }
+
+    @Test
+    void recognizesContactHomeAndPreviousNumbers() {
+        value("PHONE", "Celular de contacto: ", "(55) 0000-0000");
+        value("PHONE", "\"celular_de_contacto\":\"", "000000000");
+        value("PHONE", "Tele\u0301fono de casa: ", "0000-****");
+        value("PHONE", "\"telefono_de_casa\":\"", "00000000");
+        value("PHONE", "Mi número anterior: ", "000 000 000");
+        value("PHONE", "Mi número anterior era el ", "000 000 000");
+        value("PHONE", "El fijo es ", "000 00 00 00");
+    }
+
+    @Test
+    void leavesLabelsOutsideNeighboringNamesAndCities() {
+        adjacent("DOCUMENT", "Cédula ecuatoriana: ", "0000000000");
+        adjacent("DOCUMENT", "DNI Peruano n.º ", "00000000");
+        adjacent("DOCUMENT", "DNI peruano ", "XXXXXXX0");
+        adjacent("DOCUMENT", "RFC del titular ", "ZZZZ000000***");
+        adjacent("DOCUMENT", "Clave de elector ", "ZZZZZZ00******M••0");
+        adjacent("PHONE", "Celular de contacto ", "*** 000 000");
+        adjacent("PHONE", "Teléfono de casa: ", "00000000");
+        adjacent("PHONE", "Mi número anterior era el ", "00000000");
+        adjacent("PHONE", "El fijo ", "00000000");
+        assertThat(spanish.detect("Nombre: Rut Niebla 00000000")).containsExactly(new Detector.Hit("PERSON", 8, 18));
+    }
+
+    @Test
+    void keepsAdjacentNumbersSeparateFromEachOtherAndFromSchedules() {
+        String text = "DNI peruano: 00000000.Celular de contacto: 000 000 001 09:30";
+        assertThat(spanish.detect(text)).containsExactly(
+                new Detector.Hit("DOCUMENT", text.indexOf('0'), text.indexOf('.')),
+                new Detector.Hit("PHONE", text.indexOf("000 000"), text.indexOf(" 09:30")));
+        assertThat(spanish.detect("DNI peruano: 00000000.pdf")).isEmpty();
+    }
+
+    @Test
+    void rejectsPublicLabelsIncompleteFormatsAndDigitlessMasks() {
+        for (String text : List.of("Cédula ecuatoriana: 000000000", "DNI peruano: 0000000", "DNI peruano: 00000000Z",
+                "RFC del pedido: ZZZZ000000AA0", "Clave de referencia: ZZZZZZ00000000H000",
+                "Clave de elector: ZZZZZZ00000000H00", "Clave de elector: ZZZZZZ00000000H0000",
+                "Clave de elector: ZZZZZZXXXXXXXXM***", "Clave de elector: 000000000000000000",
+                "Celular de contacto: *** *** ***", "Teléfono de casa: 00000000+tag@example.org",
+                "DNI peruano: 00000000@example.org", "Mi número anterior de pedido: 00000000",
+                "Número anterior: 00000000", "El fijo del lote 00000000", "Fijo: 00000000")) {
+            assertThat(spanish.detect(text)).as(text).isEmpty();
+        }
+    }
+
+    @Test
     void protectsVisiblePartsOfMaskedIdentifiersWithoutDroppingPunctuation() {
         value("DOCUMENT", "DNI: ", "***0000**");
         value("DOCUMENT", "NIF: ", "00.***.***-Z");
@@ -152,6 +213,18 @@ class SpanishContactTests {
                 "DNI: 00000000ZA", "NIE: T-0000000-Z", "Pasaporte: 2025", "Tel: 000000000000")) {
             assertThat(spanish.detect(text)).as(text).isEmpty();
         }
+    }
+
+    private void adjacent(String type, String label, String value) {
+        String name = "Nombre: Luz Peña ";
+        String address = "Calle Sol 12, 00000 Villa Luz ";
+        String field = label + value;
+        assertThat(spanish.detect(name + field)).as(field).containsExactly(
+                new Detector.Hit("PERSON", 8, name.length() - 1),
+                new Detector.Hit(type, name.length() + label.length(), name.length() + field.length()));
+        assertThat(spanish.detect(address + field)).as(field).containsExactly(
+                new Detector.Hit("ADDRESS", 0, address.length() - 1),
+                new Detector.Hit(type, address.length() + label.length(), address.length() + field.length()));
     }
 
     private void value(String type, String cue, String value) {

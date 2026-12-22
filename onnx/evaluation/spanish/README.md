@@ -90,12 +90,21 @@ These are regression results on **known inputs**. Both columns include the Spani
 
 On JDK 21 the updated core (`2e08f37`) had 64 exact matches, 7 unmatched predictions
 and 26 unmatched labels. Exposed UTF-16 units fell from 964 to 430. Excess stayed at 36 and
-the same 3 controls triggered false alarms. The test now guards all 68 covered labels by row.
+the same 3 controls triggered false alarms.
 Of 64 positive messages, 21 still have visible sensitive text. **12 of those 21 also have a hit**.
 Names in free text remain the largest gap, with 17 of 25 missed.
 
 See the [separate Spanish forms](../fields/README.md) for the first evaluation of the updated
 rules on inputs held out from development.
+
+### Regional form regression
+
+After seeing both datasets, we adapted the rules to additional form labels and address formats.
+The opt-in (`2b54728`) covered **71/90**, including 7/8 addresses and 12/13 phones.
+The other types stayed at the levels in the updated column. The new test guards all 71 values by row.
+There were 67 exact matches, 7 unmatched predictions, 23 unmatched labels, 345 exposed UTF-16 units
+and 36 excess units. The same 3/32 controls triggered predictions. Of the 18 incomplete positive
+messages, 12 also had a hit. These are known inputs.
 
 ## Reproduce
 
