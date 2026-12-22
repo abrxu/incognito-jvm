@@ -52,7 +52,7 @@ final class OcrPhone {
     // can still belong to an eleven-digit mobile, so a space alone is insufficient.
     static final String NEXT_VALUE = WORD_GAP + "(?:\\d(?:[:hH][0-5]\\d(?!\\d)|"
             + WORD_GAP + "(?iu:times?|vez|vezes)\\b)|"
-            + DIGIT + EmailPatterns.LOCAL + "{0,63}+(?iu:" + EmailPatterns.AT + "))";
+            + "(?=" + DIGIT + ")" + EmailPatterns.VALUE + ")";
     private static final String COMPLETE = "(?:" + BR_PREFIX + digits(4) + GAP + LAST
             + "|" + US + ")(?=" + NEXT_VALUE + "|" + WORD_GAP + "[OoIlSB]" + WORD_GAP + "\\p{L})";
     static final String VALUE = "(?:" + COMPLETE + "|" + US_WITH_COUNTRY + "|" + BR + "|" + US + "|" + LOCAL + ")";

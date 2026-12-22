@@ -108,6 +108,17 @@ class OcrPhoneTests {
     }
 
     @Test
+    void anAvailabilityNoteAfterTheLastDigitDoesNotStartAnEmail() {
+        for (String phone : List.of("(11) 9 2222 333 4", "(I1) 9 2222 333 4", "+55 (11) 9 2222 333 4")) {
+            String prefix = "Call " + phone;
+            for (var profile : DetectionProfile.values()) {
+                assertThat(profile.detector(ignored -> List.of()).detect(prefix + " at 9:30")).as(profile.name())
+                        .containsExactly(new Detector.Hit("PHONE", 5, prefix.length()));
+            }
+        }
+    }
+
+    @Test
     void aCompletePhoneDoesNotTakeTheFirstLetterOfAnArticleOrMailbox() {
         for (var profile : DetectionProfile.values()) {
             var detector = profile.detector(ignored -> List.of());
@@ -118,7 +129,8 @@ class OcrPhoneTests {
                         .containsExactly(number);
                 for (String mailbox : List.of("1@example.org", "I.Silva@example.org", "O+tag@example.org",
                         "1 [at] example [dot] org", "1 at example dot org", "1 (at) example (dot) org",
-                        "1 arroba example ponto org", "1 {arroba} example {ponto} org")) {
+                        "1 arroba example ponto org", "1 {arroba} example {ponto} org",
+                        "1 dot lee at example dot org", "1 [dot] lee [at] example [dot] org")) {
                     String text = prefix + " " + mailbox;
                     assertThat(detector.detect(text)).as("%s %s", profile, text).containsExactly(number,
                             new Detector.Hit("EMAIL", prefix.length() + 1, text.length()));
