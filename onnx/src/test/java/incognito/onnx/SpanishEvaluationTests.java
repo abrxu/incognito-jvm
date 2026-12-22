@@ -7,6 +7,7 @@ import java.security.MessageDigest;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 import incognito.DetectionProfile;
@@ -19,6 +20,14 @@ class SpanishEvaluationTests {
     private static final Path ROOT = Path.of("evaluation/spanish");
     private static final List<String> COUNTRIES = List.of("ES", "MX", "AR", "CO", "CL", "PE", "UY", "EC");
     private static final int BLOCK = 12;
+    // Frozen row numbers and annotated types that were fully masked in the first opt-in run.
+    private static final Map<String, Set<Integer>> FIRST_COVERED = Map.of(
+            "ADDRESS", Set.of(6),
+            "DATE_OF_BIRTH", Set.of(4, 19, 41, 67, 82),
+            "DOCUMENT", Set.of(1, 12, 23, 33, 38, 49, 63, 69, 87),
+            "EMAIL", Set.of(3, 12, 21, 25, 42, 48, 57, 60, 70, 81, 88, 96),
+            "PASSPORT", Set.of(7, 67), "PERSON", Set.of(82),
+            "PHONE", Set.of(9, 18, 31, 47, 66, 84));
 
     static List<Corpus.Example> rows() throws IOException {
         return Corpus.loadBracketed(ROOT, List.of("spanish"));
@@ -50,15 +59,21 @@ class SpanishEvaluationTests {
         var combined = Detector.combine(rules, Detector.spanish());
         var before = new Report();
         var after = new Report();
+        int checked = 0;
         for (var row : rows()) {
             var previous = before.add(row, rules.detect(row.text()));
             var current = after.add(row, combined.detect(row.text()));
+            var original = row.expected().stream()
+                    .filter(hit -> FIRST_COVERED.get(hit.type()).contains(row.line())).toList();
+            assertThat(current.fullyCovered()).as("%s first-run labels", row).containsAll(original);
+            checked += original.size();
             assertThat(current.fullyCovered()).as("%s coverage", row).containsAll(previous.fullyCovered());
             assertThat(current.exposedUnits()).as("%s exposure", row).isLessThanOrEqualTo(previous.exposedUnits());
             assertThat(current.excessUnits()).as("%s excess", row).isLessThanOrEqualTo(previous.excessUnits());
         }
         before.print("performance");
         after.print("with-spanish");
+        assertThat(checked).isEqualTo(36);
         new ScoreLimits(32, 12, 3, 36).verify("Spanish composition", after.total);
         assertThat(after.total.full).isGreaterThanOrEqualTo(36);
         assertThat(after.total.exposedUnits).isLessThanOrEqualTo(964);

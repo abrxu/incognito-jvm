@@ -41,7 +41,8 @@ explain how a value can be protected under a different type, including `SENSITIV
 The number of incomplete messages with hits increased. A masked phone or email can sit next to
 a missed name or address. Review the entire protected message locally before dispatch.
 The test checks each message for lost coverage, more exposure and extra public text masked.
-It also checks aggregate coverage, exact matches, unmatched predictions, controls and unit counts.
+It also requires the 36 originally covered values to stay covered, then checks aggregate coverage,
+exact matches, unmatched predictions, controls and unit counts.
 
 ### By type
 
@@ -82,5 +83,6 @@ without the original text.
 ```
 
 To repeat the first run, use the same command in a separate checkout at
-`86b797008a9e4bb3616e78c91a63d5ddb487e70f`. Changes based on these results should keep
+`86b797008a9e4bb3616e78c91a63d5ddb487e70f`. Fetch `refs/pull/23/head` from `origin` first
+if the commit is missing from a squash-only clone. Changes based on these results should keep
 this table and report subsequent regression scores separately.
