@@ -616,6 +616,7 @@ final class SpanishDetector implements Detector {
 
     private static final Detector RULES = Detector.combine(
             SpanishDetector::peopleAndContacts,
+            OcrMailbox::spanish,
             match("DATE_OF_BIRTH", BIRTH_LABEL + BIRTH_DATE + FIELD_END),
             match("DATE_OF_BIRTH", CELL_START + BIRTH_DATE + GAP + BIRTH_NOUN + CELL_END),
             SpanishDetector::addresses);
