@@ -4,7 +4,7 @@ The `incognito-spring-ai` adapter provides an opt-in advisor for a dedicated, te
 
 ## Configure the Boot-managed builder
 
-Follow [starter setup](STARTER.md), then configure the advisor. This example uses local PT-BR inference. Supply the separate `incognito-onnx` dependency and model files or replace that section with your own Detector bean.
+Follow [starter setup](STARTER.md), then configure the advisor. This example uses local PT-BR inference. Supply the separate `incognito-onnx` dependency and model files. To use your own detector, remove the `onnx` section and supply a `Detector` bean or [select a named model](#use-a-named-model-with-spanish-rules).
 
 ```yaml
 incognito:
@@ -41,11 +41,26 @@ The guarded builder and the [auto-configured local pseudonymizer](STARTER.md#loc
 
 | Profile | Detection | Required beans |
 | --- | --- | --- |
-| balanced (default) | Local detector plus structured rules | Detector and DispatchReview |
-| strict | Balanced plus broader heuristics | Detector and DispatchReview |
+| balanced (default) | Local detector plus structured rules | DispatchReview and either a Detector (managed ONNX or application bean) or a selected ModelProvider |
+| strict | Balanced plus broader heuristics | Same as balanced |
 | performance | Rules only, skips the local detector even if present | DispatchReview |
 
-The ONNX switch is independent. Disable it if the model is unused. A dedicated manual client can use `IncognitoAdvisor.builder(model, detector, review).build()`. The factory uses exactly the supplied detector. `DetectionProfile.BALANCED.detector(local)` includes the built-in balanced policy. Add any configured patterns or `DetectionRule` beans explicitly when composing a detector for this manual client.
+The ONNX switch is independent. Disable it if the model is unused. A dedicated manual client can use `IncognitoAdvisor.builder(model, detector, review).build()`. The factory uses exactly the supplied detector. `DetectionProfile.BALANCED.detector(local)` includes the built-in balanced policy. Add any Spanish rules, configured patterns or `DetectionRule` beans explicitly when composing a detector for this manual client.
+
+## Use a named model with Spanish rules
+
+Register a [ModelProvider](STARTER.md#select-a-named-model) bean alongside the application's `ChatModel` and `DispatchReview`. The provider supplies the local detector. The chat model receives approved messages. Leave managed ONNX disabled and omit standalone `Detector` beans when selecting a provider.
+
+```properties
+incognito.advisor.enabled=true
+incognito.pseudonymization.enabled=true
+incognito.profile=balanced
+incognito.model.provider=company
+incognito.model.name=projects-v2
+incognito.spanish.enabled=true
+```
+
+The [Boot example](examples/boot/src/test/java/example/NamedModelTest.java) opens the named detector once and shares it across local pseudonymization, calls and streams. Its review accepts exactly `<PROJECT:…>, DNI: <DOCUMENT:…>`. The provider recognizes the project in `Bluebird, DNI: 00000000Z` and the [Spanish rules](SPANISH.md) recognize the document. Changing the final letter to `X` also matches a Brazilian RG. The combined type becomes `SENSITIVE`, so review blocks dispatch. Omit `incognito.pseudonymization.enabled` if only the guarded client needs the detector.
 
 ## Optional continuity
 

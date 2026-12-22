@@ -47,6 +47,10 @@ Exercise each route through to the last response chunk with a synthetic address 
 
 The streaming test moves the instruction onto the injected builder with `.defaultSystem(...)`. Subscribing to a request with extra text fails with `REVIEW_DENIED` before the model receives anything. The same client then streams `OK` for an approved request. The test verifies that the model receives exactly one call after subscription, containing the trusted instruction and the protected user message. Spring AI's `MessageAggregator` can log the expected rejection as an aggregation error.
 
+## Share a local detector with the guarded builder
+
+[NamedModelTest](src/test/java/example/NamedModelTest.java) uses a [named provider and Spanish rules](../../ADVISOR.md#use-a-named-model-with-spanish-rules) with both `balanced` and `strict`. It checks that local protection, a call and a stream use one detector instance. A conflicting document type fails the application's review before the chat model receives a message.
+
 ## Verify locally
 
 Follow the [packaged consumer instructions](../README.md) and run `sh examples/verify.sh` from the repository root. The Boot module runs migration tests and the [100-turn conversation test](src/test/java/example/ClinicConsumerTest.java). The migration checks include invalid switch values with lazy initialization and the ordinary builder after an explicit global disable. No credentials or model files are needed. Before connecting a provider, repeat these assertions with a local model and synthetic examples for each application route.
