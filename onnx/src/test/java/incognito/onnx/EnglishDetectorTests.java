@@ -22,7 +22,13 @@ class EnglishDetectorTests {
     @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
     void distinguishesWarehouseLabelsFromContactNumbersAndBareLots() {
         try (var detector = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
-            for (var label : List.of("Warehouse SKU: 415-555-0135.", "Catalog item 00-19-6748.",
+            for (var text : List.of("Warehouse SKU: 415-555-0135.", "Support line for this SKU: 415-555-0135.",
+                    "Telefone para este SKU: 415-555-0135.", "Warehouse SKU: 415-555-0135. That’s also my direct line.",
+                    "Warehouse SKU: 415-555-0135. Ring me at that number.")) {
+                int start = text.indexOf("415");
+                assertThat(detector.detect(text)).as(text).contains(new Hit("PHONE", start, start + 12));
+            }
+            for (var label : List.of("Catalog item 00-19-6748.",
                     "Inventory label: 00-1826745.", "Shelf label: 12-3456789.", "Warehouse SKU: 15-4928375.")) {
                 assertThat(detector.detect(label)).as(label).isEmpty();
             }

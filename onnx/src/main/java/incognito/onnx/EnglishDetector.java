@@ -17,13 +17,16 @@ public final class EnglishDetector extends WordPieceDetector {
             "(?iu)s[\\W_]*+s[\\W_]*+n|social|soc[\\W_]*+sec|tax|(?<![a-z])(?:i?tin|ein|ss|tel|sms)(?![a-z])");
     private static final Pattern CONTACT_CUE = Pattern.compile(
             "(?iu)phone|call|mobile|cell|fax|text|dial|reach|contact|landline|hotline|whatsapp|voicemail"
-                    + "|customer|client|employee|patient|personal|passport|account|license|birth|identity|password");
-    private static final String GROUPED_CODE = "(?:\\d{2}-\\d{7}|\\d{2,3}-\\d{2}-\\d{4}|\\d{3}-\\d{3}-\\d{4})";
+                    + "|support|direct|line|ring|help|message|extension|emergency|customer|client|employee|patient"
+                    + "|personal|passport|account|license|birth|identity|password|telefone|tel[eé]fono|fone|celular"
+                    + "|contato|m[oó]vil|ligue|liga|ll[aá]m|marque|mensaj|mensag|l[ií]nea|ramal|atendimento");
+    // Only an explicit field or instruction qualifies. Never exclude a 3-3-4 phone.
+    private static final String GROUPED_CODE = "(?:\\d{2}-\\d{7}|\\d{2,3}-\\d{2}-\\d{4})";
     private static final String PRODUCT_LABEL = "(?:sku|(?:stock|part|catalog(?:ue)?|inventory|product)"
             + "\\h{1,4}(?:no\\.?|number|code|label|item)|(?:shelf|bin)\\h{1,4}(?:label|code)"
             + "|warehouse\\h{1,4}(?:bin|lot))";
     private static final Pattern PRODUCT_CODE = Pattern.compile(
-            "(?i)\\b(?:" + PRODUCT_LABEL + "[\\h:#]{1,6}"
+            "(?i)(?:\\A|[,;|\\t\\r\\n])\\h{0,4}(?:(?:warehouse\\h{1,4})?" + PRODUCT_LABEL + "[\\h:#]{1,6}"
                     + "(?=" + GROUPED_CODE + "(?:[;,]?\\h{1,4}(?:sold|priced|in stock)\\b|[.]?\\h{0,4}\\z|[.]\\h))"
                     + "|use\\h{1,4}part\\h{1,4}(?=\\d{3}-\\d{2}-\\d{4}\\h{1,4}for\\b)"
                     + "|part\\h{1,4}(?=\\d{3}-\\d{2}-\\d{4}\\h{1,4}(?:supersedes|replaces|fits)\\b))"

@@ -13,9 +13,18 @@ class DetectionProfileTests {
     @Test
     void keepsLabeledWarehouseCodesVisibleWithoutRemovingPhonesOrAmbiguousLots() {
         var detector = DetectionProfile.PERFORMANCE.detector(null);
-        assertThat(detector.detect("Warehouse SKU: 415-555-0135.")).isEmpty();
+        for (var text : List.of("Warehouse SKU: 415-555-0135.", "Support line for this SKU: 415-555-0135.",
+                "Telefone para este SKU: 415-555-0135.", "Warehouse SKU: 415-555-0135. That’s also my direct line.",
+                "Warehouse SKU: 415-555-0135. Ring me at that number.", "Part number: 415-555-0135; sold individually.")) {
+            int start = text.indexOf("415");
+            assertThat(detector.detect(text)).as(text).containsExactly(new Detector.Hit("PHONE", start, start + 12));
+        }
+        for (var text : List.of("Reference for this SKU: 000-19-6748.", "Telefone para este SKU: 000-19-6748.",
+                "Warehouse SKU: 000-19-6748. Llámame.", "Stock no. 000-19-6748. Ligue para mim.")) {
+            int start = text.indexOf("000");
+            assertThat(detector.detect(text)).as(text).containsExactly(new Detector.Hit("SSN", start, start + 11));
+        }
         assertThat(detector.detect("Shelf label: 000-19-6748.")).isEmpty();
-        assertThat(detector.detect("Part number: 415-555-0135; sold individually.")).isEmpty();
         assertThat(detector.detect("Lot 415-555-0135.")).containsExactly(new Detector.Hit("PHONE", 4, 16));
         assertThat(detector.detect("Phone for this SKU: 415-555-0135."))
                 .containsExactly(new Detector.Hit("PHONE", 20, 32));
