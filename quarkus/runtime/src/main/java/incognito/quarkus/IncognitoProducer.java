@@ -12,6 +12,8 @@ import io.quarkus.arc.All;
 import io.quarkus.arc.DefaultBean;
 import io.quarkus.arc.InjectableInstance;
 import io.quarkus.runtime.StartupEvent;
+import io.quarkus.runtime.configuration.ConfigurationException;
+import io.smallrye.config.SmallRyeConfig;
 import jakarta.annotation.PreDestroy;
 import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.inject.Any;
@@ -42,8 +44,9 @@ public class IncognitoProducer {
     @Produces
     @Singleton
     @DefaultBean
-    Pseudonymizer pseudonymizer(IncognitoConfig config, @Default Instance<Detector> detectors,
-            @All List<DetectionRule> rules) {
+    Pseudonymizer pseudonymizer(IncognitoConfig config, SmallRyeConfig properties,
+            @Default Instance<Detector> detectors, @All List<DetectionRule> rules) {
+        validateSwitchNames(properties);
         var sources = new ArrayList<Detector>();
         if (config.spanish().enabled()) {
             sources.add(Detector.spanish());
@@ -68,6 +71,17 @@ public class IncognitoProducer {
             session = null;
             try (metrics; opened) {
                 throw failure;
+            }
+        }
+    }
+
+    static void validateSwitchNames(SmallRyeConfig properties) {
+        // Look up only these keys so active profiles and environment variables follow Quarkus resolution.
+        for (var key : List.of("quarkus.incognito.spanish.enabled", "quarkus.incognito.metrics.enabled",
+                "quarkus.incognito.onnx.enabled", "quarkus.incognito.onnx.metrics-enabled")) {
+            var typo = key.replace("enabled", "enable");
+            if (properties.isPropertyPresent(typo)) {
+                throw new ConfigurationException("Unknown switch " + typo + ". Use " + key + " instead.");
             }
         }
     }
