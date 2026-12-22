@@ -18,6 +18,11 @@ class PrintedBirthFieldTests {
                 arguments("📋 Data de nascimento da dependente: ", "04/07/1986"),
                 arguments("Nascimento do titular por extenso: ", "vinte de junho de 1976"),
                 arguments("Data de nascimento do dependente por extenso; ", "17 de março de 2009"),
+                arguments("Nascimento da mãe: ", "3 de abril de 1972"),
+                arguments("Data de nascimento do pai: ", "12/04/1989"),
+                arguments("Data de nascimento da filha: ", "20.02.2019"),
+                arguments("Birth date of the child: ", "December 1, 2018"),
+                arguments("DOB of mother: ", "11/12/1982"),
                 arguments("DOB of applicant; ", "08/0I/1986"),
                 arguments("Data de nascimento do paciente = ", "2001-05-13"),
                 arguments("Birth date of insured: ", "6 April 1982"),
@@ -136,6 +141,8 @@ class PrintedBirthFieldTests {
     @Test
     void preservesExplicitCorrectionsAfterPunctuation() {
         for (String prefix : List.of("My date of birth is incorrect. Should read ", "DOB was wrong; should be ",
+                "A data de nascimento foi copiada. Houve um erro. O correto é ",
+                "The birth date was entered wrong. For Robin Vale it should read ",
                 "Minha data de nascimento está errada. Correta é ", "DOB recorded incorrectly. It should be ")) {
             String date = "02/01/1980";
             for (var profile : DetectionProfile.values()) {
@@ -161,6 +168,7 @@ class PrintedBirthFieldTests {
         for (String text : List.of("Admissão do paciente: 04/07/1986", "Nascimento do projeto: 9 de junho de 1976",
                 "Data de nascimento da dependente pendente. Emissão: 03/09/2012",
                 "Enrollment date of insured: 6 April 1982", "Birth date of the company: July 22, 1997",
+                "Data de nascimento do pai do projeto: 14/03/2010", "Birth date of the child company: 1998-06-30",
                 "DOB of dependent: missing. Verified on 11/03/2012",
                 "DOB of dependent; Issue date: 01/03/2005", "Born; 03/07/1987",
                 "Nascimento (dd/mm/aaaa) ............. Emissão: 20/12/2010",

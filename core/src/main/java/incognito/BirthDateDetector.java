@@ -32,17 +32,21 @@ final class BirthDateDetector implements Detector {
     private static final String JOIN = "(?:[_-]|\\h{1,4}+)?";
     // Qualify field labels with a person role, without skipping arbitrary words or another field.
     private static final String PT_FIELD = "(?:(?:dia|data)" + JOIN + "(?:de" + JOIN + ")?)?nasc(?:im(?:ento)?|\\.)?"
-            + "(?:" + GAP + "d[ao]" + GAP + "(?:dependente|paciente|titular|segurad[ao]|benefici[áa]ri[ao]))?"
+            + "(?:" + GAP + "d[ao]" + GAP + "(?:dependente|paciente|titular|segurad[ao]|benefici[áa]ri[ao]"
+            + "|pai|m[ãa]e|filh[ao]))?"
             + "(?:" + GAP + "por" + GAP + "extenso)?";
     private static final String EN_FIELD = "(?:b[i1]rth" + JOIN + "date|date" + JOIN + "of" + JOIN + "b[i1]rth|d\\.?o\\.?b\\.?)"
-            + "(?:" + GAP + "of" + GAP + "(?:the" + GAP + ")?(?:dependent|patient|insured|beneficiary|applicant))?";
+            + "(?:" + GAP + "of" + GAP + "(?:the" + GAP + ")?(?:dependent|patient|insured|beneficiary|applicant"
+            + "|parent|mother|father|child|son|daughter))?";
     private static final String TEMPLATE = SPACE + "\\((?:dd/mm/(?:aaaa|yyyy)|mm/dd/yyyy|(?:yyyy|aaaa)-mm-dd)\\)";
     static final String FIELD = "(?:" + PT_FIELD + "|" + EN_FIELD + ")(?![\\p{L}\\p{M}\\p{N}_])(?:" + TEMPLATE + ")?";
     static final String FORM_SEPARATOR = SPACE + "(?:\\.{2,64}+|;)" + SPACE;
     private static final String CUE = "(?:" + FIELD + "|(?:nasci|nascid[oa]|nasceu|nacid[oa]|anivers[áa]rio|birthday|born)\\b)";
     private static final String LINK = "(?:(?:\\h{1,4}+(?:de|da|do|dela|dele|el|foi|consta|como|teste|test|marquei|registrad[oa]|"
             + "correç[ãa]o|corrigid[ao]|correction|corrected|is|was|as|é|em|para|on|to)){0,4}"
-            + "|[^\\d\\v.!?;]{1,48}(?:[.!?;]" + GAP + "(?:(?:it|a)" + GAP + ")?)?"
+            // A subject can refer back across sentences without naming the field again.
+            + "|[^\\d\\v]{1,48}(?<![\\p{L}\\p{M}\\p{N}_])(?:it should (?:be|read)|[oa] corret[ao] [eé])"
+            + "|[^\\d\\v.!?;]{1,48}(?:[.!?;]" + GAP + ")?"
             + "\\b(?:should (?:be|read)|corrected to|corret[ao] [eé]))[\\h:=,#\"'>–—-]{1,8}+";
     // A copied form can use a hyphen before a time or a neighboring field, e.g. "1978-SSN:".
     private static final String NEXT_CELL = "-(?:\\d{1,2}[:h]\\d{2}|[\\p{L}.]{1,24}(?:" + GAP + "[\\p{L}.]{1,24}){0,2}"
