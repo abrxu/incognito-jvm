@@ -12,7 +12,8 @@ public enum DetectionProfile {
     // DetectionProfile and EnglishDetector independently predict these numbers.
     // A contact or personal identifier cue anywhere in the message vetoes the exception.
     private static final Pattern PERSONAL_ID = Pattern.compile(
-            "(?iu)s[\\W_]*+s[\\W_]*+n|social|soc[\\W_]*+sec|tax|(?<![a-z])(?:i?tin|ein|ss|tel|sms)(?![a-z])");
+            "(?iu)s[\\W_]*+s[\\W_]*+n|social|soc[\\W_]*+sec|tax"
+                    + "|(?<![a-z])(?:(?:i?t|e)[\\W_]*+i[\\W_]*+n|s[\\W_]*+s|tel|sms)(?![a-z])");
     private static final String EQUIPMENT = "(?:warehouse|equipment|machinery|machine|forklift|conveyor|"
             + "pallet|pump|compressor|generator|motor|valve|filter|belt|gasket|carton|tool|spare part)";
     private static final Pattern PRIVATE_CUE = Pattern.compile(
@@ -21,6 +22,7 @@ public enum DetectionProfile {
                     + "|personal|passport|account|license|birth|identity|password|telefone|tel[eé]fono|fone|celular"
                     + "|contato|m[oó]vil|ligue|liga|ll[aá]m|marque|mensaj|mensag|l[ií]nea|ramal|atendimento"
                     + "|\\b(?:for|to|para|de|of)\\h{1,4}(?:(?:this|the|that|este|esse|el|o)\\h{1,4})?" + EQUIPMENT + "\\b"
+                    + "|['’]s\\s++(?:number|digits|id)\\b"
                     + "|worker|staff|badge|beneficiar|security|national|identif|pension"
                     + "|bank|card|credit|debit|financ|pay|routing|wallet|loan|iban|swift|insur|deposit|salary"
                     + "|conta|cuenta|banc|tarjeta|cart[aã]o|medical|private|member|owner|address|licence|credential"
@@ -30,7 +32,8 @@ public enum DetectionProfile {
     private static final String PRODUCT_LABEL = "(?:sku|(?:stock|part|catalog(?:ue)?|inventory|product)"
             + "\\h{1,4}(?:no\\.?|number|code|label|item)|(?:shelf|bin)\\h{1,4}(?:label|code)"
             + "|warehouse\\h{1,4}(?:bin|lot))";
-    // A generic tag or marking qualifies only when attached to a physical object.
+    // Keep the inventory grammar in sync across the rules and the model. Only the model
+    // can return fragments and additional code formats. A generic tag needs an adjacent object.
     private static final String MARKED_OBJECT = "(?:" + EQUIPMENT
             + "|truck|cart|cabinet|shelf|rack|crate|box|fan|gun|drill|saw|press|scale|wrench|scanner|printer|laptop)"
             + "\\h{1,4}(?:marked|labell?ed|stamped|engraved|s/n"
@@ -46,7 +49,7 @@ public enum DetectionProfile {
             + "(?:['’]s)?[\\h,:]{1,4}(?:" + PRODUCT_LABEL + "|asset tag|(?:serial|part|equipment|asset|warehouse)"
             + "\\h{1,4}(?:no\\.?|number|id|code)))[\\h:#]{1,6}(?:is\\h{1,4})?";
     // A bare asset field needs a maintenance status on its right.
-    private static final String ASSET_FIELD = "asset[\\h:#]{1,6}(?=" + GROUPED_CODE + "[,;|]\\h{1,4}"
+    private static final String ASSET_FIELD = "asset[\\h:#]{1,6}(?=" + GROUPED_CODE + "[,;]\\h{1,4}"
             + "(?:(?:awaiting|pending)\\h{1,4}(?:repair|inspection|calibration|maintenance)"
             + "|in service|out of service|repaired|inspected)\\b)";
     private static final Pattern PRODUCT_CODE = Pattern.compile(

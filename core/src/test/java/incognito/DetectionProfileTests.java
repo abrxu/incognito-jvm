@@ -11,6 +11,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class DetectionProfileTests {
 
     @Test
+    void retainsInventoryValuesUsedAsTaxOrContactNumbers() {
+        var rules = DetectionProfile.PERFORMANCE.detector(null);
+        String field = "The drill marked 000-47-2385.";
+        for (var cue : List.of("E.I.N.", "I.T.I.N.", "T I N", "S.S.#", "Mara’s number", "Kai's ID")) {
+            assertThat(rules.detect(field + "\n" + cue + " is the same.")).as(cue)
+                    .containsExactly(new Detector.Hit("SSN", 17, 28));
+        }
+    }
+
+    @Test
     void requiresPhysicalMarkingsOrInventoryFieldsForOperationalCodes() {
         for (var profile : DetectionProfile.values()) {
             var detector = profile.detector(ignored -> List.of());
