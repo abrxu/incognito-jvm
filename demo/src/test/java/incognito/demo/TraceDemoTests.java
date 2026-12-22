@@ -2,6 +2,7 @@ package incognito.demo;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.regex.Pattern;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -27,6 +28,63 @@ class TraceDemoTests {
     }
 
     @Test
+    void spanishReplayUsesTheGuardedBootClientWithoutModels() throws Exception {
+        var output = Path.of("target", "incognito-es.html");
+        try (var provider = new LoopbackProvider()) {
+            var spanish = TraceDemo.spanish(provider);
+            TraceDemo.writeReplay(new TraceDemo.Trace(List.of(spanish), List.of()), output);
+        }
+        var trace = readTrace(Files.readString(output));
+        assertThat(trace.path("conversation").size()).isZero();
+        assertThat(trace.path("scenarios").size()).isOne();
+        var spanish = trace.at("/scenarios/0");
+        verifySpanish(spanish);
+        String reviewed = spanish.path("protectedText").asText();
+        assertThat(TraceDemo.approvesSpanish(reviewed)).isTrue();
+        assertThat(TraceDemo.approvesSpanish(reviewed.replace("DOCUMENT", "SENSITIVE"))).isFalse();
+        assertThat(TraceDemo.approvesSpanish(reviewed.replace(". Correo", "Z. Correo"))).isFalse();
+        assertThat(TraceDemo.approvesSpanish(reviewed + " Extra.")).isFalse();
+    }
+
+    private static void verifySpanish(JsonNode scenario) {
+        assertThat(scenario.path("mode").asText()).isEqualTo("Spanish");
+        assertThat(scenario.path("original").asText())
+                .isEqualTo("Me llamo Luz Niebla. DNI: 00000000Z. Correo: desk@example.org.");
+        var requests = scenario.path("providerRequests");
+        assertThat(requests.size()).isOne();
+        assertThat(requests.at("/0/stream").asBoolean()).isTrue();
+        assertThat(requests.at("/0/messages").size()).isOne();
+        assertThat(requests.at("/0/messages/0/role").asText()).isEqualTo("user");
+        assertThat(requests.toString()).doesNotContain("Luz", "Niebla", "00000000Z", "desk", "example.org");
+        var entities = scenario.path("entities");
+        assertThat(entities.size()).isEqualTo(3);
+        var types = List.of("PERSON", "DOCUMENT", "EMAIL");
+        var values = List.of("Luz Niebla", "00000000Z", "desk@example.org");
+        for (int i = 0; i < types.size(); i++) {
+            var entity = entities.get(i);
+            assertThat(entity.path("type").asText()).isEqualTo(types.get(i));
+            assertThat(entity.path("token").asText()).matches("<" + types.get(i) + ":[a-f0-9]{32}>");
+            assertThat(entity.path("value").asText()).isEqualTo(values.get(i));
+        }
+        String person = entities.at("/0/token").asText();
+        String sent = requests.at("/0/messages/0/content").asText();
+        assertThat(sent).isEqualTo("Me llamo " + person + ". DNI: " + entities.at("/1/token").asText()
+                + ". Correo: " + entities.at("/2/token").asText() + ".");
+        assertThat(scenario.path("protectedText").asText()).isEqualTo(sent);
+        var reply = new StringBuilder();
+        assertThat(scenario.path("chunks").size()).isGreaterThan(1);
+        scenario.path("chunks").forEach(chunk -> reply.append(chunk.asText()));
+        assertThat(reply.toString()).isEqualTo("Registro de " + person + " recibido.");
+        assertThat(scenario.path("restored").asText()).isEmpty();
+    }
+
+    private static JsonNode readTrace(String html) throws Exception {
+        var trace = Pattern.compile("const trace = (.*?);</script>").matcher(html);
+        assertThat(trace.find()).isTrue();
+        return new ObjectMapper().readTree(trace.group(1));
+    }
+
+    @Test
     @EnabledIfSystemProperty(named = "incognito.ptbr.directory", matches = ".+")
     void producesLocalReplayThroughTheBootConsumer() throws Exception {
         var output = Path.of("target", "incognito-jvm.html").toAbsolutePath();
@@ -36,23 +94,22 @@ class TraceDemoTests {
                 : new String[] {portuguese, output.toString(), english});
         var html = Files.readString(output);
         assertThat(html).doesNotContain("__TRACE_JSON__").contains("A conta de Maria Souza está ativa.", "RESOLVED TO");
-        var trace = Pattern.compile("const trace = (.*?);</script>").matcher(html);
-        assertThat(trace.find()).isTrue();
-        var data = new ObjectMapper().readTree(trace.group(1));
+        var data = readTrace(html);
         verifyConversation(data.path("conversation"));
         var scenarios = data.path("scenarios");
-        assertThat(scenarios.size()).isEqualTo(english.isBlank() ? 6 : 7);
+        assertThat(scenarios.size()).isEqualTo(english.isBlank() ? 7 : 8);
+        verifySpanish(scenarios.get(6));
         if (!english.isBlank()) {
-            assertThat(scenarios.at("/6/protectedText").asText())
+            assertThat(scenarios.at("/7/protectedText").asText())
                     .matches("Please contact <PERSON:[a-f0-9]{32}> at <ADDRESS:[a-f0-9]{32}>[.]");
-            assertThat(scenarios.at("/6/providerRequests").toString()).doesNotContain("J O H N", "Rose", "Boston", "02110");
+            assertThat(scenarios.at("/7/providerRequests").toString()).doesNotContain("J O H N", "Rose", "Boston", "02110");
         }
         verifyBirthDates(scenarios.get(4), scenarios.get(5));
         for (int i = 0; i < scenarios.size(); i++) {
             var scenario = scenarios.get(i);
             var requests = scenario.path("providerRequests");
             assertThat(requests.size()).isEqualTo(switch (i) {
-                case 0, 4, 6 -> 1;
+                case 0, 4, 6, 7 -> 1;
                 case 1, 2 -> 2;
                 default -> 0;
             });
