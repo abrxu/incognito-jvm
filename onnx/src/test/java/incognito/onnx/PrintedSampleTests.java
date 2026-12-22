@@ -130,7 +130,22 @@ class PrintedSampleTests {
         }
         try (var model = new EnglishDetector(directory)) {
             checkModel("english", model);
+            var balanced = DetectionProfile.BALANCED.detector(model);
+            checkOperations("english", balanced, 16, 10);
+            checkOperations("check", balanced, 12, 12);
         }
+    }
+
+    private static void checkOperations(String file, Detector detector, int positives, int maximumAlarms)
+            throws IOException {
+        var scores = new Corpus.Scores();
+        for (var row : LocalEvaluation.load(Path.of("evaluation/scans/operations", file + ".txt"))) {
+            scores.add(row, detector.detect(row.text()), false);
+        }
+        assertThat(scores.controls).isEqualTo(positives);
+        assertThat(scores.expected).isEqualTo(positives);
+        assertThat(scores.full).as("English values in %s", file).isEqualTo(positives);
+        assertThat(scores.falseAlarms).as("English controls in %s", file).isLessThanOrEqualTo(maximumAlarms);
     }
 
     @Test

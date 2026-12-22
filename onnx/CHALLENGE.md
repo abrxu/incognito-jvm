@@ -148,7 +148,9 @@ Expect five tests, zero skips and 432 `fields pair` lines. The three phone profi
 
 The [first printed sample](evaluation/scans/README.md) and the
 [independent recheck](evaluation/scans/recheck/README.md) each pair 144 clean synthetic
-lines with two Tesseract readings per line. Use the frozen transcriptions directly.
+lines with two Tesseract readings per line. The [transfer study and replication](evaluation/scans/transfer/README.md)
+add 180 more lines, plus 56 English operational messages tested as clean text.
+Use the frozen transcriptions directly.
 No OCR installation is required.
 
 ```sh
@@ -156,11 +158,12 @@ No OCR installation is required.
   -Dsurefire.failIfNoSpecifiedTests=false -Dincognito.revision="$(git rev-parse HEAD)" \
   -Dincognito.ocr.pairs=true \
   -Dincognito.ptbr.directory="$PWD/../models/pii-br" \
-  -Dincognito.en.directory="$PWD/../models/pii-en"
+  -Dincognito.en.directory="$PWD/../models/pii-en" \
+  -Dincognito.es.directory="$PWD/../models/ner-es"
 ```
 
-Expect six tests, zero skips, 1,152 `scans pair` lines and 1,152 `recheck pair` lines.
-Without models, two tests skip. The limits for the [first study](evaluation/scans/limits.tsv)
+Expect eight tests, zero skips, 1,152 pairs each for `scans` and `recheck`, 972 for
+`transfer` and 648 for `replication`. Without models, three tests skip. The limits for the [first study](evaluation/scans/limits.tsv)
 and [recheck](evaluation/scans/recheck/limits.tsv) list one-based lines allowed to be incomplete or
 trigger on controls. A dash means none. The test also bounds total exposed and excess UTF-16
 units and unmatched predictions and requires a minimum number of exact matches. Use

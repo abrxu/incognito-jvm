@@ -72,6 +72,15 @@ class CorpusInventoryTests {
     }
 
     @Test
+    void englishOperationalInputsRemainFrozen() throws Exception {
+        var root = Path.of("evaluation/scans/operations");
+        assertThat(OcrBatch.sha256(root.resolve("english.txt")))
+                .isEqualTo("e954c8790bfb92939e3f2c967a686ea4876658ae3264f497b1f26d89190a4b48");
+        assertThat(OcrBatch.sha256(root.resolve("check.txt")))
+                .isEqualTo("ea1e1448bd5be7549f815beaabce50a46f3512b9a1d484f612bb3a4ae4f41510");
+    }
+
+    @Test
     void catchesRelabelingAndValueSubstitutionWithoutPrintingExamples() {
         var inventory = new Inventory();
         inventory.add(Corpus.parse("dev", 1, "Olá ⟦PERSON:Ana⟧"));

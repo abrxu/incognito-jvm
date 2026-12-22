@@ -62,6 +62,7 @@ required = {
     'examples/reference': {'MixedLoadTests.acceptsEveryTurnWithBothModels'},
 }
 if (Path(sys.argv[1]) / 'ner-es').is_dir():
+    required['onnx'].add('PrintedSampleTests.spanishNames')
     required['onnx'].add('SpanishDetectorTests.addsPeopleAlongsideSpanishRulesWhileKeepingPublicText')
 for module, expected in required.items():
     reports = Path(module, 'target/surefire-reports').glob('TEST-*.xml')
