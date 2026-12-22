@@ -105,10 +105,6 @@ final class SpanishDetector implements Detector {
 
     // A number can start a commemorative name ("25 de Mayo"). Otherwise require an explicit house marker.
     private static final String STREET_PART = PARTICLE + "(?-i:" + NameFields.NAME_PART + ")";
-    private static final String STREET_NAME = "(?!" + NEXT_LABEL + ")(?:\\d{1,2}" + GAP + "(?=de" + GAP + "))?"
-            + STREET_PART
-            + "(?:" + GAP + "(?!" + STREET + "|" + ADDRESS_LABEL + "|" + MARKER + "(?=" + SPACE + "\\d))"
-            + STREET_PART + "){0,5}+";
     private static final String NUMBERED_STREET = "\\d{1,3}[a-z]?(?:" + GAP + "bis)?"
             + "(?:" + GAP + "(?:sur|norte|este|oeste))?(?=" + SEPARATOR + MARKER + ")";
     private static final String DISTANCE = SPACE + "(?:k|km|m|kil" + O + "metros?|metros?|millas?)" + WORD_END;
@@ -120,7 +116,7 @@ final class SpanishDetector implements Detector {
     private static final String ADDRESS_END = "(?:(?=\\." + NEXT_LABEL + ")|" + END + ")";
     private static final String UNIT = "(?:" + UNIT_LABEL + "\\.?" + GAP + "(?:#" + SPACE + ")?"
             + "(?:" + FLOOR + "|\\d{1,4}(?:-?[a-z])?|[a-z])|" + FLOOR + ")" + ADDRESS_END;
-    private static final String STREET_PREFIX = STREET + "(?:" + STREET_NAME + "|" + NUMBERED_STREET + ")" + SEPARATOR;
+    private static final String STREET_PREFIX = streetPrefix(false);
     private static final String NEXT_STREET = STREET_PREFIX + "(?:" + MARKER + SPACE + ")?\\d";
     private static final Pattern ADDRESS = Pattern.compile("(?iu)" + START + STREET_PREFIX + HOUSE
             + "(?:" + SEPARATOR + UNIT + "){0,4}+" + ADDRESS_END);
@@ -136,7 +132,8 @@ final class SpanishDetector implements Detector {
     private static final Pattern PLACE = Pattern.compile("(?iu)(?:(?<comma>" + COMMA + ")|" + GAP + ")"
             + CITY_PART + "(?:" + GAP + CITY_PART + "){0,5}+(?:" + GAP + "d\\.c\\.)?+");
     // A locality may contain a unit or street word, e.g. La Torre or Plaza Mayor.
-    private static final String POSTAL_PART = "(?!" + ADDRESS_LABEL + "|" + NEXT_STREET + ")" + STREET_PART + PART_END;
+    private static final String POSTAL_PART = "(?!" + ADDRESS_LABEL + "|" + streetPrefix(true) + "(?:" + MARKER + SPACE
+            + ")?\\d)" + STREET_PART + PART_END;
     private static final Pattern POSTAL_CITY = Pattern.compile("(?iu)" + SEPARATOR + POSTAL_PART
             + "(?:" + GAP + POSTAL_PART + "){0,5}+(?:" + GAP + "d\\.c\\.)?+");
     private static final Pattern PLACE_END = Pattern.compile("(?iu)(?:" + SPACE
@@ -216,6 +213,15 @@ final class SpanishDetector implements Detector {
             + "|/(?!" + DIGIT + "(?:" + PHONE_SEP + DIGIT + "){7})(?:\\d|0\\d|1[0-2])" + WORD_END + ")";
     private static final String LOCAL_PHONE = national(8, 11);
 
+    // In "00001 Plaza Mayor Calle Sol 12", only the second street word begins a new address.
+    // A street name in its own right can still contain another street word, e.g. Calle La Plaza.
+    private static String streetPrefix(boolean insideLocality) {
+        String stop = (insideLocality ? STREET + "|" : "") + ADDRESS_LABEL + "|" + MARKER + "(?=" + SPACE + "\\d)";
+        String name = "(?!" + NEXT_LABEL + ")(?:\\d{1,2}" + GAP + "(?=de" + GAP + "))?" + STREET_PART
+                + "(?:" + GAP + "(?!" + stop + ")" + STREET_PART + "){0,5}+";
+        return STREET + "(?:" + name + "|" + NUMBERED_STREET + ")" + SEPARATOR;
+    }
+
     private static List<Hit> addresses(String text) {
         var street = ADDRESS.matcher(text);
         if (!street.find()) {
@@ -223,14 +229,17 @@ final class SpanishDetector implements Detector {
         }
         var hits = new ArrayList<Hit>();
         var tail = PLACE.matcher(text);
+        int next;
         do {
+            next = street.end();
             // "Carrera Popular 10K" can describe a race. Keep house suffixes like "Calle Sol 10K".
             if (street.start("distance") >= 0 && street.start("marker") < 0
                     && text.regionMatches(true, street.start(), "carrera", 0, 7)) {
                 continue;
             }
-            hits.add(new Hit("ADDRESS", street.start(), addressEnd(tail, street.end())));
-        } while (street.find());
+            next = addressEnd(tail, next);
+            hits.add(new Hit("ADDRESS", street.start(), next));
+        } while (street.find(next));
         return hits;
     }
 
