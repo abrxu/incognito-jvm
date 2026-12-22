@@ -90,6 +90,32 @@ class OcrMailboxTests {
                 new Detector.Hit("EMAIL", prefix.length(), prefix.length() + value.length()));
     }
 
+    @ParameterizedTest
+    @CsvSource({
+            "'Buzón privado ', alba.surWcorreo.test",
+            "'Correo personal: ', alba.surWcorreo.test",
+            "'E-mail pessoal ', folha.sulWcaixa.org",
+            "'Email address for ', jo@office.org",
+            "'Email: work ', paper.northWoffice.org",
+            "'Email: ', maya li@office org",
+            "'Email: ', jo li@office org",
+            "'Email: ', j. li@office org",
+            "'Correo: ', sol pazWcorreo test"
+    })
+    void keepsQualifiersOutsideThePermissionWhileRetainingSplitLocalParts(String prefix, String value) {
+        var detector = Detector.combine(DetectionProfile.PERFORMANCE.detector(null), Detector.spanish());
+        String text = prefix + value + ".";
+        try (var scope = new Scope()) {
+            var result = scope.detectAndProtect(text, detector);
+            assertThat(result.tokens()).hasSize(1);
+            String token = result.tokens().getFirst();
+            assertThat(result.text()).isEqualTo(prefix + token + ".");
+            assertThat(scope.restore(token, scope.referencesFor("EMAIL", value))).isEqualTo(value);
+            assertThatIllegalArgumentException().isThrownBy(
+                    () -> scope.restore(token, scope.referencesFor("EMAIL", prefix + value)));
+        }
+    }
+
     @Test
     void keepsTheNeighborsOfScannedAndLiteralMailboxesIndependent() {
         var detector = Detector.combine(DetectionProfile.PERFORMANCE.detector(null), Detector.spanish());

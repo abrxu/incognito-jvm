@@ -21,6 +21,9 @@ final class OcrMailbox {
     private static final String SPANISH_DELIVERY = "(?:(?:env[ií](?:a|e|ar)|escr[ií]beme|remitir|responder"
             + "|mandan?|llegar|llegue|van?)" + OBJECT + "a|compart(?:e|ir)" + OBJECT + "con)";
     private static final String GAP = "(?:\\h{0,4}[:=]\\h{0,4}|\\h{1,4})['‘\"“(«]?";
+    // A field qualifier may precede or follow the colon. Keep it out of a split local part.
+    private static final String QUALIFIER = "(?:private|personal|work|business|primary|secondary|preferred"
+            + "|privad[oa]|particular|pessoal|principal|alternativ[oa]|profissional|laboral|institucional)";
     // A final word such as "com" or "test" can be prose. Limit continuations to a short list.
     private static final String END = "(?=\\h{0,4}(?:\\z|\\R|[,;|)\\]}>\"'’”»]|[.?!](?=\\s|\\z))"
             + "|\\h{1,4}+(?:before|after|antes|depois|despu[eé]s|en|de)\\h)";
@@ -31,7 +34,7 @@ final class OcrMailbox {
     private static final String PART = "[\\p{L}0-9][\\p{L}\\p{M}0-9._+'’-]{1,62}";
     // A split local part must never extend a complete @host.tld.
     private static final String FIRST = "(?!(?:to|is|a|para|es|é|send|email|address)\\h)"
-            + "[\\p{L}][\\p{L}\\p{M}]{1,23}+\\.?" + SPACE;
+            + "\\p{L}(?:[\\p{L}\\p{M}]{1,23}+\\.?|\\.)" + SPACE;
     private static final String SPLIT = EmailPatterns.LOCAL + "{1,64}+@" + HOST + "\\.?" + SPACE;
 
     // Without '@', distinguish a damaged separator from a public host. An embedded
@@ -68,9 +71,10 @@ final class OcrMailbox {
     private OcrMailbox() {}
 
     private static Pattern fields(String label, String delivery, String suffix) {
-        return Pattern.compile(START + "(?:(?:" + label + "|" + delivery + ")" + GAP
+        String field = label + GAP + "(?:" + QUALIFIER + GAP + ")?";
+        return Pattern.compile(START + "(?:(?:" + field + "|" + delivery + GAP + ")"
                 + "((?:(?:" + FIRST + ")?" + SPLIT + "|" + DAMAGED + ")" + suffix + ")"
-                + "|" + label + GAP + "(" + LABELED + suffix + "))" + END);
+                + "|" + field + "(" + LABELED + suffix + "))" + END);
     }
 
     static void collect(String text, List<Hit> hits) {
