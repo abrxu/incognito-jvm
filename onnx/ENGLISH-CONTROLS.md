@@ -1,11 +1,15 @@
 # English public references
 
-The built-in profile rules and the English model can both mark a replacement part
-as an SSN. Both keep a complete hyphenated code visible in a stock or catalog field
-or a replacement instruction. A bare number and an ambiguous phrase such as
-`Part 000-02-9875 is my SSN.` retain protection. An SSN or tax identifier cue anywhere in the message
-preserves protection for every matching code, even across line breaks. This can
-also mask unrelated stock numbers. Custom detectors can still protect a product code.
+The built-in rules and English model can mistake a product code for an SSN
+or phone number. They keep some hyphenated codes visible in explicit inventory
+fields such as `Warehouse SKU: 415-555-0135.` and replacement instructions.
+The model can split a code at the hyphens. Only phone and identifier predictions
+inside the code qualify. Predictions crossing the boundary retain protection.
+
+The exception skips bare numbers and ambiguous labels like `Lot`. A contact,
+SSN or tax identifier cue anywhere in the message preserves protection for every
+matching code, even across line breaks. This can also mask unrelated stock
+numbers. Custom detectors can still protect a product code.
 
 The English model also discounts some address predictions at the start of
 organization notices, complete energy readings with units and batch numbers

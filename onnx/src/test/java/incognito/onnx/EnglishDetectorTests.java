@@ -20,6 +20,20 @@ class EnglishDetectorTests {
 
     @Test
     @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
+    void distinguishesWarehouseLabelsFromContactNumbersAndBareLots() {
+        try (var detector = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
+            for (var label : List.of("Warehouse SKU: 415-555-0135.", "Catalog item 00-19-6748.",
+                    "Inventory label: 00-1826745.", "Shelf label: 12-3456789.", "Warehouse SKU: 15-4928375.")) {
+                assertThat(detector.detect(label)).as(label).isEmpty();
+            }
+            assertThat(detector.detect("Phone for this SKU: 415-555-0135."))
+                    .containsExactly(new Hit("PHONE", 20, 32));
+            assertThat(detector.detect("Lot 00-18-6127.")).containsExactly(new Hit("PHONE", 4, 14));
+        }
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
     void distinguishesShippingCodesFromPersonalDocuments() {
         try (var detector = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
             assertThat(detector.detect("The shipping label has a routing code. This batch reads 007271511.")).isEmpty();

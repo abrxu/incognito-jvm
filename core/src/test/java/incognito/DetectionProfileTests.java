@@ -11,6 +11,19 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class DetectionProfileTests {
 
     @Test
+    void keepsLabeledWarehouseCodesVisibleWithoutRemovingPhonesOrAmbiguousLots() {
+        var detector = DetectionProfile.PERFORMANCE.detector(null);
+        assertThat(detector.detect("Warehouse SKU: 415-555-0135.")).isEmpty();
+        assertThat(detector.detect("Shelf label: 000-19-6748.")).isEmpty();
+        assertThat(detector.detect("Part number: 415-555-0135; sold individually.")).isEmpty();
+        assertThat(detector.detect("Lot 415-555-0135.")).containsExactly(new Detector.Hit("PHONE", 4, 16));
+        assertThat(detector.detect("Phone for this SKU: 415-555-0135."))
+                .containsExactly(new Detector.Hit("PHONE", 20, 32));
+        assertThat(detector.detect("SKU: 415-555-0135. Call 415-555-0148."))
+                .containsExactly(new Detector.Hit("PHONE", 5, 17), new Detector.Hit("PHONE", 24, 36));
+    }
+
+    @Test
     void protectsProductShapedIdentifiersAcrossPunctuationWhitespaceAndLines() {
         var rules = DetectionProfile.PERFORMANCE.detector(null);
         for (var cue : List.of("SSN", "S.S.N.", "social-security", "Social  Security", "Soc. Sec.",
