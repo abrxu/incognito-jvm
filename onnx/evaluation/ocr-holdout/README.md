@@ -133,6 +133,16 @@ with hits rose from 21 to 22. Most English phones were already covered by the mo
 
 For the first results on **new** phone inputs, see the [independent phone and form sample](../fields/README.md).
 
+### International prefixes and local English phone fields
+
+We reran the paired comparison on the same now-known inputs with `b01bbe7` and `88050c7`.
+The updated rules covered two more PT-BR phones in every profile on both hosts. On the first
+host, Performance rose from 45 to 47 of 102 values (909 to 874 exposed units), Balanced from
+76 to 78 (109 to 107 units) and Strict from 77 to 79 (102 to 100 units). The one-value PT-BR
+difference on Linux x64 persisted. No English row changed here. Neither host lost coverage or
+increased exposure or excess on any row. The [second sample](../fields/README.md#subsequent-phone-regression-check)
+has separate results for phones, including the remaining false alarms.
+
 ## Reproduce the comparison
 
 Use a JDK 21 installation, Python 3.9 or later and the [pinned model files](../../../ONNX.md#provision-once).

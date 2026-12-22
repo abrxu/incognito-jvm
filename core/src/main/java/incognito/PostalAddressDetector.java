@@ -37,6 +37,11 @@ final class PostalAddressDetector implements Detector {
             + "|" + US_STREET
             + ")(?![\\p{L}\\d])|(?<!\\d)(?<cep>\\d{5}" + SPACE + "-" + SPACE + "\\d{3})(?!\\d)");
 
+    static boolean isStreet(String text, int start, int end) {
+        var delivery = DELIVERY.matcher(text).region(start, end);
+        return delivery.matches() && delivery.start("cep") < 0;
+    }
+
     @Override
     public List<Hit> detect(String text) {
         return DELIVERY.matcher(text).results()
