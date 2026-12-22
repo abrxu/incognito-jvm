@@ -17,7 +17,7 @@ class PseudonymizerOverrideTests {
 
     @RegisterExtension
     static final QuarkusExtensionTest application = new QuarkusExtensionTest()
-            .withApplicationRoot(archive -> archive.addClass(ApplicationPseudonymizer.class))
+            .withApplicationRoot(archive -> archive.addClasses(ApplicationPseudonymizer.class, UnexpectedRule.class))
             .overrideConfigKey("quarkus.incognito.spanish.enabled", "true")
             .overrideConfigKey("quarkus.incognito.metrics.enable", "true")
             .overrideConfigKey("quarkus.incognito.profile", "balanced");
