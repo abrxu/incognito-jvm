@@ -25,11 +25,14 @@ import org.springframework.core.env.Environment;
 class DetectionConfiguration {
 
     @ConfigurationProperties("incognito")
-    record Settings(@DefaultValue("BALANCED") DetectionProfile profile, List<Rule> rules, Model model) {
+    record Settings(@DefaultValue("BALANCED") DetectionProfile profile, @DefaultValue Spanish spanish,
+            List<Rule> rules, Model model) {
         Settings {
             rules = rules == null ? List.of() : List.copyOf(rules);
         }
     }
+
+    record Spanish(@DefaultValue("false") boolean enabled) {}
 
     // Resolve and validate the same policy before a model can be opened by either consumer.
     @EnableConfigurationProperties(Settings.class)
@@ -46,6 +49,9 @@ class DetectionConfiguration {
                 checkPlaceholders("model.name");
             }
             var configured = new ArrayList<Detector>();
+            if (settings.spanish().enabled()) {
+                configured.add(Detector.spanish());
+            }
             for (int i = 0; i < settings.rules().size(); i++) {
                 configured.add(settings.rules().get(i).compile(i));
             }

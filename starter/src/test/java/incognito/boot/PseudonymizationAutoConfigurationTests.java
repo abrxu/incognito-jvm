@@ -40,11 +40,17 @@ class PseudonymizationAutoConfigurationTests {
                     assertThat(context).hasSingleBean(Pseudonymizer.class)
                             .doesNotHaveBean(Detector.class).doesNotHaveBean(Scope.class);
                     var service = context.getBean(Pseudonymizer.class);
-                    String input = "ID EMP-1234, demo@example.org, LOT-ABC. Keep XEMP-1234 and EMP-12345.";
+                    String input = "Me llamo Luz Niebla. DNI: 00000000Z. ID EMP-1234, demo@example.org, LOT-ABC. "
+                            + "Keep XEMP-1234 and EMP-12345.";
                     try (var scope = new Scope()) {
                         var candidate = service.protect(scope, input);
-                        assertThat(candidate.text()).matches("ID <BADGE:[0-9a-f]{32}>, <EMAIL:[0-9a-f]{32}>, "
+                        assertThat(candidate.text()).matches("Me llamo <PERSON:[0-9a-f]{32}>[.] DNI: <DOCUMENT:[0-9a-f]{32}>[.] "
+                                + "ID <BADGE:[0-9a-f]{32}>, <EMAIL:[0-9a-f]{32}>, "
                                 + "<LOT:[0-9a-f]{32}>[.] Keep XEMP-1234 and EMP-12345[.]");
+                        var name = candidate.tokens().getFirst();
+                        assertThat(scope.restore(name, Set.of(name))).isEqualTo("Luz Niebla");
+                        assertThatThrownBy(() -> scope.restore(candidate.text(), Set.of(name)))
+                                .isInstanceOf(IllegalArgumentException.class);
                         var allowed = Set.copyOf(candidate.tokens());
                         assertThat(scope.restore(candidate.text(), allowed)).isEqualTo(input);
                         try (var other = new Scope()) {
@@ -55,6 +61,22 @@ class PseudonymizationAutoConfigurationTests {
                         }
                     }
                 });
+    }
+
+    @Test
+    void spanishRulesRequireExplicitOptInAndDoNotEnableConsumers() {
+        runner.withPropertyValues("incognito.spanish.enabled=true")
+                .run(context -> assertThat(context).hasNotFailed().doesNotHaveBean(Pseudonymizer.class)
+                        .doesNotHaveBean("incognitoChatClientBuilder"));
+        var rules = enabled.withPropertyValues("incognito.profile=performance");
+        for (var config : List.of(rules, rules.withPropertyValues("incognito.spanish.enabled=false"))) {
+            config.run(context -> {
+                try (var scope = new Scope()) {
+                    var candidate = context.getBean(Pseudonymizer.class).protect(scope, "Me llamo Luz. demo@example.org");
+                    assertThat(candidate.text()).matches("Me llamo Luz[.] <EMAIL:[0-9a-f]{32}>");
+                }
+            });
+        }
     }
 
     @Test
@@ -298,7 +320,8 @@ class PseudonymizationAutoConfigurationTests {
     @ParameterizedTest
     @ValueSource(strings = {"balanced", "strict"})
     void additionalPatternsDoNotSatisfyTheLocalDetectorRequirement(String profile) {
-        enabled.withPropertyValues("incognito.profile=" + profile, "incognito.rules[0].type=BADGE",
+        enabled.withPropertyValues("incognito.profile=" + profile, "incognito.spanish.enabled=true",
+                        "incognito.rules[0].type=BADGE",
                         "incognito.rules[0].pattern=EMP-[0-9]{4}")
                 .run(context -> assertThat(context.getStartupFailure()).rootCause()
                         .hasMessageContaining("incognito.profile=" + profile)

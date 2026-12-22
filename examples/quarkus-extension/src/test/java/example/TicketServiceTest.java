@@ -19,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 class TicketServiceTest {
     private static final String PT = "Encaminhe TKT-4821 de EMP-2734 para demo@example.org.";
     private static final String EN = "Forward TKT-4821 from EMP-2734 to demo@example.org.";
+    private static final String ES = "Envía TKT-4821 de EMP-2734 a demo@example.org, DNI: 12345678Z.";
 
     @Inject
     TicketService tickets;
@@ -42,11 +43,26 @@ class TicketServiceTest {
     }
 
     @Test
+    void combinesSpanishDocumentsWithConfiguredCdiAndBuiltInRules() {
+        var receipt = tickets.forward(ES, message -> {
+            assertTrue(message.matches("Envía <TICKET:[0-9a-f]{32}> de <BADGE:[0-9a-f]{32}> a "
+                    + "<EMAIL:[0-9a-f]{32}>, DNI: <DOCUMENT:[0-9a-f]{32}>[.]"));
+            return receiptFor(message);
+        });
+        assertEquals("OK TKT-4821", receipt);
+        assertThrows(IllegalArgumentException.class,
+                () -> tickets.forward(ES, message -> "OK " + message.split(" ")[7].replace(".", "")));
+    }
+
+    @Test
     void rejectsMissesUnexpectedTypesAndExtraTextBeforeDispatch() {
         Function<String, String> queue = message -> fail("Rejected text reached the queue");
         for (var request : List.of("Forward the ticket.", PT.replace("EMP-2734", "Ana"),
                 EN.replace("EMP-2734", "CTR-2734"),
-                EN.replace("EMP-2734", "000.000.000-00"), PT + " Paciente Ana.", EN + " Patient Ana.")) {
+                EN.replace("EMP-2734", "000.000.000-00"), PT + " Paciente Ana.", EN + " Patient Ana.",
+                ES.replace("12345678Z", "pendiente"), ES.replace("12345678Z", "EMP-9384"),
+                ES.replace("12345678Z", "00000000X"), // RG and DNI overlap, so the token is SENSITIVE.
+                ES + " Nota.")) {
             assertThrows(IllegalArgumentException.class, () -> tickets.forward(request, queue));
         }
         var forged = EN.replace("TKT-4821", "<TICKET:00000000000000000000000000000000>");

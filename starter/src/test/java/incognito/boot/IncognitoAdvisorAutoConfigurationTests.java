@@ -148,9 +148,10 @@ class IncognitoAdvisorAutoConfigurationTests {
     @ValueSource(strings = {"balanced", "strict"})
     void addsMultipleRulesToTheConfiguredProfileAndLocalDetector(String profile) {
         var local = Detector.pattern("CUSTOM", Pattern.compile("ABC123"));
-        var expected = "<EMAIL:[0-9a-f]{32}> <CUSTOM:[0-9a-f]{32}> <BADGE:[0-9a-f]{32}> <LOT:[0-9a-f]{32}> "
+        var expected = "Me llamo <PERSON:[0-9a-f]{32}>[.] <EMAIL:[0-9a-f]{32}> <CUSTOM:[0-9a-f]{32}> "
+                + "<BADGE:[0-9a-f]{32}> <LOT:[0-9a-f]{32}> "
                 + (profile.equals("strict") ? "<DATE:[0-9a-f]{32}>" : "2024-06-17");
-        enabled.withPropertyValues("incognito.profile=" + profile)
+        enabled.withPropertyValues("incognito.profile=" + profile, "incognito.spanish.enabled=true")
                 .withBean(Detector.class, () -> local)
                 .withBean("badges", DetectionRule.class, () ->
                         new DetectionRule(Detector.pattern("BADGE", Pattern.compile("EMP-[0-9]{4}"))))
@@ -160,8 +161,74 @@ class IncognitoAdvisorAutoConfigurationTests {
                 .run(context -> {
                     assertThat(context.getBean(Detector.class)).isSameAs(local);
                     var client = context.getBean(ChatClient.Builder.class).build();
-                    client.prompt().user("demo@example.org ABC123 EMP-1234 LOT-XYZ 2024-06-17").call().content();
+                    client.prompt().user("Me llamo Luz. demo@example.org ABC123 EMP-1234 LOT-XYZ 2024-06-17").call().content();
                     assertThat(outbound).singleElement().asString().matches(expected);
+                });
+    }
+
+    @Test
+    void spanishCallsAndStreamsForwardOnlyReviewedTokensWithoutRestoringTheReply() {
+        String input = "Me llamo Luz Niebla. DNI: 00000000Z. EMP-1234.";
+        String expected = "Me llamo <PERSON:[0-9a-f]{32}>[.] DNI: <DOCUMENT:[0-9a-f]{32}>[.] <BADGE:[0-9a-f]{32}>[.]";
+        var reviewed = new ArrayList<String>();
+        var echo = new ChatModel() {
+            @Override
+            public ChatResponse call(Prompt prompt) {
+                outbound.add(prompt.getContents());
+                return new ChatResponse(List.of(new Generation(new AssistantMessage(prompt.getContents()))));
+            }
+
+            @Override
+            public Flux<ChatResponse> stream(Prompt prompt) {
+                return Flux.defer(() -> Flux.just(call(prompt)));
+            }
+        };
+        new ApplicationContextRunner().withUserConfiguration(Consumer.class)
+                .withPropertyValues("incognito.advisor.enabled=true", "incognito.profile=performance",
+                        "incognito.spanish.enabled=true",
+                        "incognito.rules[0].type=BADGE", "incognito.rules[0].pattern=EMP-[0-9]{4}")
+                .withBean(ChatModel.class, () -> echo)
+                .withBean(DispatchReview.class, () -> text -> {
+                    if (!text.matches(expected)) {
+                        return false;
+                    }
+                    reviewed.add(text);
+                    return true;
+                })
+                .run(context -> {
+                    var client = context.getBean(ChatClient.Builder.class).build();
+                    assertThatThrownBy(() -> client.prompt().user(input + " Extra detail").call().content())
+                            .isInstanceOfSatisfying(DispatchRejectedException.class,
+                                    failure -> assertThat(failure.reason()).isEqualTo(DispatchRejectedException.Reason.REVIEW_DENIED));
+                    assertThat(outbound).isEmpty();
+                    var reply = client.prompt().user(input).call().content();
+                    var streamed = client.prompt().user(input).stream().content().blockLast(Duration.ofSeconds(10));
+                    assertThat(outbound).containsExactlyElementsOf(reviewed).containsExactly(reply, streamed)
+                            .doesNotHaveDuplicates().allSatisfy(text -> assertThat(text).matches(expected)
+                                    .doesNotContain("Luz Niebla", "00000000Z", "EMP-1234"));
+                });
+    }
+
+    @Test
+    void localAndGuardedProtectionAgreeWhenDniOverlapsBrazilianRg() {
+        String input = "DNI: 00000000X";
+        String expected = "DNI: <SENSITIVE:[0-9a-f]{32}>";
+        var reviewed = new ArrayList<String>();
+        enabled.withPropertyValues("incognito.pseudonymization.enabled=true",
+                        "incognito.profile=performance", "incognito.spanish.enabled=true")
+                .withBean(DispatchReview.class, () -> text -> {
+                    reviewed.add(text);
+                    return text.matches(expected);
+                })
+                .run(context -> {
+                    try (var scope = new Scope()) {
+                        var candidate = context.getBean(Pseudonymizer.class).protect(scope, input);
+                        assertThat(candidate.text()).matches(expected);
+                        assertThat(reviewed).isEmpty();
+                        assertThat(outbound).isEmpty();
+                    }
+                    context.getBean(ChatClient.Builder.class).build().prompt().user(input).call().content();
+                    assertThat(outbound).containsExactlyElementsOf(reviewed).singleElement().asString().matches(expected);
                 });
     }
 

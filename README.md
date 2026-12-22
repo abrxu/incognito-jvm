@@ -4,7 +4,7 @@
 [![CI matrix on JDK 21 and 25](https://img.shields.io/badge/CI-JDK_21_%26_25-7351b1)](.github/workflows/verify.yml)
 [![Apache License 2.0](https://img.shields.io/badge/License-Apache_2.0-096b5c)](LICENSE)
 
-**Replace sensitive values with typed tokens before sending a prompt to an AI model.** Incognito JVM keeps the mapping in your application. Use plain Java, Spring Boot, Spring AI or Quarkus. Optional local models detect personal data in Brazilian Portuguese and English.
+**Replace sensitive values with typed tokens before sending a prompt to an AI model.** Incognito JVM keeps the mapping in your application. Use plain Java, Spring Boot, Spring AI or Quarkus. Optional local models detect personal data in Brazilian Portuguese and English. [Spanish rules](SPANISH.md) are available separately, without a model download.
 
 [Try it locally](#try-it-locally) · [Spring Boot quickstart](QUICKSTART.md) · [Integrations](#compatibility) · [Offline demo](demo/README.md) · [PT-BR and English results](#verify-both-languages)
 
@@ -42,12 +42,23 @@ The application assigns the `ORGANIZATION` label explicitly. The adapter leaves 
 
 ## Try it locally
 
-The Java core needs only `java.base` at runtime. This example runs without model files, API keys or an AI service.
+The Java core needs only `java.base` at runtime. The [plain Java example](examples/plain/src/test/java/example/TryItLocallyTests.java) compares five synthetic cases using an in-memory provider. It needs no models, API keys or AI service.
 
-Use JDK 21 or 25 on Unix with `curl`, `unzip` and either `sha256sum` or `shasum`. Run these commands from the repository root. The wrapper downloads Maven and dependencies on first use.
+Use JDK 21 or 25 on Unix with `curl`, `unzip` and either `sha256sum` or `shasum`. Run both commands from the repository root. The wrapper downloads Maven and dependencies on first use.
 
 ```sh
-./mvnw -pl core -am package
+./mvnw -q -pl core -am package -DskipTests
+sh examples/verify.sh plain
+```
+
+Compare **ES off** and **ES on**. By default the email becomes a token but the DNI stays visible, so local review blocks the message. With [Spanish rules](SPANISH.md) enabled, the same DNI becomes `<DOCUMENT>` and the message passes review. The local reply restores only the email. [See how to read the table](examples/README.md#plain-java-in-two-commands), including the PT-BR and English OCR cases and a DNI/RG conflict.
+
+<details>
+<summary>Try a single email in JShell</summary>
+
+After building the core above, run
+
+```sh
 jshell --class-path core/target/incognito-core-0.1.0.jar
 ```
 
@@ -64,6 +75,8 @@ try (var scope = new Scope()) {
 ```
 
 Expect `Send to <EMAIL:…>.` with a fresh 32-digit hexadecimal ID. Closing the scope drops the mapping. The baseline recognizes only email and CPF patterns. It leaves unmatched text unchanged. Keep real prompts, candidates and mappings out of logs.
+
+</details>
 
 ## Compatibility
 
@@ -153,6 +166,12 @@ var events = client.prompt().user("desk1234@example.org").stream().content();
 
 The stream starts on subscription. Return `events` from a streaming endpoint or subscribe once. The [runnable service](examples/reference/README.md) includes a [controller](examples/reference/src/main/java/example/reference/ChatController.java), local ONNX inference, a bounded queue and Prometheus.
 
+### Add Spanish fields
+
+For [selected Spanish names, identifiers and contact details](SPANISH.md), enable `incognito.spanish.enabled=true` in Spring Boot or `quarkus.incognito.spanish.enabled=true` in Quarkus. In plain Java use `Detector.combine(profile.detector(local), Detector.spanish())`. These rules are off by default. They add to the chosen profile and do not activate a client or select a language automatically.
+
+On [96 independent messages from eight Spanish-speaking settings](onnx/evaluation/spanish/README.md), the first opt-in rules increased coverage from 16 to 36 of 90 labeled values. Most names in conversation still escaped detection. Review the full candidate before sending it.
+
 ### Choose a local model
 
 Add `io.github.abrxu:incognito-onnx:0.1.0`. After reviewing the [model terms](THIRD-PARTY.md), run `./setup-models` from the checkout as the application user to cache both models. For PT-BR only, run `./setup-models pii-br`.
@@ -180,6 +199,8 @@ The [intake benchmark](onnx/evaluation/intake/README.md) used 80 synthetic messa
 The first run missed an uppercase English name. These examples informed later rule changes, so only the first run tested unseen inputs. Models wrote and reviewed the labels without human adjudication. The sample uses invalid tax IDs and no Brazilian phone numbers. It cannot predict production coverage.
 
 The [OCR sample](onnx/evaluation/ocr/README.md) adds 96 synthetic rows with broken labels, dropped spaces and letter-digit confusions. On the [first run](onnx/evaluation/ocr/README.md#first-measurement), `balanced` fully covered 43/60 PT-BR and 30/44 English values. After tuning numeric field rules on these rows, [regression tests](onnx/evaluation/ocr/README.md#regression-after-adding-labeled-numeric-fields) show 54/60 and 36/44 fully covered. Both runs flagged 7/14 and 9/14 controls respectively.
+
+On [160 independent OCR forms](onnx/evaluation/ocr-holdout/README.md), `balanced` improved from 67 to 71 fully covered PT-BR values out of 102, and from 70 to 73 English values out of 85. No form had more excess masking. The profile still left some sensitive text visible on 25/56 positive PT-BR forms and 12/56 English forms. Review every message before dispatch.
 
 ### Run the tests and offline demo
 
