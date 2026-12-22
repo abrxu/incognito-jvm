@@ -5,12 +5,12 @@ cache=${MAVEN_REPO_LOCAL:-$HOME/.m2/repository}
 version=0.1.0
 
 usage() {
-    printf 'Usage: sh examples/verify.sh [models | kotlin [-o] | local [-o] | reference [-o]]\n' >&2
+    printf 'Usage: sh examples/verify.sh [models | plain [-o] | kotlin [-o] | local [-o] | reference [-o]]\n' >&2
     exit 2
 }
 
 case "$#:${1:-}:${2:-}" in
-    0::|1:reference:|1:models:|1:kotlin:|1:local:|2:kotlin:-o|2:local:-o|2:reference:-o) ;;
+    0::|1:plain:|2:plain:-o|1:reference:|1:models:|1:kotlin:|1:local:|2:kotlin:-o|2:local:-o|2:reference:-o) ;;
     *) usage ;;
 esac
 
@@ -31,6 +31,11 @@ stage() {
 
 stage parent .
 stage core core
+if [ "${1:-}" = plain ]; then
+    shift
+    exec "$root/mvnw" -q "-Dmaven.repo.local=$repository" "-Dmaven.repo.local.tail=$cache" \
+        -f "$root/examples/plain/pom.xml" clean test "$@"
+fi
 stage micrometer micrometer
 if [ "${1:-}" != local ]; then
     stage spring-ai spring-ai
