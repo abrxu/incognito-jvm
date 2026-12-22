@@ -42,7 +42,7 @@ final class BirthDateDetector implements Detector {
     private static final String CUE = "(?:" + FIELD + "|(?:nasci|nascid[oa]|nasceu|nacid[oa]|anivers[áa]rio|birthday|born)\\b)";
     private static final String LINK = "(?:(?:\\h{1,4}+(?:de|da|do|dela|dele|el|foi|consta|como|teste|test|marquei|registrad[oa]|"
             + "correç[ãa]o|corrigid[ao]|correction|corrected|is|was|as|é|em|para|on|to)){0,4}"
-            + "|[^\\d\\v.!?;]{1,48}(?:[.!?]" + GAP + "(?:it|a)" + GAP + ")?"
+            + "|[^\\d\\v.!?;]{1,48}(?:[.!?;]" + GAP + "(?:(?:it|a)" + GAP + ")?)?"
             + "\\b(?:should (?:be|read)|corrected to|corret[ao] [eé]))[\\h:=,#\"'>–—-]{1,8}+";
     // A copied form can use a hyphen before a time or a neighboring field, e.g. "1978-SSN:".
     private static final String NEXT_CELL = "-(?:\\d{1,2}[:h]\\d{2}|[\\p{L}.]{1,24}(?:" + GAP + "[\\p{L}.]{1,24}){0,2}"

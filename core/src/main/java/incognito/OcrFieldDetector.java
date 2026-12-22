@@ -14,7 +14,8 @@ final class OcrFieldDetector implements Detector {
     private static final String FIELD_GAP = "[\\h.:=#~\"']{1,8}+";
     // A glued CEP prefix can also be a product code in prose. Allow it only at the start of a line.
     static final String POSTAL_CUE = "(?:c\\h{0,2}e\\h{0,2}p" + FIELD_GAP + "|(?m:^cep))";
-    private static final String DATE_CUE = BirthDateDetector.FIELD + "(?:" + BirthDateDetector.FORM_SEPARATOR + "|" + FIELD_GAP + ")";
+    private static final String DATE_SEPARATOR = "(?:" + BirthDateDetector.FORM_SEPARATOR + "|" + FIELD_GAP + ")";
+    private static final String DATE_CUE = BirthDateDetector.FIELD + DATE_SEPARATOR;
     private static final String SSN_CUE = "(?:ssn(?:/t[i1l]n)?|social security number|soc\\.? sec\\.? n[o0])";
     private static final String DATE_DIGIT = "[0-9OoIlB]";
     private static final String DATE_PART = DATE_DIGIT + SPACE + DATE_DIGIT;
@@ -28,7 +29,8 @@ final class OcrFieldDetector implements Detector {
         String nameBoundary() {
             if (type.equals("DATE_OF_BIRTH")) {
                 // In a name, bare Nascimento can be a surname. Require a real date before excluding it.
-                return BirthDateDetector.NAME_BOUNDARY + "|(?!nascimento\\b)" + cue + "(?=(?-i:" + value + "))";
+                String bare = "nascimento" + DATE_SEPARATOR + "(?-i:" + DATE_DIGIT + ")";
+                return BirthDateDetector.NAME_BOUNDARY + "|(?!" + bare + ")" + cue + "(?=(?-i:" + value + "))";
             }
             return cue + "(?=[(+]?[OoIl]{0,3}[0-9]|(?-i:" + value + "))";
         }

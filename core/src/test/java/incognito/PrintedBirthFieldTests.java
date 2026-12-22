@@ -77,6 +77,19 @@ class PrintedBirthFieldTests {
     }
 
     @Test
+    void distinguishesQualifiedOcrLabelsFromBareSurnames() {
+        for (String label : List.of("Nascimento do titular: ", "Nascimento da dependente ...... ",
+                "Nascimento (DD/MM/AAAA) ")) {
+            String prefix = "Nome completo: Ana " + label;
+            String text = prefix + "O1/09/1985";
+            for (var profile : DetectionProfile.values()) {
+                assertThat(profile.detector(ignored -> List.of()).detect(text)).as(label).containsExactly(
+                        new Detector.Hit("PERSON", 15, 18), new Detector.Hit("DATE_OF_BIRTH", prefix.length(), text.length()));
+            }
+        }
+    }
+
+    @Test
     void keepsNeighboringLabelsAndValuesSeparate() {
         String label = "Nome completo: Eva Data de nascimento da paciente ............ ";
         String date = "0B/O5/1992";
@@ -116,6 +129,18 @@ class PrintedBirthFieldTests {
                 } else if (text.contains("-SSN")) {
                     assertThat(hits).contains(new Detector.Hit("SSN", end + 6, text.length()));
                 }
+            }
+        }
+    }
+
+    @Test
+    void preservesExplicitCorrectionsAfterPunctuation() {
+        for (String prefix : List.of("My date of birth is incorrect. Should read ", "DOB was wrong; should be ",
+                "Minha data de nascimento está errada. Correta é ", "DOB recorded incorrectly. It should be ")) {
+            String date = "02/01/1980";
+            for (var profile : DetectionProfile.values()) {
+                assertThat(profile.detector(ignored -> List.of()).detect(prefix + date + ".")).as(prefix)
+                        .contains(new Detector.Hit("DATE_OF_BIRTH", prefix.length(), prefix.length() + date.length()));
             }
         }
     }
