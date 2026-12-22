@@ -11,6 +11,27 @@ public final class EnglishDetector extends WordPieceDetector {
             "PERSON", "EMAIL", "PHONE", "SSN", "CREDIT_CARD", "IP_ADDRESS", "PASSPORT", "DRIVER_LICENSE",
             "API_KEY", "IBAN", "ADDRESS", "DOCUMENT", "DATE_OF_BIRTH", "USERNAME", "PASSWORD");
 
+    // Both DetectionProfile and EnglishDetector independently predict SSN here.
+    // Require a product field or a part in a replacement instruction, never bare "part".
+    private static final String PERSONAL_ID = "\\b(?:ssn|social security|tax id|tin)\\b";
+    private static final Pattern PRODUCT_CODE = Pattern.compile(
+            "(?i)\\b(?<!" + PERSONAL_ID + "[^.\\r\\n]{0,64})(?:(?:stock|part|catalog|inventory)\\h{1,4}(?:no\\.?|number|code)[\\h:#]{1,6}"
+                    + "(?=\\d{3}-\\d{2}-\\d{4}(?:\\h{1,4}(?:sold|priced|in stock)\\b|[.]?\\h{0,4}\\z|[.]\\h))"
+                    + "|use\\h{1,4}part\\h{1,4}(?=\\d{3}-\\d{2}-\\d{4}\\h{1,4}for\\b)"
+                    + "|part\\h{1,4}(?=\\d{3}-\\d{2}-\\d{4}\\h{1,4}(?:supersedes|replaces|fits)\\b))"
+                    + "(\\d{3}-\\d{2}-\\d{4})(?![^.\\r\\n]{0,64}" + PERSONAL_ID + ")");
+    // Address predictions can stop at different words in the name of the issuing organization.
+    private static final Pattern ORGANIZATION_NOTICE = Pattern.compile(
+            "((?:[A-Z][a-z]{1,24}\\h{1,4}){2,4}(?:District|Supply|Utilities|Transit|Authority))"
+                    + "\\h{1,4}(?:reports|announces|has\\h{1,4}(?:discontinued|recalled|announced)"
+                    + "|(?:Adult|Student|Youth)\\h{1,4}(?:day|weekly|monthly)\\h{1,4}pass)\\b");
+    private static final Pattern BATCH_CODE = Pattern.compile(
+            "(?i)\\b(?:routing|shipping|sorting|tracking)\\h{1,4}code[^.\\r\\n]{0,32}\\.\\h{1,4}"
+                    + "(?:this\\h{1,4})?batch\\h{1,4}reads[\\h:]{1,4}(\\d{6,12})(?=[.]?\\h{0,4}\\z)");
+    private static final Pattern METER_READING = Pattern.compile(
+            "(?i)\\bmeter\\h{1,4}reading(?:\\h{1,4}at\\h{1,4}(?:installation|removal|start|end))?"
+                    + "[\\h:=]{1,6}(\\d{5,12})\\h{1,4}(?:kWh|MWh|Wh)\\b");
+
     private static final Pattern AUDIO_CONNECTOR_LABEL = Pattern.compile(
             "(?i:\\b(?:option|setting|button|menu item)\\h{1,4}labell?ed\\h{1,4}(?:headphone|audio|microphone))"
                     + "\\h{1,4}(Jack)\\b(?!['’\\p{Pd}])", Pattern.UNICODE_CHARACTER_CLASS);
@@ -69,7 +90,33 @@ public final class EnglishDetector extends WordPieceDetector {
     @Override
     List<Hit> filter(String text, List<Hit> hits) {
         boolean ignored = isCountOrStatus(text, hits) || isAudioConnectorLabel(text, hits);
-        return addRoleNames(text, ignored ? List.of() : hits);
+        return addRoleNames(text, ignored ? List.of() : hits.stream().filter(hit -> !isPublicValue(text, hit)).toList());
+    }
+
+    private static boolean isPublicValue(String text, Hit hit) {
+        if (hit.type().equals("SSN")) {
+            return matchesField(PRODUCT_CODE, text, hit);
+        }
+        if (hit.type().equals("ADDRESS") && hit.start() == 0 && !ADDRESS_CUE.matcher(text).find()) {
+            var notice = ORGANIZATION_NOTICE.matcher(text);
+            return notice.lookingAt() && hit.end() <= notice.end(1) && Character.isWhitespace(text.charAt(hit.end()));
+        }
+        if (hit.type().equals("DOCUMENT") && matchesField(BATCH_CODE, text, hit)) {
+            return true;
+        }
+        return (hit.type().equals("DOCUMENT") || hit.type().equals("PHONE")) && matchesField(METER_READING, text, hit);
+    }
+
+    // Only discount a complete field. Partial or crossing predictions can include private values.
+    private static boolean matchesField(Pattern pattern, String text, Hit hit) {
+        var field = pattern.matcher(text).region(Math.max(0, hit.start() - 96), Math.min(text.length(), hit.end() + 64))
+                .useTransparentBounds(true).useAnchoringBounds(false);
+        while (field.find() && field.start(1) <= hit.start()) {
+            if (field.start(1) == hit.start() && field.end(1) == hit.end()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     static boolean isAudioConnectorLabel(String text, List<Hit> hits) {

@@ -19,6 +19,53 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class EnglishDetectorTests {
 
     @Test
+    @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
+    void distinguishesShippingCodesFromPersonalDocuments() {
+        try (var detector = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
+            assertThat(detector.detect("The shipping label has a routing code. This batch reads 007271511.")).isEmpty();
+            assertThat(detector.detect("SSN: 000-12-4941.")).containsExactly(new Hit("SSN", 5, 16));
+        }
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
+    void keepsInventoryCodesVisibleAndPersonalIdentifiersPrivate() {
+        try (var detector = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
+            var mixed = "Stock number: 000-50-1342. Buyer SSN: 000-48-4573.";
+            assertThat(detector.detect(mixed)).containsExactly(new Hit("SSN", 38, 49));
+            assertThat(detector.detect("Use part 000-23-3359 for the stove.")).isEmpty();
+            assertThat(detector.detect("Part 000-02-9875 is my SSN.")).containsExactly(new Hit("SSN", 5, 16));
+        }
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
+    void distinguishesOrganizationsFromPrivateAddresses() {
+        try (var detector = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
+            assertThat(detector.detect("West Lake Water District is my home address."))
+                    .containsExactly(new Hit("ADDRESS", 0, 24));
+            assertThat(detector.detect("My address is 18 Rose Hill Road."))
+                    .containsExactly(new Hit("ADDRESS", 14, 31));
+            for (var notice : List.of("Rose Hill Dental Supply has discontinued this product.",
+                    "West Lake Water District reports a power failure.", "Clover Canyon Transit Adult monthly pass")) {
+                assertThat(detector.detect(notice)).as(notice).isEmpty();
+            }
+        }
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
+    void keepsEnergyMeasurementsVisible() {
+        try (var detector = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
+            assertThat(detector.detect("Final meter reading: 002174893 kWh.")).isEmpty();
+            var text = "Meter reading: 002174893 kWh. Send to meter@example.net.";
+            assertThat(detector.detect(text)).containsExactly(new Hit("EMAIL", 38, 55));
+            var account = "Final meter reading: 002174893 kWh. Account number: 001928439.";
+            assertThat(detector.detect(account)).containsExactly(new Hit("DOCUMENT", 52, 61));
+        }
+    }
+
+    @Test
     void requiresPinnedArtifacts(@TempDir Path dir) throws Exception {
         assertThatThrownBy(() -> new EnglishDetector(dir)).isInstanceOf(UncheckedIOException.class);
         Files.writeString(dir.resolve("vocab.txt"), "unexpected");

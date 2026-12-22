@@ -11,6 +11,25 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class DetectionProfileTests {
 
     @Test
+    void distinguishesProductCodesFromSocialSecurityNumbersWithoutOverridingCustomEvidence() {
+        var rules = DetectionProfile.PERFORMANCE.detector(null);
+        String inventory = "Stock number: 000-50-1342.";
+        assertThat(rules.detect(inventory)).isEmpty();
+        assertThat(rules.detect("My SSN doubles as stock number: 000-50-1342."))
+                .containsExactly(new Detector.Hit("SSN", 32, 43));
+        assertThat(rules.detect("Use part 000-23-3359 for my SSN."))
+                .containsExactly(new Detector.Hit("SSN", 9, 20));
+        assertThat(rules.detect("Use part 000-23-3359 for the stove.")).isEmpty();
+        assertThat(rules.detect("Part 000-23-3359 replaces the old filter.")).isEmpty();
+        assertThat(rules.detect("Part 000-02-9875 is my SSN.")).containsExactly(new Detector.Hit("SSN", 5, 16));
+        assertThat(rules.detect("Stock number: 000-50-1342. Buyer SSN: 000-48-4573."))
+                .containsExactly(new Detector.Hit("SSN", 38, 49));
+        var custom = Detector.pattern("CUSTOM", Pattern.compile("000-50-1342"));
+        assertThat(DetectionProfile.BALANCED.detector(custom).detect(inventory))
+                .containsExactly(new Detector.Hit("CUSTOM", 14, 25));
+    }
+
+    @Test
     void spanishRulesAreOptInAndRetainTheProfileForAllThreeModes() {
         String text = "Me llamo Luz. DNI: 00000000Z. demo@example.org";
         for (var profile : DetectionProfile.values()) {
