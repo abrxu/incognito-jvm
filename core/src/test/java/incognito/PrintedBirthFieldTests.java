@@ -143,6 +143,9 @@ class PrintedBirthFieldTests {
         for (String prefix : List.of("My date of birth is incorrect. Should read ", "DOB was wrong; should be ",
                 "A data de nascimento foi copiada. Houve um erro. O correto é ",
                 "The birth date was entered wrong. For Robin Vale it should read ",
+                "My date of birth is incorrect. It  should read ",
+                "My date of birth has an issue. It should be ",
+                "Minha data de nascimento está errada. A  correta é ",
                 "Minha data de nascimento está errada. Correta é ", "DOB recorded incorrectly. It should be ")) {
             String date = "02/01/1980";
             for (var profile : DetectionProfile.values()) {
@@ -156,6 +159,10 @@ class PrintedBirthFieldTests {
     void doesNotTreatACorrectionToTheNextFieldAsABirthDate() {
         var rules = DetectionProfile.PERFORMANCE.detector(null);
         for (String text : List.of("D.O.B. of insured (MM/DD/YYYY): missing. Issue date should be 11/17/2022",
+                "DOB: missing. Issue date is wrong. It should be 12/19/2025.",
+                "DOB: unknown. Date of issue is wrong. It should be 12/19/2025.",
+                "Data de nascimento: em branco. Emissão errada. A correta é 11/07/2021",
+                "DOB missing, appointment was entered wrong. It should read 06/05/2021",
                 "Nascimento do titular: em branco. A data de emissão correta é 02/03/2024",
                 "DOB: not provided; appointment date corrected to July 15, 2024")) {
             assertThat(rules.detect(text)).as(text).isEmpty();

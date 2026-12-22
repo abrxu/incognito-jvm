@@ -42,12 +42,17 @@ final class BirthDateDetector implements Detector {
     static final String FIELD = "(?:" + PT_FIELD + "|" + EN_FIELD + ")(?![\\p{L}\\p{M}\\p{N}_])(?:" + TEMPLATE + ")?";
     static final String FORM_SEPARATOR = SPACE + "(?:\\.{2,64}+|;)" + SPACE;
     private static final String CUE = "(?:" + FIELD + "|(?:nasci|nascid[oa]|nasceu|nacid[oa]|anivers[áa]rio|birthday|born)\\b)";
+    // A correction can refer back across sentences, but another date field takes precedence.
+    private static final String OTHER_DATE = "(?<![\\p{L}\\p{M}])(?:issue" + GAP + "date|date" + GAP + "of" + GAP + "issue"
+            + "|issued|expiry|expiration|appointment|delivery"
+            + "|emiss[ãa]o|expedi[çc][ãa]o|validade|vencimento|consulta|entrega)(?![\\p{L}\\p{M}])";
+    private static final String CORRECTION = "(?:(?!" + OTHER_DATE + ")[^\\d\\v]){1,48}"
+            + "(?<![\\p{L}\\p{M}\\p{N}_])(?:it" + GAP + "should (?:be|read)|[oa]" + GAP + "corret[ao] [eé])"
+            + "|(?:(?!" + OTHER_DATE + ")[^\\d\\v.!?;]){1,48}(?:[.!?;]" + GAP + ")?"
+            + "\\b(?:should (?:be|read)|corrected to|corret[ao] [eé])";
     private static final String LINK = "(?:(?:\\h{1,4}+(?:de|da|do|dela|dele|el|foi|consta|como|teste|test|marquei|registrad[oa]|"
             + "correç[ãa]o|corrigid[ao]|correction|corrected|is|was|as|é|em|para|on|to)){0,4}"
-            // A subject can refer back across sentences without naming the field again.
-            + "|[^\\d\\v]{1,48}(?<![\\p{L}\\p{M}\\p{N}_])(?:it should (?:be|read)|[oa] corret[ao] [eé])"
-            + "|[^\\d\\v.!?;]{1,48}(?:[.!?;]" + GAP + ")?"
-            + "\\b(?:should (?:be|read)|corrected to|corret[ao] [eé]))[\\h:=,#\"'>–—-]{1,8}+";
+            + "|" + CORRECTION + ")[\\h:=,#\"'>–—-]{1,8}+";
     // A copied form can use a hyphen before a time or a neighboring field, e.g. "1978-SSN:".
     private static final String NEXT_CELL = "-(?:\\d{1,2}[:h]\\d{2}|[\\p{L}.]{1,24}(?:" + GAP + "[\\p{L}.]{1,24}){0,2}"
             + SPACE + "[:=])";
