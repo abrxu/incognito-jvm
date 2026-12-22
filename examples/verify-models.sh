@@ -8,6 +8,10 @@ if [ "$#" -ne 1 ] || [ -z "$1" ]; then
 fi
 mkdir -p -- "$1"
 models=$(CDPATH='' cd -- "$1" && pwd)
+english=$models/pii-en
+if [ ! -d "$english" ] && [ -d "$models/pii-distilbert-en" ]; then
+    english=$models/pii-distilbert-en
+fi
 cache=${MAVEN_REPO_LOCAL:-$HOME/.m2/repository}
 ./mvnw -B -ntp -pl starter,model-setup -am -DskipTests package
 sh examples/verify.sh models
@@ -16,14 +20,14 @@ reference() {
         "-Dmaven.repo.local=$PWD/examples/target/repository" "-Dmaven.repo.local.tail=$cache" "$@"
 }
 reference -Dincognito.setup.model=pii-br "-Dincognito.setup.directory=$models/pii-br" generate-resources
-reference -Dincognito.setup.model=pii-distilbert-en "-Dincognito.setup.directory=$models/pii-en" generate-resources
+reference -Dincognito.setup.model=pii-distilbert-en "-Dincognito.setup.directory=$english" generate-resources
 ./mvnw -B -ntp clean verify -Dincognito.holdout=true -Dincognito.breakdown=true \
-    "-Dincognito.ptbr.directory=$models/pii-br" "-Dincognito.en.directory=$models/pii-en"
+    "-Dincognito.ptbr.directory=$models/pii-br" "-Dincognito.en.directory=$english"
 
 # Stage the verified JARs again and require the exact templates on all 42 turns.
 # The timed load test also accepts a consistently rejected non-control turn.
 sh examples/verify.sh models
-reference clean verify "-Dincognito.ptbr.directory=$models/pii-br" "-Dincognito.en.directory=$models/pii-en"
+reference clean verify "-Dincognito.ptbr.directory=$models/pii-br" "-Dincognito.en.directory=$english"
 
 # Maven treats disabled tests as successful. Require actual execution of
 # the model suites as well as a clean reactor build.
