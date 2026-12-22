@@ -150,17 +150,25 @@ final class SpanishDetector implements Detector {
             + "(?:$|[.,;!?|\"'”’)}\\]–—]|\\v)|" + GAP + ADDRESS_LABEL + ")");
 
     private static final String ROLE = "(?:client[ea]|titular(?:" + JOIN + "(?:de" + JOIN + "la" + JOIN + "cuenta"
-            + "|del" + JOIN + "(?:billete|pasaje|contrato)))?"
+            + "|del" + JOIN + "(?:billete|pasaje|contrato|documento)))?"
             + "|acudiente(?:" + JOIN + "principal)?|responsable"
-            + "|paciente|solicitante|beneficiari[oa]|pasajer[oa]"
+            + "|paciente|solicitante|beneficiari[oa]|pasajer[oa]|viajer[oa]"
             + "|destinatari[oa]|remitente|asesora?|agente|representante" + JOIN + "legal"
             + "|persona" + JOIN + "de" + JOIN + "contacto)";
+    private static final String INVERTED_LABEL = "apellidos?" + COMMA + "nombres?";
+    private static final String RECEIPT = "(?:recibe|recebe)";
     // A role can end a public label such as "Referencia de cliente" or "Servicio al cliente".
     private static final String PERSON_FIELD = "(?:" + NAME + "|(?:primer|segundo)" + JOIN + "(?:nombre|apellido)"
             + "|nombres?(?:" + JOIN + "completos?)?" + JOIN + "(?:del|de(?:" + JOIN + "la)?)"
             + JOIN + "(?:" + ROLE + "|contacto)"
-            + "|(?<!(?:del?|al)" + GAP + ")(?:" + ROLE + "|contacto|firma)|(?:atendid[oa]|firmado)" + JOIN + "por)";
-    private static final String SPEAKER = "(?:" + INTRO + "|" + ROLE + GAP + "(?:se llama|es)"
+            + "|(?<!(?:del?|al)" + GAP + ")(?:" + ROLE + "|contacto|firma(?:" + JOIN + "aclarada)?)"
+            + "|(?:atendid[oa]|firmado)" + JOIN + "por)";
+    private static final String BENEFICIARY_NAME = "nombre" + GAP + "(?:del" + GAP + "beneficiario|de" + GAP
+            + "la" + GAP + "beneficiaria)";
+    private static final String CHANGE_NAME = "(?:cambi(?:ar|a|" + E + "|" + O + ")" + GAP + "(?:el" + GAP + ")?"
+            + BENEFICIARY_NAME + GAP + "(?:a|por)|" + BENEFICIARY_NAME + GAP + "(?:cambi" + O + GAP
+            + "a|debe" + GAP + "(?:decir|ser|quedar" + GAP + "como)))";
+    private static final String SPEAKER = "(?:" + INTRO + "|" + CHANGE_NAME + "|" + ROLE + GAP + "(?:se llama|es)"
             + "|mi" + GAP + "(?:hij[ao]|madre|padre|herman[ao]) se llama"
             + "|(?:te|les?|nos)" + GAP + "(?:atiende|escribe|habla|saluda)|me" + GAP + "atendi" + O + ")";
     private static final String SIGN_OFF = "(?:atentamente|atte\\.?|cordialmente|saludos(?: cordiales)?|un saludo|gracias)"
@@ -173,13 +181,14 @@ final class SpanishDetector implements Detector {
             + ")" + AFTER_VERB + "|" + SIGN_OFF + ")";
 
     // Stop at fields, references and street names without changing how cities end.
-    private static final String NEXT_PERSON_FIELD = "(?:" + PERSON_FIELD + "|" + PHONE + ")" + FIELD
+    private static final String NEXT_PERSON_FIELD = "(?:" + PERSON_FIELD + "|" + INVERTED_LABEL
+            + "|" + RECEIPT + "|" + PHONE + ")" + FIELD
             + "|(?:ref|referencia|pedido|lote|folio|ticket|caso|c" + O + "digo|correo|e-?mail|direcci" + O + "n|domicilio)"
             + WORD_END + "|" + NEXT_STREET;
     private static final String NOT_PERSON = "(?:pendiente|desconocid[oa]|no|sin|null|por|ver|escrib(?:[ae]|ir)"
             + "|introduzca|introducir|ingres(?:e|ar)|indique|complet(?:e|ar)|rellen(?:e|ar)|un[ao]?"
             + "|(?:el|la)(?!" + GAP + "(?-i:\\p{Lu}))|(?:el|la)" + GAP + "(?:cliente|empresa|usuario|equipo)"
-            + "|recursos humanos|departamento de"
+            + "|recursos humanos|departamento|fundaci" + O + "n|asociaci" + O + "n|transferencia"
             + "|cliente|usuario|plan|producto|empresa|equipo|servicio|soporte|atenci" + O + "n"
             + "|(?:mesa|centro) de ayuda|firma digital)" + WORD_END;
     private static final String INITIALS = "(?-i:(?:\\p{Lu}\\p{M}{0,3}(?:\\." + SPACE + "|" + GAP + ")){1,2}+)";
@@ -188,22 +197,34 @@ final class SpanishDetector implements Detector {
     // A suffix such as "S. A." can instead be two initials before a surname.
     private static final String COMPANY = "(?:s\\.?\\h?[al]|sas|srl|ltda)\\.?+" + WORD_END
             + "(?!" + GAP + "(?-i:\\p{Lu}))";
+    private static final String MORE_PART = GAP + "(?!" + COMPANY + ")(?:" + INITIALS + ")?+" + PERSON_PART;
+    // Only an explicit "Apellidos, nombres" label lets the name continue across a comma.
+    private static final String INVERTED = INVERTED_LABEL + FIELD + "(?<surname>" + PERSON_PART
+            + "(?:" + MORE_PART + "){0,3}+)" + COMMA + "(?!" + COMPANY + ")";
+    private static final Pattern IDENTIFICATION = Pattern.compile("(?iu)" + COMMA + "me" + GAP + "identifico" + WORD_END);
     private static final Pattern PERSON = Pattern.compile("(?iu)" + START
-            + "(?:" + PERSON_FIELD + FIELD + "|" + SPEAKER + AFTER_VERB
-            + "|(?<other>" + OTHER_CUE + ")(?!del?" + GAP + "))"
+            + "(?:" + INVERTED + "|" + PERSON_FIELD + FIELD + "|" + SPEAKER + AFTER_VERB
+            + "|(?<other>" + OTHER_CUE + "|" + RECEIPT + FIELD + "|(?<self>yo" + COMMA + "))(?!del?" + GAP + "))"
             + TITLE + "(?!" + FILE + ")(?<name>(?<initial>" + INITIALS + ")?+" + PERSON_PART
-            + "(?<more>" + GAP + "(?!" + COMPANY + ")(?:" + INITIALS + ")?+" + PERSON_PART + "){0,5}+)"
+            + "(?<more>" + MORE_PART + "){0,5}+)"
             + "(?!,?" + GAP + COMPANY + ")");
 
     private static List<Hit> people(String text) {
         var matches = PERSON.matcher(text);
         var names = new ArrayList<Hit>();
         while (matches.find()) {
-            // "Soy" and sign-offs can introduce roles and teams. Require a second part or initial.
+            // Ambiguous cues such as "soy" can introduce roles or teams. Require a second part or initial.
             if (matches.start("other") >= 0 && matches.start("initial") < 0 && matches.start("more") < 0) {
                 continue;
             }
-            names.add(new Hit("PERSON", matches.start("name"), matches.end("name")));
+            if (matches.start("self") >= 0
+                    && !IDENTIFICATION.matcher(text).region(matches.end(), text.length()).lookingAt()) {
+                // Let an independent cue after "Yo," introduce the name instead.
+                matches.region(matches.end("self"), text.length());
+                continue;
+            }
+            int surname = matches.start("surname");
+            names.add(new Hit("PERSON", surname < 0 ? matches.start("name") : surname, matches.end("name")));
         }
         return names;
     }
