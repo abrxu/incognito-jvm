@@ -19,7 +19,7 @@ public final class EnglishDetector extends WordPieceDetector {
             + "pallet|pump|compressor|generator|motor|valve|filter|belt|gasket|carton|tool|spare part)";
     private static final Pattern PRIVATE_CUE = Pattern.compile(
             "(?iu)phone|call|mobile|cell|fax|text|dial|reach|contact|landline|hotline|whatsapp|voicemail"
-                    + "|support|direct|line|ring|help|message|extension|emergency|customer|client|employee|patient"
+                    + "|support|direct|line|\\bring\\b|help|message|extension|emergency|customer|client|employee|patient"
                     + "|personal|passport|account|license|birth|identity|password|telefone|tel[eé]fono|fone|celular"
                     + "|contato|m[oó]vil|ligue|liga|ll[aá]m|marque|mensaj|mensag|l[ií]nea|ramal|atendimento"
                     + "|\\b(?:for|to|para|de|of)\\h{1,4}(?:(?:this|the|that|este|esse|el|o)\\h{1,4})?" + EQUIPMENT + "\\b"
@@ -31,10 +31,13 @@ public final class EnglishDetector extends WordPieceDetector {
     private static final String PRODUCT_LABEL = "(?:sku|(?:stock|part|catalog(?:ue)?|inventory|product)"
             + "\\h{1,4}(?:no\\.?|number|code|label|item)|(?:shelf|bin)\\h{1,4}(?:label|code)"
             + "|warehouse\\h{1,4}(?:bin|lot))";
-    // Inside prose the physical object must directly qualify the label.
-    private static final String EQUIPMENT_LABEL = "\\b(?:(?:equipment|warehouse)\\h{1,4}id|" + EQUIPMENT
+    // Require a physical object or explicit inventory wording. Bare serials remain protected.
+    private static final String EQUIPMENT_LABEL = "\\b(?:(?:equipment|warehouse)\\h{1,4}id"
+            + "|(?:with|under|by|bearing)\\h{1,4}(?:the\\h{1,4})?(?:asset tag|inventory code|sku|barcode)"
+            + "|catalog(?:ue)?\\h{1,4}(?:number|item|code|no\\.?)"
+            + "|" + EQUIPMENT
             + "(?:['’]s)?[\\h,:]{1,4}(?:" + PRODUCT_LABEL + "|asset tag|(?:serial|part|equipment|asset|warehouse)"
-            + "\\h{1,4}(?:no\\.?|number|id|code)))[\\h:#]{1,6}";
+            + "\\h{1,4}(?:no\\.?|number|id|code)))[\\h:#]{1,6}(?:is\\h{1,4})?";
     private static final Pattern EQUIPMENT_NUMBER = Pattern.compile(
             "(?i)" + EQUIPMENT_LABEL + "(\\d{6,9})(?=[.,;:]?(?:\\s|\\z))");
     private static final Pattern PRODUCT_CODE = Pattern.compile(

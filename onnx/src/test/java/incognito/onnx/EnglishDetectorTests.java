@@ -23,6 +23,9 @@ class EnglishDetectorTests {
     void recognizesEquipmentLabelsInProseButKeepsPrivateSerialsAndPhones() {
         try (var detector = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
             for (var text : List.of("The forklift asset tag 000-19-6748 is on the left.",
+                    "Move the cabinet with asset tag 000-18-4243 to storage.",
+                    "The inventory lists the cabinet under asset tag 000-18-4243.",
+                    "A replacement for catalog number 000-18-4243 is available.",
                     "The machine serial number 014859372 was scratched.",
                     "The pump part ID 31-19-7811 is obsolete.",
                     "Check the warehouse shelf label 010-48-2156 before unloading.")) {

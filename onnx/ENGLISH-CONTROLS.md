@@ -4,7 +4,8 @@ The built-in rules and English model can mistake a product code for an SSN.
 They keep some hyphenated codes visible in explicit inventory fields and
 replacement instructions. A product label normally starts the record or
 follows a field separator. In prose, a physical object can qualify an adjacent
-label, as in `The forklift asset tag 000-19-6748 is on the left.` A bare
+label. Explicit catalog references and phrases such as `with asset tag` also qualify.
+For example, the detector leaves the code visible in `The forklift asset tag 000-19-6748 is on the left.` A bare
 serial number or `Reference for this SKU` does not qualify. For ungrouped
 equipment numbers, the exception applies only to a complete model prediction
 of type `DOCUMENT` with six to nine digits.
