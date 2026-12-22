@@ -51,6 +51,62 @@ class IdentityTurnsTests {
     }
 
     @Test
+    void aRefusedAliasCountsAgainstTheSharedNumberButNotItsReplacement(@TempDir Path directory) throws IOException {
+        var file = directory.resolve("correction.txt");
+        Files.write(file, List.of("⟦PHONE#a+b:12-34⟧", "⟦PHONE#a!:5678⟧", "⟦PHONE#?:1234⟧",
+                "⟦PHONE#b:12-34⟧", "⟦PHONE#?:12-34⟧", "⟦PHONE#a:5678⟧"));
+        var thread = new TurnIdentifiers(TurnIdentifiers.previous("PHONE", 1, 3, 4, 5),
+                TurnIdentifiers.replacement("PHONE", 2, 6));
+        Detector detector = text -> text.equals("1234") ? List.of()
+                : List.of(new Detector.Hit("PHONE", 0, text.length()));
+        var scores = new Corpus.Scores();
+        try (var chat = new Conversation()) {
+            replay(file, chat, detector, false, scores, 6, 0, thread);
+            assertThat(chat.history().size()).isEqualTo(5);
+        }
+        assertThat(thread.refused).isOne();
+        assertThat(thread.incompleteCommitted).isZero();
+        assertThat(thread.previousNumbers()).isEqualTo(new TurnIdentifiers.Coverage(0, 1, 3, 4));
+        assertThat(thread.replacementNumbers()).isEqualTo(new TurnIdentifiers.Coverage(1, 1, 2, 2));
+        assertThat(thread.repeatedContacts()).isEqualTo(new TurnIdentifiers.Coverage(1, 2, 5, 6));
+        assertThat(scores.exact).isEqualTo(5);
+    }
+
+    @Test
+    void partialMasksFailButAdjacentFragmentsCoverEvenWhenMistyped() {
+        var scores = new Corpus.Scores();
+        var thread = new TurnIdentifiers(TurnIdentifiers.id("EMAIL", 1, 2), TurnIdentifiers.id("EMAIL", 3));
+        for (int i = 1; i <= 3; i++) {
+            var row = Corpus.parse("fragments", i, "⟦EMAIL:a@b⟧");
+            var start = new Detector.Hit("DOCUMENT", 0, 2);
+            var hits = i == 2 ? List.of(start) : List.of(start, new Detector.Hit("PHONE", 2, 3));
+            thread.add(row, List.of("a"), scores.add(row, hits, false), true);
+        }
+        assertThat(thread.all()).isEqualTo(new TurnIdentifiers.Coverage(1, 2, 2, 3));
+        assertThat(thread.repeated()).isEqualTo(new TurnIdentifiers.Coverage(0, 1, 1, 2));
+        assertThat(thread.incompleteCommitted).isOne();
+        assertThat(thread.refused).isZero();
+        assertThat(scores.exact).isZero();
+    }
+
+    @Test
+    void everyAttributeMustHaveExactlyOneAnnotation() {
+        var row = Corpus.parse("integrity", 1, "⟦PHONE:test-value⟧");
+        var mask = new Corpus.Scores().add(row, List.of(), false);
+        var missing = new TurnIdentifiers();
+        assertThatThrownBy(() -> missing.add(row, List.of("a"), mask, false))
+                .isInstanceOf(AssertionError.class).hasMessageContaining("integrity:1").hasMessageNotContaining("test-value");
+        assertThatThrownBy(() -> new TurnIdentifiers(TurnIdentifiers.id("PHONE", 1), TurnIdentifiers.id("PHONE", 1)))
+                .isInstanceOf(AssertionError.class).hasMessageContaining("duplicate annotation");
+        var unused = new TurnIdentifiers(TurnIdentifiers.id("PHONE", 1));
+        assertThatThrownBy(() -> new TurnIdentifiers().include(unused))
+                .isInstanceOf(AssertionError.class).hasMessageContaining("unused annotations");
+        var correction = new TurnIdentifiers(TurnIdentifiers.replacement("PHONE", 1));
+        assertThatThrownBy(() -> correction.add(row, List.of("a"), mask, false))
+                .isInstanceOf(AssertionError.class).hasMessageContaining("correction in integrity:1");
+    }
+
+    @Test
     void localRulesWithAndWithoutBindings() throws IOException {
         for (var language : List.of("pt", "en")) {
             evaluate(language, DetectionProfile.PERFORMANCE, null, false);
@@ -86,19 +142,37 @@ class IdentityTurnsTests {
         var detector = profile.detector(model);
         var scores = new Corpus.Scores();
         var people = new People(0, 0, 0, 0, 0);
+        var identifiers = new TurnIdentifiers();
         try (var paths = Files.list(Path.of("src/test/resources/turns", language))) {
             var files = paths.filter(path -> path.toString().endsWith(".txt")).sorted().toList();
             assertThat(files).hasSize(5);
             for (var file : files) {
                 try (var chat = new Conversation()) {
-                    people = people.plus(replay(file, chat, detector, trusted, scores, 10, 2));
+                    var thread = TurnIdentifiers.forFile(file);
+                    people = people.plus(replay(file, chat, detector, trusted, scores, 10, 2, thread));
+                    identifiers.include(thread);
                     assertThat(chat.snapshot().mentions()).hasSize(trusted ? 1 : 0);
                 }
             }
         }
-        System.out.printf("turns %s %s trusted=%s %s peopleFullyCovered=%d/%d knownMentions=%d/%d ambiguousNames=%d%n",
+        System.out.printf("turns %s %s trusted=%s %s peopleFullyCovered=%d/%d knownMentions=%d/%d ambiguousNames=%d %s%n",
                 language, profile, trusted, scores, people.complete(), people.total(), people.coveredMentions(),
-                people.mentions(), people.ambiguous());
+                people.mentions(), people.ambiguous(), identifiers);
+        boolean pt = language.equals("pt");
+        int ids = pt ? 21 : 22;
+        int mentions = pt ? 33 : 36;
+        assertThat(identifiers.all()).isEqualTo(new TurnIdentifiers.Coverage(ids, ids, mentions, mentions));
+        assertThat(identifiers.repeated().total()).isEqualTo(pt ? 12 : 14);
+        assertThat(identifiers.repeatedContacts().total()).isEqualTo(pt ? 6 : 7);
+        assertThat(identifiers.previousNumbers()).isEqualTo(new TurnIdentifiers.Coverage(5, 5, 10, 10));
+        assertThat(identifiers.replacementNumbers()).isEqualTo(new TurnIdentifiers.Coverage(5, 5, 7, 7));
+        assertThat(identifiers.committed + identifiers.refused).isEqualTo(40);
+        assertThat(identifiers.incompleteCommitted + identifiers.refused).isEqualTo(scores.leakedExamples);
+        scores.byType.forEach((type, spans) -> {
+            if (!type.equals("PERSON")) {
+                assertThat(spans.exact).as("%s exact", type).isEqualTo(spans.expected);
+            }
+        });
         assertThat(people.total()).isEqualTo(10);
         assertThat(people.mentions()).isEqualTo(language.equals("pt") ? 20 : 14);
         assertThat(people.ambiguous()).isEqualTo(5);
@@ -162,8 +236,13 @@ class IdentityTurnsTests {
 
     static People replay(Path file, Conversation chat, Detector detector, boolean trusted, Corpus.Scores scores,
             int turns, int expectedControls) throws IOException {
+        return replay(file, chat, detector, trusted, scores, turns, expectedControls, null);
+    }
+
+    private static People replay(Path file, Conversation chat, Detector detector, boolean trusted, Corpus.Scores scores,
+            int turns, int expectedControls, TurnIdentifiers identifiers) throws IOException {
         var lines = Files.readAllLines(file);
-        assertThat(lines).hasSize(turns);
+        assertThat(lines.size()).as("turns in %s", file).isEqualTo(turns);
         var active = new HashMap<Field, String>();
         var mentions = new HashMap<String, Scope.Mention>();
         int controls = 0;
@@ -190,15 +269,20 @@ class IdentityTurnsTests {
                 }
                 catch (Conversation.NoDetectionsException missed) {
                     assertThat(trusted).as("bound %s", row).isFalse();
-                    assertThat(row.expected()).allMatch(hit -> hit.type().equals("PERSON"));
-                    people.add(row, owners, scores.add(row, List.of(), false));
+                    var mask = scores.add(row, List.of(), false);
+                    people.add(row, owners, mask);
+                    if (identifiers != null) {
+                        identifiers.add(row, owners, mask, false);
+                    }
                     continue;
                 }
                 turn.commit();
                 var hits = ConversationEvaluationTests.reconstruct(chat, row, output);
-                people.add(row, owners, scores.add(row, hits, false));
-                assertThat(hits).as("attributes %s", row).containsAll(row.expected().stream()
-                        .filter(hit -> !hit.type().equals("PERSON")).toList());
+                var mask = scores.add(row, hits, false);
+                people.add(row, owners, mask);
+                if (identifiers != null) {
+                    identifiers.add(row, owners, mask, true);
+                }
                 if (trusted) {
                     checkReferences(chat, row, owners, output, hits, active, mentions);
                 }
