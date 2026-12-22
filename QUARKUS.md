@@ -71,7 +71,7 @@ quarkus.incognito.rules[0].pattern=\\bTKT-[0-9]{4}\\b
 
 Configured rules apply to every profile. Use a trusted Java regex and an uppercase token type matching `[A-Z][A-Z0-9_]{0,47}`. Invalid patterns and patterns that match empty input fail at startup. Switches accept only `true` or `false` (case-insensitive). A misspelled value on a recognized switch fails startup.
 
-- To add a rule in code, implement [DetectionRule](quarkus/runtime/src/main/java/incognito/quarkus/DetectionRule.java) as a CDI bean. Its detector must support concurrent calls. See [BadgeRule](examples/quarkus-extension/src/main/java/example/BadgeRule.java).
+- To add a rule in code, implement [DetectionRule](quarkus/runtime/src/main/java/incognito/quarkus/DetectionRule.java) as a CDI bean. The default producer checks switch names and configured patterns before resolving rule beans, including qualified beans. CDI destroys `@Dependent` rules even if `detector()` fails at startup. Each detector must support concurrent calls. See [BadgeRule](examples/quarkus-extension/src/main/java/example/BadgeRule.java).
 - To supply local inference, provide one unqualified `incognito.Detector` bean for `balanced` or `strict`. Multiple competing beans or a missing detector fail startup. The application controls its detector's lifecycle.
 - To own the whole policy, provide an unqualified [Pseudonymizer](quarkus/runtime/src/main/java/incognito/quarkus/Pseudonymizer.java) bean. It replaces the default producer, including the producer's rule composition and instrumentation.
 

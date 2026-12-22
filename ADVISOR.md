@@ -68,6 +68,10 @@ Attach `IncognitoAdvisor.conversation(chat, ...bindings)` to a request for stabl
 
 ## Optional trusted system instruction
 
+An enabled advisor requires any Spring placeholders in its configured instruction to resolve
+before the guarded client is created. If one is missing, startup reports the property name
+without printing the instruction. A disabled advisor ignores this setting.
+
 By default every system message is rejected. If a dedicated client requires a fixed instruction, set `incognito.advisor.trusted-system-prompt` to a nonblank, public, static literal such as `Write a receipt.`. With this property set, exactly one matching system message must precede the user message. Missing, repeated or modified instructions are blocked. Match the configuration in the builder.
 
 ```java

@@ -92,6 +92,12 @@ Each `incognito.rules` item requires a `type` matching `[A-Z][A-Z0-9_]{0,47}` an
 
 Rules are additive and apply when the starter creates the local bean or the guarded builder. Bad labels, missing values, invalid syntax and expressions matching empty input fail startup. A zero-length match at runtime fails detection. Use trusted, bounded expressions, limit input sizes and test worst-case inputs. Java regular expressions can backtrack extensively. Never take patterns from request data or embed real personal data in configuration.
 
+When a rule pattern depends on a Spring placeholder, supply the value in every active
+configuration. The starter checks the pattern before opening a managed detector. If
+the placeholder cannot be resolved, startup reports the indexed property name without
+printing the pattern. This also applies when the unresolved text happens to be a valid
+regular expression, for example `EMP-[${badge.digits}]{4}` with `badge.digits` missing.
+
 ## Spring AI adapters
 
 Provide a dedicated ChatModel without default tools, history or context injection. Spring Boot discovers ProtectedChat and ProtectedTools when there is one candidate or one primary candidate. Inject these beans explicitly. Existing user-defined adapters take precedence. By default the ordinary ChatClient and direct ChatModel calls bypass these adapters. Enable the [guarded builder](ADVISOR.md) to integrate protection into ordinary ChatClient calls and streams. Keep each Scope local to a request or authenticated conversation and close it at the end.
@@ -166,6 +172,10 @@ incognito:
 Use `model: pii-br` for Brazilian Portuguese (the default, also used when `model` is omitted). Use `model: pii-distilbert-en` and `directory: /opt/models/pii-en` for English. The model directory must contain the pinned files for the selected model as described in [ONNX.md](ONNX.md). The context closes its managed model on shutdown.
 
 With eager initialization, an unknown model, missing module, invalid directory or unsupported weights stop startup when the starter manages the detector. With `spring.main.lazy-initialization=true`, checks for an otherwise unused detector can wait until bean creation. Resolve it during startup if your service needs to verify local inference before accepting traffic.
+
+For a rules-only application, leave `incognito.onnx.enabled` off. Choosing `performance`
+skips model inference in the policy. An explicitly enabled offline detector can still
+load its files for callers that inject the raw `Detector` bean.
 
 The example shows the defaults for CPU threads, admission and metrics. To try one CPU thread per ONNX operation, set `incognito.onnx.intra-op-threads=1` in application.properties. Both built-in models accept a positive integer. The count includes the calling thread. The session shares its workers across requests.
 

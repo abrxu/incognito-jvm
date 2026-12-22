@@ -362,6 +362,24 @@ class IncognitoAdvisorAutoConfigurationTests {
     }
 
     @Test
+    void resolvesTheTrustedPromptBeforeDispatchWithoutEchoingIt() {
+        var active = enabled.withPropertyValues("incognito.profile=performance")
+                .withBean(DispatchReview.class, () -> text -> text.matches("<EMAIL:[0-9a-f]{32}>"));
+        String setting = "incognito.advisor.trusted-system-prompt=";
+        String unresolved = setting + "PRIVATE ${incognito.test.unset}";
+        active.withPropertyValues(unresolved).run(context -> assertThat(context.getStartupFailure()).rootCause()
+                .hasMessageContaining("incognito.advisor.trusted-system-prompt")
+                .hasMessageNotContaining("PRIVATE").hasMessageNotContaining("incognito.test.unset"));
+        runner.withPropertyValues(unresolved, "incognito.pseudonymization.enabled=true", "incognito.profile=performance")
+                .run(context -> assertThat(context).hasNotFailed().doesNotHaveBean("incognitoChatClientBuilder"));
+        active.withPropertyValues(setting + "${incognito.test.unset:Write a receipt.}").run(context -> {
+            var client = context.getBean(ChatClient.Builder.class).build();
+            assertThat(client.prompt().system("Write a receipt.").user("demo@example.org").call().content()).isEqualTo("ok");
+            assertThat(outbound).singleElement().asString().startsWith("Write a receipt.").doesNotContain("demo@example.org");
+        });
+    }
+
+    @Test
     void enforcesTheConfiguredSystemLiteralBeforeDispatch() {
         enabled.withPropertyValues("incognito.profile=performance",
                         "incognito.advisor.trusted-system-prompt=Write a receipt.")
