@@ -145,6 +145,8 @@ class PrintedBirthFieldTests {
                 "The birth date was entered wrong. For Robin Vale it should read ",
                 "My date of birth is incorrect. It  should read ",
                 "My date of birth has an issue. It should be ",
+                "My date of birth on the appointment form is wrong. It should be ",
+                "Data de nascimento na ficha da consulta está errada. A correta é ",
                 "Minha data de nascimento está errada. A  correta é ",
                 "Minha data de nascimento está errada. Correta é ", "DOB recorded incorrectly. It should be ")) {
             String date = "02/01/1980";
@@ -163,6 +165,8 @@ class PrintedBirthFieldTests {
                 "DOB: unknown. Date of issue is wrong. It should be 12/19/2025.",
                 "Data de nascimento: em branco. Emissão errada. A correta é 11/07/2021",
                 "DOB missing, appointment was entered wrong. It should read 06/05/2021",
+                "DOB missing. The appointment date is wrong. It should be 06/05/2021",
+                "Nascimento em branco, data da consulta errada. A correta é 02/03/2024",
                 "Nascimento do titular: em branco. A data de emissão correta é 02/03/2024",
                 "DOB: not provided; appointment date corrected to July 15, 2024")) {
             assertThat(rules.detect(text)).as(text).isEmpty();

@@ -43,9 +43,12 @@ final class BirthDateDetector implements Detector {
     static final String FORM_SEPARATOR = SPACE + "(?:\\.{2,64}+|;)" + SPACE;
     private static final String CUE = "(?:" + FIELD + "|(?:nasci|nascid[oa]|nasceu|nacid[oa]|anivers[áa]rio|birthday|born)\\b)";
     // A correction can refer back across sentences, but another date field takes precedence.
-    private static final String OTHER_DATE = "(?<![\\p{L}\\p{M}])(?:issue" + GAP + "date|date" + GAP + "of" + GAP + "issue"
-            + "|issued|expiry|expiration|appointment|delivery"
-            + "|emiss[ãa]o|expedi[çc][ãa]o|validade|vencimento|consulta|entrega)(?![\\p{L}\\p{M}])";
+    private static final String EN_DATE_KIND = "(?:issue|expiry|expiration|appointment|delivery)";
+    private static final String PT_DATE_KIND = "(?:emiss[ãa]o|expedi[çc][ãa]o|validade|vencimento|consulta|entrega)";
+    // "Appointment date" names a field, but "on the appointment form" just locates the DOB.
+    private static final String OTHER_DATE = "(?:[.,:;!?|]" + SPACE + "(?:issued|expiry|expiration|appointment|delivery|"
+            + PT_DATE_KIND + ")|(?<![\\p{L}\\p{M}])(?:" + EN_DATE_KIND + GAP + "date|date" + GAP + "of"
+            + GAP + EN_DATE_KIND + "|data" + GAP + "d[aeo]" + GAP + PT_DATE_KIND + "))(?![\\p{L}\\p{M}])";
     private static final String CORRECTION = "(?:(?!" + OTHER_DATE + ")[^\\d\\v]){1,48}"
             + "(?<![\\p{L}\\p{M}\\p{N}_])(?:it" + GAP + "should (?:be|read)|[oa]" + GAP + "corret[ao] [eé])"
             + "|(?:(?!" + OTHER_DATE + ")[^\\d\\v.!?;]){1,48}(?:[.!?;]" + GAP + ")?"
