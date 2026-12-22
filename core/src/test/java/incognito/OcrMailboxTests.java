@@ -13,6 +13,12 @@ class OcrMailboxTests {
 
     @ParameterizedTest
     @CsvSource({
+            "'📨 Confirmar por e-mail para ', vela.verdeQporto.org",
+            "'E-mail a ', vela verdeGporto org",
+            "'E-mail: ', vela37 porto net",
+            "'Enviar para ', ficha-5Qarquivo.test",
+            "'Confirmation sent to ', reply-7£office.test",
+            "'Email address is ', river stone47@horizon org",
             "'Volunteer email: ', rowan_k7@lantern test",
             "'Reply to ', proof-42@records org",
             "'📄 Enviar para ', pasta+férias@navio com.br",
@@ -35,6 +41,59 @@ class OcrMailboxTests {
                 assertThat(scope.restore(result.text(), scope.referencesFor("EMAIL", value))).isEqualTo(text);
                 var unrelated = scope.referencesFor("EMAIL", "other@example.org");
                 assertThatIllegalArgumentException().isThrownBy(() -> scope.restore(result.text(), unrelated));
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "'Correo: ', luz.verdeQarchivo.es",
+            "'✉️ Dirección de correo electrónico: ', turno+altasG buzón test",
+            "'Envíe a ', luz-roja£archivo.org",
+            "'Buzón: ', puerta-7Garchivo test",
+            "'Correo electrónico a ', luna.32archivo.net",
+            "'Correo: ', equipo@escuela com.mx"
+    })
+    void addsSpanishCuesOnlyWhenEnabled(String prefix, String value) {
+        String text = prefix + value + ", gracias.";
+        var profile = DetectionProfile.PERFORMANCE.detector(null);
+        assertThat(profile.detect(text)).isEmpty();
+        assertThat(Detector.combine(profile, Detector.spanish()).detect(text)).containsExactly(
+                new Detector.Hit("EMAIL", prefix.length(), prefix.length() + value.length()));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "'📬 Please send the draft to ', cover+art@office net, ' before noon.'",
+            "'Mande o comprovante para ', vela verdeGporto org, ' antes da viagem.'",
+            "'Escríbeme a ', carta-7(Farchivo.net, ' en la tarde.'",
+            "'Se comparte la factura con ', archivo-azul£papel.test, '.'",
+            "'Los informes van a ', susana_12Gescuela org, '.'",
+            "'El correo de avisos debe llegar a ', luz.verde9Qpuerto.mx, '.'"
+    })
+    void stopsAtTheEndOfAMailboxInDeliveryInstructions(String prefix, String value, String suffix) {
+        String text = prefix + value + suffix;
+        var detector = Detector.combine(DetectionProfile.PERFORMANCE.detector(null), Detector.spanish());
+        assertThat(detector.detect(text)).containsExactly(
+                new Detector.Hit("EMAIL", prefix.length(), prefix.length() + value.length()));
+    }
+
+    @Test
+    void keepsTheNeighborsOfScannedAndLiteralMailboxesIndependent() {
+        var detector = Detector.combine(DetectionProfile.PERFORMANCE.detector(null), Detector.spanish());
+        for (String prefix : List.of("Email (", "Correo: (")) {
+            String first = "blue path@cedar test";
+            String second = "file-8@cedar.test";
+            String text = prefix + first + ") | Email: send " + second + " org.";
+            try (var scope = new Scope()) {
+                var result = scope.detectAndProtect(text, detector);
+                assertThat(result.tokens()).hasSize(2);
+                String one = result.tokens().getFirst();
+                String two = result.tokens().getLast();
+                assertThat(result.text()).isEqualTo(prefix + one + ") | Email: send " + two + " org.");
+                assertThat(scope.restore(one, scope.referencesFor("EMAIL", first))).isEqualTo(first);
+                assertThatIllegalArgumentException().isThrownBy(
+                        () -> scope.restore(two, scope.referencesFor("EMAIL", first)));
             }
         }
     }
@@ -76,6 +135,14 @@ class OcrMailboxTests {
     @Test
     void ignoresAmbiguousHostsFilenamesCommandsAndIncompleteValues() {
         for (String text : List.of(
+                "Email: helpCenter.org", "Email: portal2025docs.org", "Email: north-East.org",
+                "Correo: biblioteca.central.es", "Buzón: archivos.doc", "Correo: el portal.es",
+                "Email: old.service.org (archive.org)", "El enlace se comparte con archivos.es",
+                "Email: 5.00 £total.org", "Email: route12 docs.org", "Email: public.news.org", "Send to user.test",
+                "E-mail: teste 42 com", "Email: please visit.org", "E-mail: site-42.net",
+                "Email: dev-4Qsite.test/path", "Email: report-7£office.test.md", "E-mail: a£b",
+                "Email: blue path@cedar test cases", "Email: dev-4Qsite\norg",
+                "Site: work.teamQhelp.org", "cmd --email=work.teamQhelp.org", "Email: price £32.00",
                 "E-mail: example.org", "E-mail: https://equipe_5.example.org", "Site: arquivo+inbox.org",
                 "E-mail: public_guide.org?view=all", "https://user@host test.", "ssh build@staging test",
                 "https://files.test/?email=public_guide.org", "https://files.test/path/email=public_guide.org",
@@ -86,7 +153,8 @@ class OcrMailboxTests {
                 "Ask @team test.", "Use o@terminal com cuidado.", "help@desk today.", "guide@portal org.pdf",
                 "File: pin@stage test-25", "E-mail: help+docs.org.zip", "org @ caixa test")) {
             for (var profile : DetectionProfile.values()) {
-                assertThat(profile.detector(ignored -> List.of()).detect(text)).as("%s %s", profile, text).isEmpty();
+                var detector = Detector.combine(profile.detector(ignored -> List.of()), Detector.spanish());
+                assertThat(detector.detect(text)).as("%s %s", profile, text).isEmpty();
             }
         }
     }
