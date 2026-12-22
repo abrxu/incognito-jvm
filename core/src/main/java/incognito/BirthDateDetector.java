@@ -59,10 +59,13 @@ final class BirthDateDetector implements Detector {
     // A copied form can use a hyphen before a time or a neighboring field, e.g. "1978-SSN:".
     private static final String NEXT_CELL = "-(?:\\d{1,2}[:h]\\d{2}|[\\p{L}.]{1,24}(?:" + GAP + "[\\p{L}.]{1,24}){0,2}"
             + SPACE + "[:=])";
+    // OCR can leave the end of the printed underline attached to the date. Keep "_id" distinct.
+    static final String UNDERLINE = "_{1,64}+(?=[\\h\\v]|\\z)";
     private static final String END = "(?=T\\d{2}:|" + NEXT_CELL + "|(?![\\p{L}\\p{M}\\p{N}_]|-[\\p{L}\\p{N}]))";
+    // Recognize the date without treating an underline as evidence against the surname Nascimento.
     static final String NAME_BOUNDARY = FIELD + "(?=(?:" + LINK + "|" + FORM_SEPARATOR + ")" + VALUE + END + ")";
     private static final Pattern LABELED = Pattern.compile("(?iu)\\b(?:" + CUE + LINK + "|" + FIELD + FORM_SEPARATOR + ")"
-            + "(" + VALUE + ")" + END);
+            + "(" + VALUE + ")(?:" + END + "|(?=" + UNDERLINE + "))");
 
     @Override
     public List<Hit> detect(String text) {

@@ -146,8 +146,10 @@ Expect five tests, zero skips and 432 `fields pair` lines. The three phone profi
 
 ### Printed OCR evaluation
 
-The [printed sample](evaluation/scans/README.md) pairs 144 clean synthetic lines with two
-Tesseract readings per line. Use the frozen transcriptions directly. No OCR installation is required.
+The [first printed sample](evaluation/scans/README.md) and the
+[independent recheck](evaluation/scans/recheck/README.md) each pair 144 clean synthetic
+lines with two Tesseract readings per line. Use the frozen transcriptions directly.
+No OCR installation is required.
 
 ```sh
 ./mvnw -o -pl onnx -am test -Dtest=PrintedSampleTests,CorpusInventoryTests \
@@ -157,11 +159,13 @@ Tesseract readings per line. Use the frozen transcriptions directly. No OCR inst
   -Dincognito.en.directory="$PWD/../models/pii-en"
 ```
 
-Expect six tests, zero skips and 1,152 `scans pair` lines. Without models, two tests skip.
-The [limits](evaluation/scans/limits.tsv) list one-based lines allowed to be incomplete or
+Expect six tests, zero skips, 1,152 `scans pair` lines and 1,152 `recheck pair` lines.
+Without models, two tests skip. The limits for the [first study](evaluation/scans/limits.tsv)
+and [recheck](evaluation/scans/recheck/limits.tsv) list one-based lines allowed to be incomplete or
 trigger on controls. A dash means none. The test also bounds total exposed and excess UTF-16
 units and unmatched predictions and requires a minimum number of exact matches. Use
 `python3 onnx/evaluation/scans/compare.py before.log after.log` to see individual changes.
+Append `--recheck` to compare the second sample instead.
 
 ## Limits and next tests
 
