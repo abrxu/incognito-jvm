@@ -48,6 +48,12 @@ final class StructuredDataDetector implements Detector {
             + "(?:\\h{1,4}(?:fixo|no formato|at|me at)|,\\h{1,4}digite)?" + CONNECTOR;
     private static final String PHONE_SEP = SPACE + "[-.]?" + SPACE;
 
+    // Prefer a complete ten-digit phone when the next standalone digit begins a clock time.
+    private static final String CLOCK = "\\h{1,4}\\d:[0-5]\\d(?!\\d)";
+    private static final String LOCAL_NUMBER = digits(4) + PHONE_SEP + digits(4);
+    private static final String BR_SUBSCRIBER = "(?:" + LOCAL_NUMBER + "(?=" + CLOCK + ")|(?:\\d" + SPACE
+            + ")?" + LOCAL_NUMBER + ")";
+
     private static final Detector RULES = Detector.combine(
             new PostalAddressDetector(),
             new IpAddressDetector(),
@@ -86,13 +92,14 @@ final class StructuredDataDetector implements Detector {
             match("PHONE", "(?<![\\p{L}\\d])((?:55[.\\h-])?\\d{2}[.\\h-]\\d{4,5}[.\\h-]\\d{4})(?!\\d)"),
             match("PHONE", "(?<!\\d)((?:1" + BREAK + ")?" + area(3) + BREAK + digits(3)
                     + BREAK + digits(4) + ")(?!\\d)"),
-            match("PHONE", PHONE_CUE + "(\\d{10,11}|" + digits(10) + "(?:" + SPACE + "\\d)?|\\d{3,5}-\\d{4}|" + CPF + ")(?!\\d)"),
+            match("PHONE", PHONE_CUE + "(\\d{10,11}|" + digits(10) + "(?:(?!" + CLOCK + ")"
+                    + SPACE + "\\d)?|\\d{3,5}-\\d{4}|" + CPF + ")(?!\\d)"),
             match("PHONE", "(?<!\\d)(\\+" + SPACE + "(?:1" + PHONE_SEP + area(3) + PHONE_SEP + digits(3)
-                    + "|" + "5" + SPACE + "5" + PHONE_SEP + area(2) + PHONE_SEP + "(?:\\d" + SPACE
-                    + ")?" + digits(4) + ")" + PHONE_SEP + digits(4) + ")(?!\\d)"),
+                    + PHONE_SEP + digits(4) + "|5" + SPACE + "5" + PHONE_SEP + area(2) + PHONE_SEP
+                    + BR_SUBSCRIBER + "))(?!\\d)"),
             match("PHONE", "(?<!\\d)((?:1[.\\h-])?" + area(3) + PHONE_SEP + digits(3) + SPACE + "[-.]" + SPACE + digits(4) + ")(?!\\d)"),
-            match("PHONE", "(?<!\\d)(\\(" + SPACE + digits(2) + SPACE + "\\)" + PHONE_SEP + "(?:\\d" + SPACE
-                    + ")?" + digits(4) + PHONE_SEP + digits(4) + ")(?!\\d)"));
+            match("PHONE", "(?<!\\d)(\\(" + SPACE + digits(2) + SPACE + "\\)" + PHONE_SEP
+                    + BR_SUBSCRIBER + ")(?!\\d)"));
 
     static boolean hasPostalCue(String text, int start) {
         return CEP_PREFIX.matcher(text).region(Math.max(0, start - 48), start).useTransparentBounds(true).find();

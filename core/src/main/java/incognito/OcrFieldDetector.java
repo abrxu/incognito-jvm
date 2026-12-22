@@ -20,8 +20,6 @@ final class OcrFieldDetector implements Detector {
     private static final String DATE_CUE = "(?:nasc(?:im(?:ento)?)?|d\\.?o\\.?b|b[i1]rthdate|date of b[i1]rth)"
             + "(?:\\h{0,4}\\((?:mm/dd|dd/mm)/yyyy\\))?";
     private static final String SSN_CUE = "(?:ssn(?:/t[i1l]n)?|social security number|soc\\.? sec\\.? n[o0])";
-    static final String NEXT_FIELD = "(?:" + PHONE_CUE + "|" + DATE_CUE + "|" + SSN_CUE + ")"
-            + FIELD_GAP + "(?=[(+]?[OoIl]{0,3}[0-9])";
     private static final String DATE_DIGIT = "[0-9OoIlB]";
     private static final String DATE_PART = DATE_DIGIT + SPACE + DATE_DIGIT;
     private static final String DATE_GAP = SPACE + "[-./,]" + SPACE;
@@ -45,6 +43,12 @@ final class OcrFieldDetector implements Detector {
             new Field("PHONE", PHONE_CUE + FIELD_GAP, BR_PHONE + "|" + US_PHONE + "|" + DIGIT + "{3}-" + PHONE_END),
             new Field("DATE_OF_BIRTH", DATE_CUE + FIELD_GAP, YEAR + DATE_GAP + DATE_PART + DATE_GAP + DATE_PART
                     + "|" + DATE_PART + DATE_GAP + DATE_PART + DATE_GAP + YEAR));
+
+    // A complete OCR value may have no real digit until after the first separator or area code.
+    // Keep the shorter digit cue for other formats. NameFields matches labels case-insensitively.
+    static final String NEXT_FIELD = FIELDS.stream()
+            .map(field -> field.cue + "(?=[(+]?[OoIl]{0,3}[0-9]|(?-i:" + field.value + "))")
+            .collect(Collectors.joining("|", "(?:", ")"));
 
     private static final Pattern LABELED = compileFields();
 

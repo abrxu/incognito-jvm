@@ -34,10 +34,11 @@ public enum DetectionProfile {
         return text -> {
             var fallback = FALLBACK.detect(text);
             var fields = STRUCTURED.detect(text);
-            // A numeric mailbox following "Contact:" must retain its original EMAIL authorization.
+            // A numeric or date-shaped mailbox must retain its original EMAIL authorization.
             var structured = fields.isEmpty() || fallback.isEmpty() ? fields
                     : DetectionText.additional(fallback, fields, (hit, candidate) ->
-                            hit.type().equals("EMAIL") && NUMBER_TYPES.contains(candidate.type()));
+                            hit.type().equals("EMAIL") && (NUMBER_TYPES.contains(candidate.type())
+                                    || candidate.type().equals("DATE_OF_BIRTH")));
             var rules = DetectionText.additional(structured, fallback, DetectionProfile::preferNumber);
             var predictions = DetectionText.additional(structured, model.detect(text), (hit, prediction) ->
                     preferNumber(hit, prediction) || isPostalFragment(text, hit, prediction));

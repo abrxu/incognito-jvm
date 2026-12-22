@@ -158,6 +158,23 @@ class DetectionProfileTests {
     }
 
     @Test
+    void leavesAnAdjacentClockTimeOutsideThePhone() {
+        for (var profile : DetectionProfile.values()) {
+            var detector = profile.detector(ignored -> List.of());
+            assertThat(Detector.combine(detector, Detector.spanish()).detect("+54 (11) 0000 0000 9:30"))
+                    .as(profile.name()).containsExactly(new Detector.Hit("PHONE", 0, 18));
+            assertThat(detector.detect("+55 (11) 0000 0000 9:30")).as(profile.name())
+                    .containsExactly(new Detector.Hit("PHONE", 0, 18));
+            assertThat(detector.detect("Phone: 000 000 0000 9:30")).as(profile.name())
+                    .containsExactly(new Detector.Hit("PHONE", 7, 19));
+            assertThat(detector.detect("(11) 0000 0000 9")).as(profile.name())
+                    .containsExactly(new Detector.Hit("PHONE", 0, 16));
+            assertThat(detector.detect("(11) 9 0000 0000 09:30")).as(profile.name())
+                    .containsExactly(new Detector.Hit("PHONE", 0, 16));
+        }
+    }
+
+    @Test
     void strictKeepsTheLeadingContactVerbOutsideAFullName() {
         var strict = DetectionProfile.STRICT.detector(text -> List.of());
         assertThat(strict.detect("Text Nina Vale at +1 212 555 0181")).containsExactly(
