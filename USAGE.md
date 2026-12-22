@@ -70,18 +70,47 @@ The host application owns authorization, scope lifetime, logs and model configur
 
 ## Reviewed free text
 
-Inject ProtectedChat and Detector as shown in [the starter guide](STARTER.md). Supply an application-owned local approval policy. This example allows only a narrowly defined sentence. A general application needs its own review workflow. Treat the candidate as sensitive and never send it to a remote reviewer.
+With Spring Boot, inject `incognito.springai.ProtectedChat` as `chat` and [`incognito.boot.DetectionPolicy`](STARTER.md#reviewed-free-text) as `policy`. Pass `policy.detector()` to both reviewed methods. A raw `Detector` bean can omit the configured rules and can be absent entirely. For a rules-only example with a dedicated `ChatModel`, use these properties.
+
+```properties
+incognito.pseudonymization.enabled=true
+incognito.profile=performance
+incognito.spanish.enabled=true
+incognito.rules[0].type=BADGE
+incognito.rules[0].pattern=\\bEMP-[0-9]{4}\\b
+```
+
+Review the entire candidate locally. This example accepts only a fixed template. Treat the candidate as sensitive and never send it to a remote reviewer.
 
 ```java
+var input = "Me llamo Luz Niebla. EMP-1234 demo@example.org";
+var detector = policy.detector();
+java.util.function.Predicate<String> review = text -> text.matches(
+        "Me llamo <PERSON:[0-9a-f]{32}>[.] <BADGE:[0-9a-f]{32}> <EMAIL:[0-9a-f]{32}>");
 try (var scope = new Scope()) {
-    return chat.callReviewed(scope, "João Silva e Maria Souza entraram na sala.", detector,
-            text -> text.matches("<PERSON:[0-9a-f]{32}> e <PERSON:[0-9a-f]{32}> entraram na sala[.]"));
+    return chat.callReviewed(scope, input, detector, review);
 }
 ```
 
+For streaming, replace the `try` block with the following return statement. Reactor opens a scope per subscription and closes it on completion, error or cancellation.
+
+```java
+return reactor.core.publisher.Flux.using(Scope::new,
+        scope -> chat.streamReviewed(scope, input, detector, review), Scope::close);
+```
+
+Without Boot, construct `new ProtectedChat(model)` and build the same rules with `incognito.Detector` and `incognito.DetectionProfile`.
+
+```java
+var detector = Detector.combine(DetectionProfile.PERFORMANCE.detector(null), Detector.spanish(),
+        Detector.pattern("BADGE", java.util.regex.Pattern.compile("\\bEMP-[0-9]{4}\\b")));
+```
+
+Both reviewed methods also run `Detector.baseline()`. Give them the original input. Calling `Pseudonymizer.protect` first would publish a separate set of tokens before review.
+
 The review receives the exact candidate prompt after overlapping detections are merged. During review, the new tokens are absent from `scope.referencesFor` and cannot be restored. Detector failure, zero matches, a denied or throwing review, or closing the scope during review prevents dispatch and discards the batch. Rejection preserves earlier and concurrent successful batches in an open scope. The adapter commits after successful record validation or free-text approval. This happens before checking model defaults and calling the provider. A later rejection of model defaults or a provider failure leaves those references available until the scope closes.
 
-Review is mandatory because detection can miss data even when some matches are correct. Never use an unconditional approval predicate. For streamReviewed keep the scope open throughout the subscription, as in [the streaming guide](STREAMING.md).
+Review is mandatory because detection can miss data even when some matches are correct. Never use an unconditional approval predicate. For more on scope lifetime, see [the streaming guide](STREAMING.md).
 
 ## Local detector experiment
 
