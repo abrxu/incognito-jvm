@@ -91,7 +91,9 @@ endings, letter-by-letter dictation and addresses split across lines.
 A complete literal address ends before a spoken `punto`. In `ana@ejemplo.org punto juan@otro.org`,
 the two mailboxes get independent permissions. This leaves `punto mx` outside the token in
 `ana@ejemplo.com punto mx`. Dictating the full domain as `ana arroba ejemplo punto com punto mx`
-protects the regional suffix too.
+protects the regional suffix too. To make the boundary clear in a list of dictated addresses,
+separate them with a comma. A word like `me` after `punto` can be a domain ending or the start
+of another mailbox.
 
 An explicit document or passport field can overlap a dictated address. For example,
 `RUT: 00.000.000-K arroba correo punto cl` produces one `SENSITIVE` token so an email-only

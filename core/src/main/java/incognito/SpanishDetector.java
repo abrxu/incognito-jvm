@@ -546,8 +546,9 @@ final class SpanishDetector implements Detector {
             + MAILBOX + "(?=" + alternatives(PUNTO, ARROBA, AT + DOMAIN + PUNTO) + ")"
             + "(?:" + PUNTO + MAILBOX + "){0,5}+" + alternatives(ARROBA, AT)
             + "(?!de" + PUNTO + ")" + DOMAIN + "(?:" + MAIL_DOT + DOMAIN + "){0,4}"
-            // A local name like "me" can also look like a country suffix.
-            + MAIL_DOT + MAIL_SUFFIX + ")" + END + "(?!" + alternatives(ARROBA, AT) + ")");
+            // A suffix like "me" can begin another mailbox, including "me . sol [at] ...".
+            + MAIL_DOT + MAIL_SUFFIX + ")" + END
+            + "(?!" + ObfuscationDetector.LOCAL_CONTINUATION + ObfuscationDetector.AT + ")");
 
     private static List<Hit> dictatedEmails(String text) {
         var candidate = DICTATED_EMAIL.matcher(text);

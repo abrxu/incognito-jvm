@@ -92,22 +92,11 @@ class SpanishSpokenEmailTests {
 
     @Test
     void neverUsesThePreviousMailDomainAsTheNextMailbox() {
-        var detector = Detector.combine(DetectionProfile.PERFORMANCE.detector(null), Detector.spanish());
-        String second = "juan@otro.org";
         for (String first : List.of("Ana@ejemplo.org", "a@foo.bar.org", "ana @ ejemplo.org",
                 "Ana[arroba]ejemplo.biz", "ana(at)ejemplo.es")) {
-            String text = first + " punto " + second;
+            String text = first + " punto juan@otro.org";
             assertThat(Detector.spanish().detect(text)).as(text).isEmpty();
-            try (var scope = new Scope()) {
-                var result = scope.detectAndProtect(text, detector);
-                assertThat(result.tokens()).as(text).hasSize(2);
-                String one = result.tokens().getFirst();
-                String two = result.tokens().getLast();
-                assertThat(result.text()).isEqualTo(one + " punto " + two);
-                assertThat(scope.restore(one, Set.of(one))).isEqualTo(first);
-                assertThat(scope.restore(two, Set.of(two))).isEqualTo(second);
-                assertThatIllegalArgumentException().isThrownBy(() -> scope.restore(two, Set.of(one)));
-            }
+            assertIndependentEmails(first, "juan@otro.org");
         }
     }
 
@@ -147,6 +136,31 @@ class SpanishSpokenEmailTests {
             assertThat(detector.detect(text)).as(text).containsExactly(
                     new Detector.Hit("EMAIL", 0, end),
                     new Detector.Hit("EMAIL", end + " punto ".length(), text.length()));
+        }
+    }
+
+    @Test
+    void separatesAMixedLanguageMailboxFromThePrecedingDictatedDomain() {
+        for (String second : List.of("me [at] correo.es", "me(at)correo.es", "me . sol@ejemplo.es",
+                "me dot sol [at] ejemplo dot es", "me        @correo.es")) {
+            assertIndependentEmails("ana arroba ejemplo punto org", second);
+        }
+    }
+
+    private static void assertIndependentEmails(String first, String second) {
+        var detector = Detector.combine(DetectionProfile.PERFORMANCE.detector(null), Detector.spanish());
+        String text = first + " punto " + second;
+        try (var scope = new Scope()) {
+            var result = scope.detectAndProtect(text, detector);
+            assertThat(result.tokens()).as(text).hasSize(2);
+            String one = result.tokens().getFirst();
+            String two = result.tokens().getLast();
+            assertThat(one).startsWith("<EMAIL:");
+            assertThat(two).startsWith("<EMAIL:");
+            assertThat(result.text()).isEqualTo(one + " punto " + two);
+            assertThat(scope.restore(one, Set.of(one))).isEqualTo(first);
+            assertThat(scope.restore(two, Set.of(two))).isEqualTo(second);
+            assertThatIllegalArgumentException().isThrownBy(() -> scope.restore(two, Set.of(one)));
         }
     }
 }
