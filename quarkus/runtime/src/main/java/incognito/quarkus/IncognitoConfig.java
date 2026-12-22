@@ -22,6 +22,9 @@ public interface IncognitoConfig {
     @WithDefault("performance")
     DetectionProfile profile();
 
+    /** Optional Spanish field and contact rules for every profile. */
+    Spanish spanish();
+
     /** Additional regular expressions applied in every profile. */
     List<Rule> rules();
 
@@ -33,6 +36,13 @@ public interface IncognitoConfig {
 
     /** Detection metrics settings. */
     Metrics metrics();
+
+    interface Spanish {
+        /** Add Spanish detection rules without loading a model or changing the profile. */
+        @WithDefault("false")
+        @WithConverter(StrictBoolean.class)
+        boolean enabled();
+    }
 
     interface Rule {
         /** Token type, starting with an uppercase letter and using up to 48 uppercase letters, digits or underscores. */
