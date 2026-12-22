@@ -12,6 +12,14 @@ final class OcrFieldDetector implements Detector {
     private static final String DOT = SPACE + "(?:\\." + SPACE + ")?";
     private static final String DASH = SPACE + "(?:-" + SPACE + ")?";
     private static final String FIELD_GAP = "[\\h.:=#~\"']{1,8}+";
+    private static final String CPF_LABEL = "c\\h{0,2}p\\h{0,2}f";
+    private static final String CPF_ROLE = "(?:titular|cliente)";
+    private static final String PRINTED_CPF = CPF_LABEL + "(?:\\h{0,4}d[ao] (?:"
+            + CPF_ROLE + "|respons[áa]vel financeir[oa]))?" + FIELD_GAP;
+    private static final String GROUP_SEPARATOR = "(?:\\.|" + SPACE + "," + SPACE + ")";
+    private static final String SSN_HINT = "\\h{0,4}\\((?:nine|9)\\h{1,4}digits\\)";
+    private static final String FIELD_START = "(?<![\\p{L}\\p{N}]\\p{Pd})";
+    private static final String FIELD_END = "(?![./\\p{Pd}][\\p{L}\\p{N}])";
     // A glued CEP prefix can also be a product code in prose. Allow it only at the start of a line.
     static final String POSTAL_CUE = "(?:c\\h{0,2}e\\h{0,2}p" + FIELD_GAP + "|(?m:^cep))";
     private static final String DATE_CUE = "(?:nasc(?:im(?:ento)?)?|d\\.?o\\.?b|b[i1]rthdate|date of b[i1]rth)"
@@ -28,13 +36,18 @@ final class OcrFieldDetector implements Detector {
     }
 
     private static final List<Field> FIELDS = List.of(
-            new Field("CPF", "c\\h{0,2}p\\h{0,2}f(?:\\h{0,4}d[ao] (?:titular|cliente))?" + FIELD_GAP,
+            new Field("CPF", CPF_LABEL + "(?:\\h{0,4}d[ao] " + CPF_ROLE + ")?" + FIELD_GAP,
                     DIGIT + "{3}" + DOT + DIGIT + "{3}" + DOT + DIGIT + "{3}" + DASH + DIGIT + "{2}"),
+            // A comma can separate list items. Require both group marks and the final hyphen.
+            new Field("CPF", FIELD_START + PRINTED_CPF,
+                    "(?:" + DIGIT + "{3}" + GROUP_SEPARATOR + "){2}" + DIGIT + "{3}-" + DIGIT + "{2}" + FIELD_END),
             new Field("CNPJ", "cnpj(?:\\h{1,4}(?:da )?(?:empresa|unidade))?" + FIELD_GAP,
                     "[a-zA-Z0-9]{2}\\.[a-zA-Z0-9]{3}\\.[a-zA-Z0-9]{3}/[a-zA-Z0-9]{4}-" + DIGIT + "{2}"),
             new Field("CEP", POSTAL_CUE, DIGIT + "{2}" + DOT + DIGIT + "{3}" + DASH + DIGIT + "{3}"),
             new Field("SSN", SSN_CUE + FIELD_GAP,
                     DIGIT + "{3}" + DASH + DIGIT + "{2}" + DASH + DIGIT + "{4}"),
+            new Field("SSN", FIELD_START + SSN_CUE + SSN_HINT + FIELD_GAP,
+                    "(?:" + DIGIT + "{9}|" + DIGIT + "{3}-" + DIGIT + "{2}-" + DIGIT + "{4})" + FIELD_END),
             new Field("PHONE", OcrPhone.CUE, OcrPhone.VALUE),
             new Field("PHONE", OcrPhone.LOCAL_CUE, OcrPhone.SPACED_LOCAL),
             new Field("PHONE", OcrPhone.INTERNATIONAL_CUE, OcrPhone.INTERNATIONAL, 6),

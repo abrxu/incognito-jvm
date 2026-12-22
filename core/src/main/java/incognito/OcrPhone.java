@@ -61,6 +61,9 @@ final class OcrPhone {
             + SPACE + "|" + GAP + ")";
     private static final String BR = BR_PREFIX + "(?:9" + GAP + ")?" + digits(4) + GAP + LAST;
     private static final String US = optionallyParenthesized(digits(3)) + GAP + digits(3) + GAP + LAST;
+    // A slash can also divide references. Require three intact groups and a hyphen.
+    private static final String US_SLASH = intact(3) + SPACE + "/" + SPACE + intact(3) + SPACE
+            + "\\p{Pd}" + SPACE + intact(4) + "(?![./\\p{Pd}][\\p{L}\\p{N}])";
     private static final String US_WITH_COUNTRY = "(?:\\+" + SPACE + "[1Il]|1)" + GAP + US;
 
     // Local numbers under general cues require punctuation before the final four digits.
@@ -72,13 +75,13 @@ final class OcrPhone {
     private static final String TEN = "(?:" + BR_PREFIX + digits(4) + GAP + LAST + "|" + US + ")";
     private static final String COMPLETE = TEN + "(?=" + NEXT_VALUE + "|" + WORD_GAP + "[OoIlSBZ]"
             + WORD_GAP + "(?!(?iu:at|às)\\b)\\p{L})";
-    static final String VALUE = "(?:" + COMPLETE + "|" + US_WITH_COUNTRY + "|" + BR + "|" + US + "|" + LOCAL + ")";
+    static final String VALUE = "(?:" + COMPLETE + "|" + US_WITH_COUNTRY + "|" + BR + "|" + US + "|"
+            + US_SLASH + "|" + LOCAL + ")";
 
     // With no area code or punctuation, require a specific English phone cue and two intact groups.
     private static final String GROUP_END = "(?![.\\p{Pd}/][\\p{L}\\p{N}])"
             + "(?!" + WORD_GAP + "[0-9]{2,4}" + SPACE + "(?:$|[,;]|\\.(?!\\w)))";
-    static final String SPACED_LOCAL = "(?=" + DIGIT + "{0,2}[0-9])" + DIGIT + "{3}" + WORD_GAP
-            + "(?=" + DIGIT + "{0,3}[0-9])" + DIGIT + "{4}" + GROUP_END;
+    static final String SPACED_LOCAL = intact(3) + WORD_GAP + intact(4) + GROUP_END;
     static final String NEXT_FIELD = FIELD_CUE + "(?=\\+\\h{0,3}\\d|(?-i:" + VALUE + "))|"
             + START + ENGLISH_FIELD + END + "(?=(?-i:" + SPACED_LOCAL + "))";
 
@@ -94,6 +97,7 @@ final class OcrPhone {
             + GAP + "(?:9" + GAP + ")?" + digits(4) + FINAL_GROUP + ")"
             + GROUP_END + "(?!\\h{0,8}[=+*/])";
 
+    private static final Pattern SLASH_NUMBER = Pattern.compile(US_SLASH);
     private static final Pattern BEFORE_EMAIL = Pattern.compile("(" + TEN + "|" + SPACED_LOCAL + ")" + WORD_GAP);
 
     private OcrPhone() {}
@@ -104,31 +108,51 @@ final class OcrPhone {
         List<Hit> result = fields;
         int cursor = 0;
         for (int i = 0; i < fields.size() && cursor < fallback.size(); i++) {
-            var phone = fields.get(i);
-            if (!phone.type().equals("PHONE")) {
+            var field = fields.get(i);
+            if (!field.type().equals("PHONE") && !field.type().equals("CPF")) {
                 continue;
             }
-            while (cursor < fallback.size() && fallback.get(cursor).start() <= phone.start()) {
+            while (cursor < fallback.size() && fallback.get(cursor).start() <= field.start()) {
                 cursor++;
             }
             if (cursor == fallback.size()) {
                 break;
             }
             var email = fallback.get(cursor);
-            if (email.start() >= phone.end() || email.end() < phone.end() || !email.type().equals("EMAIL")) {
+            if (email.start() >= field.end() || email.end() < field.end() || !email.type().equals("EMAIL")) {
                 continue;
             }
-            var prefix = DetectionText.of(text.substring(phone.start(), email.start()));
-            var number = BEFORE_EMAIL.matcher(prefix.text());
-            if (number.matches()) {
+            var replacement = beforeMailbox(text, field, email);
+            if (replacement != field) {
                 if (result == fields) {
                     result = new ArrayList<>(fields);
                 }
-                int end = prefix.original(new Hit("PHONE", 0, number.end(1))).end();
-                result.set(i, new Hit("PHONE", phone.start(), phone.start() + end));
+                result.set(i, replacement);
             }
         }
         return result;
+    }
+
+    private static Hit beforeMailbox(String text, Hit field, Hit email) {
+        var prefix = DetectionText.of(text.substring(field.start(), email.start()));
+        // The part before a comma or slash cannot stand alone as a CPF or US number.
+        if (field.type().equals("CPF")) {
+            return prefix.text().contains(",") ? email : field;
+        }
+        if (prefix.text().contains("/") && SLASH_NUMBER.matcher(
+                DetectionText.of(text.substring(field.start(), field.end())).text()).matches()) {
+            return email;
+        }
+        var number = BEFORE_EMAIL.matcher(prefix.text());
+        if (!number.matches()) {
+            return field;
+        }
+        int end = prefix.original(new Hit("PHONE", 0, number.end(1))).end();
+        return new Hit("PHONE", field.start(), field.start() + end);
+    }
+
+    private static String intact(int count) {
+        return "(?=" + DIGIT + "{0," + (count - 1) + "}[0-9])" + DIGIT + "{" + count + "}";
     }
 
     private static String digits(int count) {
