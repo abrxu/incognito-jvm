@@ -6,13 +6,14 @@ replacement instructions. A product label normally starts the record or
 follows a field separator. In prose, a physical object can qualify an adjacent
 label. Explicit catalog references and phrases such as `with asset tag` also qualify.
 Examples include *the drill marked 000-47-2385* and *the motor bearing the stamp
-000-47-2385*. The object and its marking must be adjacent. Other cues include
+000-47-2385*. Generic markings must follow the object directly. Other cues include
 packaging quantities such as *boxes of product*, a stock field followed by a
 dash and description, or an asset field followed by a maintenance status.
 Catalog entries can qualify when explicitly listed under a part or stock
 code, or when a part field precedes a quantity column. The detector also
-recognizes a serial number borne by a physical object and readings from
-an asset tag attached to one.
+recognizes serial numbers after a short location phrase, as in *the motor
+in the shed bears serial number 000-47-2385*, and readings from an asset tag
+attached to a physical object.
 
 A bare serial number or `Reference for this SKU` does not qualify. For ungrouped
 equipment numbers, the exception applies only to a complete model prediction

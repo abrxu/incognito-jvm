@@ -25,6 +25,7 @@ class EnglishDetectorTests {
             for (var text : List.of("Student ID on the laptop marked 000-47-2385.",
                     "The drill marked 000-47-2385. The SSA number is the same.",
                     "The pump marked 000-47-2385.\nThat is the E.I.N.",
+                    "The pump marked 000-47-2385. That is the ID on file.",
                     "The pump marked 000-47-2385. That is Mara’s number.")) {
                 int start = text.indexOf("000");
                 assertThat(detector.detect(text)).as(text).contains(new Hit("SSN", start, start + 11));
