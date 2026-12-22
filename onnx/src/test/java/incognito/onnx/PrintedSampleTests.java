@@ -24,7 +24,8 @@ class PrintedSampleTests {
     private record Limits(ScoreLimits scores, int exposed, Set<Integer> incomplete, Set<Integer> alarms) {}
     private static final Map<Suite, Limits> LIMITS = new HashMap<>();
 
-    private static final List<PrintedSample> NAME_SAMPLES = List.of(PrintedSample.TRANSFER, PrintedSample.REPLICATION);
+    private static final List<PrintedSample> NAME_SAMPLES = List.of(PrintedSample.TRANSFER, PrintedSample.REPLICATION,
+            PrintedSample.FIELD, PrintedSample.SEALED);
 
     @BeforeAll
     static void verify() throws Exception {

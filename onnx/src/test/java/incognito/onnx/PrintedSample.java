@@ -16,7 +16,9 @@ enum PrintedSample {
     SCANS("evaluation/scans", "407717bfcd0d5b662f314c95b46a5c87dd4771a8909350f8cd50fd9c30fd125e"),
     RECHECK("evaluation/scans/recheck", "be94edea723b151476569eebea7727f00e700ebf803f9a56c52fd149e90f74b2"),
     TRANSFER("evaluation/scans/transfer", "379e570b09d1b6fde0a6edb71c621533f2511e7d16d45e6f54a3f1c60d6111cb", 20, 16),
-    REPLICATION("evaluation/scans/replication", "8b63e816108b4a59657e5727da476db123d231365e5a416632791d4067eb0c72", 14, 10);
+    REPLICATION("evaluation/scans/replication", "8b63e816108b4a59657e5727da476db123d231365e5a416632791d4067eb0c72", 14, 10),
+    FIELD("evaluation/scans/field", "17521e38e6ba97cc06fae9d193526fa0b7841977dae9bbe5abae6dbb6782d62f", 20, 16),
+    SEALED("evaluation/scans/sealed", "4e86821c0757465b894567239cddb501da00954bc8bd681f382b4c575a2fbf51", 14, 10);
 
     final Path root;
     final int positives;
