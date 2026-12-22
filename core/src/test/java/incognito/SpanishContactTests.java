@@ -1,0 +1,128 @@
+package incognito;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class SpanishContactTests {
+
+    private final Detector spanish = Detector.spanish();
+
+    @Test
+    void acceptsDocumentNumberLabelsAndSeparators() {
+        value("DOCUMENT", "D.N.I. núm.: ", "00 000 000-Z");
+        value("DOCUMENT", "DNI/NIE: ", "X-0000000-R");
+        value("DOCUMENT", "DNI / NIE: ", "00000000Z");
+        value("DOCUMENT", "\"numero_de_documento\":\"", "00000002");
+        value("DOCUMENT", "Mi DNI es el nº ", "00.000.001");
+        value("DOCUMENT", "Documento de identidad #", "00000002");
+        value("DOCUMENT", "C.C. nro. ", "1.000.000.003");
+        value("DOCUMENT", "Cédula de extranjería: ", "1 000 000 003");
+        value("DOCUMENT", "C.I.: ", "V-00.000.004");
+        value("DOCUMENT", "Cédula de identidad: ", "000-0000000-5");
+        value("DOCUMENT", "R.U.T.: ", "00.000.006-K");
+        value("DOCUMENT", "C.U.I.L. ", "00-00000007-0");
+        value("DOCUMENT", "\"cedula_de_ciudadania\":\"", "0000000008");
+        value("PASSPORT", "Pasaporte español n.º ", "ZZZ 000009");
+        value("PASSPORT", "Pasaporte#", "ZZ-000010");
+        value("PASSPORT", "\"numero_pasaporte\":\"", "ZZ000011");
+    }
+
+    @Test
+    void protectsVisiblePartsOfMaskedIdentifiersWithoutDroppingPunctuation() {
+        value("DOCUMENT", "DNI: ", "***0000**");
+        value("DOCUMENT", "NIF: ", "00.***.***-Z");
+        value("DOCUMENT", "Mi NIE es ", "X-••••000-R");
+        value("DOCUMENT", "Cédula de ciudadanía: ", "1.XXX.000.00x");
+        value("DOCUMENT", "RUT: ", "**.000.000-*");
+        value("DOCUMENT", "CUIT: ", "00-0000****-0");
+        value("DOCUMENT", "CURP: ", "ZZZZ000000HZZZ****");
+        value("DOCUMENT", "RFC: ", "ÑZZZ000000***");
+        value("PASSPORT", "Pasaporte número ", "ZZZ***000");
+        value("PASSPORT", "Pasaporte: ", "00••••00");
+        value("PHONE", "Tel.: ", "000 0x xx 00");
+        value("PHONE", "Mi celular es ", "(55) ****-0000");
+        value("PHONE", "", "+34 000 *** 000");
+    }
+
+    @Test
+    void recognizesPhonesInProseAndForms() {
+        value("PHONE", "¿Puedes llamarme al ", "000 000 000");
+        value("PHONE", "Escríbeme por WhatsApp al ", "000 000 0000");
+        value("PHONE", "Contáctame al número ", "000 00 00 00");
+        value("PHONE", "Mi número de contacto es el ", "0000-0000");
+        value("PHONE", "Mi número es ", "000 000 000");
+        value("PHONE", "Cel. ", "000 000 0000");
+        value("PHONE", "Puedes contactarme al ", "000 000 0000");
+        value("PHONE", "Llame al ", "000 000 0000");
+        value("PHONE", "\"numero_de_telefono\":\"", "000000000");
+        value("PHONE", "Tlf.: ", "000 00 00 00");
+        value("PHONE", "\"telefono_movil\":\"", "000000000");
+        value("PHONE", "En España marca el ", "0034 000 000 000");
+        value("PHONE", "Llámame al ", "+54 9 (11) 0000-0000");
+    }
+
+    @Test
+    void keepsSchedulesOutsideTheNumber() {
+        for (String phone : List.of("000 000 000", "+54 9 (11) 0000-0000", "0000-****")) {
+            String prefix = "Llamarme al ";
+            for (String suffix : List.of(" 09:30", " 24/7", " 2/3/2026", " 9-18 h", " 9 a 18", " 24 horas")) {
+                String text = prefix + phone + suffix;
+                assertThat(spanish.detect(text)).as(text).containsExactly(
+                        new Detector.Hit("PHONE", prefix.length(), prefix.length() + phone.length()));
+            }
+        }
+    }
+
+    @Test
+    void keepsMaskedContactFieldsAndEmailSeparateInOneMessage() {
+        var detector = Detector.combine(DetectionProfile.PERFORMANCE.detector(null), spanish);
+        String text = "DNI: 00****00Z Tel: 000 *** 000/000 *** 001 Cel: 0000000000+tag@example.org";
+        assertThat(detector.detect(text)).containsExactly(
+                new Detector.Hit("DOCUMENT", 5, 14),
+                new Detector.Hit("PHONE", 20, 31),
+                new Detector.Hit("PHONE", 32, 43),
+                new Detector.Hit("EMAIL", 49, text.length()));
+    }
+
+    @Test
+    void leavesNumericMailboxesToTheEmailRule() {
+        var combined = Detector.combine(DetectionProfile.PERFORMANCE.detector(null), spanish);
+        for (String text : List.of("Tel: 0000000000+tag@example.org", "DNI: 00000000Z%tag@example.org",
+                "Pasaporte: ZZ000000'tag@example.org", "Móvil: +5300000000+tag@example.org")) {
+            assertThat(spanish.detect(text)).as(text).isEmpty();
+            assertThat(combined.detect(text)).as(text).containsExactly(
+                    new Detector.Hit("EMAIL", text.indexOf(' ') + 1, text.length()));
+        }
+    }
+
+    @Test
+    void addsNoOverlappingPhoneWhenTheBaseProfileAlreadySeesAnEmailAndCpf() {
+        String text = "Móvil: +34000000000+tag@example.org";
+        var profile = DetectionProfile.PERFORMANCE.detector(null);
+        assertThat(spanish.detect(text)).isEmpty();
+        assertThat(Detector.combine(profile, spanish).detect(text)).isEqualTo(profile.detect(text));
+    }
+
+    @Test
+    void preservesReferencesPlaceholdersAndOutOfRangeNumbers() {
+        for (String text : List.of("Lote 0034 000 000 000", "Marca 000000000", "Pasaporte del 000000",
+                "Número de pedido: 000000000", "Mi número de reserva es 000000000",
+                "Documento técnico: 00000000", "Documento 00000000", "Serie ZZ 000000",
+                "Teléfono del pedido 000000000", "Factura: 000 00 00 00", "Lote: 0000****Z",
+                "DNI: XXXXXXXX", "Pasaporte: ********", "Tel: *** *** ***", "+34 *** *** ***",
+                "+34 *** *** *** 24/7", "Móvil: 0000000",
+                "DNI: 00000000ZA", "NIE: T-0000000-Z", "Pasaporte: 2025", "Tel: 000000000000")) {
+            assertThat(spanish.detect(text)).as(text).isEmpty();
+        }
+    }
+
+    private void value(String type, String cue, String value) {
+        String prefix = "📄 " + cue;
+        String text = prefix + value + ", lote 42.";
+        assertThat(spanish.detect(text)).as(text).containsExactly(
+                new Detector.Hit(type, prefix.length(), prefix.length() + value.length()));
+    }
+}

@@ -30,12 +30,29 @@ final class SpanishDetector implements Detector {
 
     // A label scopes each format. In particular, a bare serial ending in a letter is not enough.
     private static final String DNI = "(?:d\\.?n\\.?i\\.?|documento nacional de identidad)";
-    private static final String EIGHT = "(?:\\d{8}|\\d{2}\\.\\d{3}\\.\\d{3})";
     private static final String RFC_LETTER = "(?:[a-zñ&]|n\\x{303})";
-    private static final String NIE = "[xyz][- ]?\\d{7}[- ]?[a-z]";
     private static final String CEDULA = "c" + E + "dula(?: de (?:ciudadan" + I + "a"
             + "|identidad|extranjer" + I + "a))?";
-    private static final String CEDULA_NUMBER = "(?:\\d{6,11}|\\d{1,3}(?:\\.\\d{3}){2,3})";
+
+    // Keep masks inside the protected span. A number must still expose at least one digit.
+    private static final String DIGIT = "[\\dx*•]";
+    private static final String LETTER = "[a-z*•]";
+    private static final String EIGHT = "(?:" + DIGIT + "{8}|" + DIGIT + "{2}(?:[.\\h]" + DIGIT + "{3}){2})";
+    private static final String NIE = "[xyz][- ]?" + DIGIT + "{7}[- ]?" + LETTER;
+    private static final String MARK = "(?:n" + U + "m(?:ero)?\\.?|nro\\.?|n\\.?[º°]|no\\.?)";
+    private static final String NUMBER_OF = MARK + JOIN + "(?:de" + JOIN + ")?";
+    private static final String DNI_LABEL = DNI + "(?:" + SPACE + "/" + SPACE + "nie)?";
+    private static final String CEDULA_LABEL = "(?:" + CEDULA + "|c\\.?[ci]\\.?|c" + E + "dula" + JOIN
+            + "de" + JOIN + "(?:ciudadan" + I + "a|identidad|extranjer" + I + "a)"
+            + "|documento de identidad|" + NUMBER_OF + "documento)";
+    private static final String CEDULA_NUMBER = "(?:[ve]-?)?(?:" + DIGIT + "{1,3}(?:[.\\h]" + DIGIT
+            + "{3}){2,3}|" + DIGIT + "{3}-" + DIGIT + "{7}-" + DIGIT + "|" + DIGIT + "{6,11})";
+    private static final String PASSPORT = "(?:" + LETTER + "{1,3}-?" + DIGIT + "{5,9}|(?-i:[A-Z]{1,3})"
+            + GAP + DIGIT + "{5,9}|" + DIGIT + "{6,10})";
+    private static final String NUMBER_VALUE = "(?:" + VALUE + "(?:" + MARK + SPACE + "[:=#]?" + SPACE
+            + ")?|#" + SPACE + ")";
+    // A mailbox can start with a number and continue with a tag, e.g. 0000000000+tag@example.org.
+    private static final String NUMBER_END = END + "(?![*•]|" + EmailPatterns.LOCAL + "{1,64}+@)";
 
     private static final String MONTH = "(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|sep?tiembre|"
             + "octubre|noviembre|diciembre)";
@@ -134,52 +151,87 @@ final class SpanishDetector implements Detector {
     }
 
     // National numbers need a phone cue. A recognized international prefix supplies its own context.
-    private static final String PHONE_SEP = "[.\\h-]?";
+    private static final String PHONE_LABEL = "(?:" + PHONE + "|cel\\.?|tlf(?:no)?\\.?|tel" + E + "f\\.?"
+            + "|tel" + E + "fono" + JOIN + "(?:m" + O + "vil|fijo|celular|de" + JOIN + "contacto)"
+            + "|" + NUMBER_OF + "(?:tel" + E + "fono|contacto)|mi n" + U + "mero|whatsapp al|marca el"
+            + "|(?:ll" + A + "m(?:e|ar(?:me|nos)?)|escr" + I + "beme|cont" + A + "cta(?:r?me)?"
+            + "|comun" + I + "cate) (?:al|a))";
+    private static final String PHONE_SEP = "(?:" + GAP + "|[.-])?";
 
     // Stop before a separate time or date only once a complete phone number is available.
     // A slash directly after the number can introduce another phone or an availability note.
-    private static final String SCHEDULE = GAP + "(?:\\d{1,2}:\\d{2}|\\d{1,2}/"
-            + "(?!\\d(?:" + PHONE_SEP + "\\d){7})(?:\\d|0\\d|1[0-2])" + WORD_END + ")";
+    private static final String SCHEDULE = GAP + "\\d{1,2}(?::\\d{2}|" + GAP + "a" + GAP + "\\d{1,2}"
+            + "|(?:-\\d{1,2})?" + SPACE + "h(?:oras?|rs?)?" + WORD_END
+            + "|/(?!" + DIGIT + "(?:" + PHONE_SEP + DIGIT + "){7})(?:\\d|0\\d|1[0-2])" + WORD_END + ")";
     private static final String LOCAL_PHONE = national(8, 11);
 
     private static String national(int min, int max) {
         var formats = new StringJoiner("|", "(?:", ")");
         formats.add(digitSequence(min, max));
         for (int area = 2; area <= 4; area++) {
-            formats.add("\\(\\d{" + area + "}\\)" + PHONE_SEP + digitSequence(min - area, max - area));
+            formats.add("\\(" + DIGIT + "{" + area + "}\\)" + PHONE_SEP + digitSequence(min - area, max - area));
         }
         return formats.toString();
     }
 
     private static String digitSequence(int min, int max) {
-        String required = "\\d(?:" + PHONE_SEP + "\\d){" + (min - 1) + "}";
-        return min == max ? required : required + "(?:(?!" + SCHEDULE + ")" + PHONE_SEP + "\\d){0," + (max - min) + "}";
+        String required = DIGIT + "(?:" + PHONE_SEP + DIGIT + "){" + (min - 1) + "}";
+        return min == max ? required : required + "(?:(?!" + SCHEDULE + ")" + PHONE_SEP + DIGIT
+                + "){0," + (max - min) + "}";
     }
 
-    private static Detector international(String prefixes, String number) {
-        return match("PHONE", "(\\+(?:" + prefixes + ")" + PHONE_SEP + number + ")" + END);
+    private static String international(String prefixes, String number) {
+        // Look for a subscriber digit within 11 positions plus separators, before any schedule.
+        String visible = "(?=(?:[x*•.()-]|(?!" + SCHEDULE + ")\\h){0,54}+\\d)";
+        return "(?:" + prefixes + ")" + PHONE_SEP + visible + number;
+    }
+
+    private static final String INTERNATIONAL_PHONE = "(?:" + String.join("|",
+            international("53|50[2-7]|591|598", national(8, 8)),
+            international("34|51|56|593|595", national(9, 9)),
+            international("52|57|58", national(10, 10)),
+            international("54", "(?:" + national(10, 11) + "|9" + PHONE_SEP + national(10, 10) + ")")) + ")";
+
+    private static Detector number(String type, String cue, String value) {
+        return numericMatch(type, "(?:" + cue + ")" + NUMBER_VALUE, value);
+    }
+
+    private static Detector numericMatch(String type, String before, String value) {
+        var rule = match(type, before + "(" + value + ")" + NUMBER_END);
+        return text -> {
+            var hits = rule.detect(text);
+            return hits.isEmpty() ? hits : hits.stream().filter(hit -> hasDigit(text, hit)).toList();
+        };
+    }
+
+    private static boolean hasDigit(String text, Hit hit) {
+        for (int i = hit.start(); i < hit.end(); i++) {
+            if (Character.isDigit(text.charAt(i))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static final Detector RULES = Detector.combine(
             // A lower-case conjunction ("DNI 00000000 y ...") must stay outside the value.
-            field("DOCUMENT", DNI, "(?:" + EIGHT + "(?:-?[a-z]| (?-i:[A-Z]))?|\\d{7})"),
-            field("DOCUMENT", "n\\.?i\\.?f\\.?", "(?:" + EIGHT + "[- ]?[a-z]|" + NIE + ")"),
-            field("DOCUMENT", "n\\.?i\\.?e\\.?", NIE),
-            field("DOCUMENT", CEDULA, CEDULA_NUMBER),
-            field("DOCUMENT", "ru[tn]", "(?:\\d{7,8}|\\d{1,2}\\.\\d{3}\\.\\d{3})-?[\\dk]"),
-            field("DOCUMENT", "cui[tl]", "\\d{2}-?\\d{8}-?\\d"),
-            field("DOCUMENT", "curp", "[a-z]{4}\\d{6}[hm][a-z]{5}[a-z0-9]\\d"),
-            field("DOCUMENT", "rfc", RFC_LETTER + "{3,4}\\d{6}[a-z0-9]{3}"),
-            field("PASSPORT", "pasaporte", "(?:[a-z]{1,3}-?\\d{5,9}|\\d{6,10})"),
+            number("DOCUMENT", DNI_LABEL, "(?:" + EIGHT + "(?:-?" + LETTER + "| (?-i:[A-Z]))?|" + DIGIT + "{7})"),
+            number("DOCUMENT", "n\\.?i\\.?f\\.?", "(?:" + EIGHT + "[- ]?" + LETTER + "|" + NIE + ")"),
+            number("DOCUMENT", "n\\.?i\\.?e\\.?", NIE),
+            number("DOCUMENT", CEDULA_LABEL, CEDULA_NUMBER),
+            number("DOCUMENT", "r\\.?u\\.?[tn]\\.?", "(?:" + DIGIT + "{7,8}|" + DIGIT
+                    + "{1,2}(?:\\." + DIGIT + "{3}){2})-?[\\dkx*•]"),
+            number("DOCUMENT", "c\\.?u\\.?i\\.?[tl]\\.?", DIGIT + "{2}-?" + DIGIT + "{8}-?" + DIGIT),
+            number("DOCUMENT", "curp", LETTER + "{4}" + DIGIT + "{6}[hmx*•]" + LETTER + "{5}[a-z0-9*•]" + DIGIT),
+            number("DOCUMENT", "rfc", "(?:" + RFC_LETTER + "|[*•]){3,4}" + DIGIT + "{6}[a-z0-9*•]{3}"),
+            number("PASSPORT", "(?:" + NUMBER_OF + ")?pasaporte(?: espa[ñn]ol)?", PASSPORT),
             field("DATE_OF_BIRTH", BIRTH, "(?:" + BirthDateDetector.NUMERIC + "|" + WRITTEN_DATE + ")"),
             SpanishDetector::people,
             match("ADDRESS", "(" + ADDRESS + ")" + END),
-            international("53|50[2-7]|591|598", national(8, 8)),
-            international("34|51|56|593|595", national(9, 9)),
-            international("52|57|58", national(10, 10)),
-            international("54", national(10, 11)),
-            field("PHONE", PHONE, LOCAL_PHONE),
-            match("PHONE", PHONE + VALUE + LOCAL_PHONE + SPACE + "/" + SPACE + "(" + LOCAL_PHONE + ")" + END));
+            match("PHONE", "(\\+" + INTERNATIONAL_PHONE + ")" + NUMBER_END),
+            // Without a phone cue, a leading 00 can also belong to a public reference.
+            number("PHONE", PHONE_LABEL, "(?:00" + INTERNATIONAL_PHONE + "|" + LOCAL_PHONE + ")"),
+            numericMatch("PHONE", PHONE_LABEL + NUMBER_VALUE + LOCAL_PHONE + SPACE + "/" + SPACE, LOCAL_PHONE));
 
     private static Detector field(String type, String cue, String value) {
         return match(type, "(?:" + cue + ")" + VALUE + "(" + value + ")" + END);

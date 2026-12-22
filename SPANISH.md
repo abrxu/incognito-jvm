@@ -45,13 +45,19 @@ For framework configuration, see [Spring Boot](STARTER.md) and [Quarkus](QUARKUS
 | Type | Selected cues and formats | Synthetic example |
 | --- | --- | --- |
 | `PERSON` | Capitalized names with initials, particles or two surnames in personal fields, introductions and service messages. After `soy` or a sign-off, the rules require a second part or an initial. | `Nombre completo: Inés de la Bruma Sol`, `Le atiende Luz M. del Río` |
-| `DOCUMENT` | Labeled DNI, NIF, NIE, cédula, RUT, RUN, CUIT, CUIL, CURP and RFC formats | `NIE n.º X-0000000-R`, `RUT: 00.000.005-K` |
-| `PASSPORT` | A passport label followed by digits or a short letter prefix and digits | `Pasaporte número ZZZ000007` |
+| `DOCUMENT` | Labeled DNI, NIF, NIE, cédula (including C.C. and C.I.), RUT, RUN, CUIT, CUIL, CURP and RFC formats | `NIE n.º X-0000000-R`, `RUT: 00.000.005-K` |
+| `PASSPORT` | A passport label followed by digits or a short letter prefix and digits. A space after the prefix requires uppercase letters | `Pasaporte número ZZZ000007` |
 | `DATE_OF_BIRTH` | Birth cues with numeric dates or Spanish month names and a four-digit year | `Nací el 7 de septiembre de 1991` |
-| `PHONE` | A phone cue and 8–11 digits, or a supported international prefix and matching length | `Móvil: 600 00 00 00`, `+52 (55) 0000 0005` |
+| `PHONE` | A phone cue and 8–11 digits including masked digits, or a supported international prefix and matching length | `Móvil: 600 00 00 00`, `+52 (55) 0000 0005` |
 | `ADDRESS` | A street type, capitalized street name and house number, or a numbered street with a # marker | `Calle de la Nube, 12, piso 3`, `Carrera 7 # 12-34` |
 
 The international phone rule accepts `+34`, `+51`, `+52`, `+53`, `+54`, `+56`, `+57`, `+58`, `+502` through `+507`, `+591`, `+593`, `+595` and `+598`. The rules check shapes. They do not verify checksums, calendar validity, phone assignments or the existence of an address.
+
+A phone cue can be a field such as `telefono_movil` or a phrase such as `Puedes llamarme al`. With a cue, `0034 000 000 000` also matches. The `00` prefix alone can start a public reference, so the Spanish rules leave it visible without a cue. A following schedule such as `9 a 18` stays outside the phone span.
+
+For supported document, passport and phone formats, the rules accept `*`, `•` and `X` or `x` in place of individual digits. For example, `DNI: ***0000**` and `Cel: 000 *** 000` protect the complete values, including the masks. A shortened value or one with no visible digits can escape detection. Abbreviated labels such as `C.C.` can also introduce unrelated codes.
+
+[Contact tests](core/src/test/java/incognito/SpanishContactTests.java) cover these formats and numeric mailboxes. With `PERFORMANCE` and the Spanish rules, `Tel: 0000000000+tag@example.org` yields one `EMAIL` hit. A mailbox containing eleven consecutive digits can already match the baseline CPF rule and produce `SENSITIVE` before the Spanish rules run.
 
 ## Check your messages
 
@@ -59,8 +65,8 @@ The international phone rule accepts `+34`, `+51`, `+52`, `+53`, `+54`, `+56`, `
 - A profile can recognize a different regional format in the same value. For example, the Spanish rules classify `00000000X` after `DNI:` as `DOCUMENT`. The profile also sees a Brazilian `RG`. Combining the two yields one `SENSITIVE` span covering the entire value. Test any type-specific review or restoration policy against the combined detector.
 - Free-form mentions, lower-case names, unlisted regional formats, extra address lines and numbers without cues can escape detection. A field called `Nombre` can also refer to a product. Check the entire protected message against an approved template before dispatch and authorize restoration per token.
 
-[Spanish rule tests](core/src/test/java/incognito/SpanishDetectorTests.java) check exact UTF-16 offsets, neighboring fields, controls and restricted restoration. [Profile tests](core/src/test/java/incognito/DetectionProfileTests.java) check opt-in behavior and overlaps. Run both from the repository root.
+[Spanish rule tests](core/src/test/java/incognito/SpanishDetectorTests.java) check exact UTF-16 offsets, neighboring fields, controls and restricted restoration. [Profile tests](core/src/test/java/incognito/DetectionProfileTests.java) check opt-in behavior and overlaps. Run these and the contact tests from the repository root.
 
 ```sh
-./mvnw -pl core -Dtest=SpanishDetectorTests,DetectionProfileTests test
+./mvnw -pl core -Dtest=SpanishDetectorTests,SpanishContactTests,DetectionProfileTests test
 ```
