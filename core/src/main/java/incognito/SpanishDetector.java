@@ -43,6 +43,11 @@ final class SpanishDetector implements Detector {
     private static final String MARK = "(?:n" + U + "m(?:ero)?\\.?|nro\\.?|n\\.?[º°]|no\\.?)";
     private static final String NUMBER_OF = MARK + JOIN + "(?:de" + JOIN + ")?";
     private static final String DNI_LABEL = DNI + "(?:" + SPACE + "/" + SPACE + "nie)?(?:," + GAP + "el)?";
+    private static final String PERUVIAN_DNI = DNI + JOIN + "peruano";
+    private static final String ECUADORIAN_CEDULA = "c" + E + "dula" + JOIN + "ecuatoriana";
+    private static final String RFC = "rfc(?:" + JOIN + "(?:del|de(?:" + JOIN + "la)?)" + JOIN + "titular)?";
+    private static final String ELECTOR = "clave" + JOIN + "de" + JOIN + "elector(?:" + JOIN + "mexicana)?";
+    private static final String ELECTOR_NUMBER = LETTER + "{6}" + DIGIT + "{8}[hmx*•]" + DIGIT + "{3}";
     private static final String RUC = "r\\.?u\\.?c\\.?(?: de persona natural)?";
     private static final String CEDULA_LABEL = "(?:" + CEDULA + "|c\\.?[ci]\\.?|c" + E + "dula" + JOIN
             + "de" + JOIN + "(?:ciudadan" + I + "a|identidad|extranjer" + I + "a)"
@@ -56,7 +61,6 @@ final class SpanishDetector implements Detector {
             + GAP + DIGIT + "{5,9}|" + DIGIT + "{6,10})";
     private static final String NUMBER_VALUE = "(?:" + VALUE + "(?:" + MARK + SPACE + "[:=#]?" + SPACE
             + ")?|#" + SPACE + ")";
-    private static final String NUMBER_END = WORD_END + "(?![.-][\\p{L}\\p{N}])";
 
     private static final String MONTH = "(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|sep?tiembre|"
             + "octubre|noviembre|diciembre)";
@@ -74,17 +78,23 @@ final class SpanishDetector implements Detector {
     private static final String NAME = "(?:nombres?(?:" + JOIN + "(?:completos?|y" + JOIN + "apellidos?"
             + "|del" + JOIN + "(?:cliente|paciente|titular|solicitante)))?|apellidos?(?:" + JOIN + "[pm]aterno)?)";
     private static final String INTRO = "(?:me" + GAP + "llamo|mi" + GAP + NAME + GAP + "es)";
-    private static final String PHONE = "(?:tel" + E + "fono(?: (?:m" + O + "vil|fijo|de contacto))?"
-            + "|m" + O + "vil|celular|tel\\.?|whatsapp|mi fijo"
+    private static final String PHONE = "(?:tel" + E + "fono(?:" + JOIN + "(?:m" + O + "vil|fijo|celular|de"
+            + JOIN + "(?:contacto|casa)))?|celular(?:" + JOIN + "de" + JOIN + "contacto)?"
+            + "|m" + O + "vil|tel\\.?|whatsapp|(?:mi|el)" + GAP + "fijo"
+            + "|mi" + GAP + "n" + U + "mero(?:" + JOIN + "anterior(?:" + GAP + "era)?)?"
             + "|ll" + A + "ma(?:me|nos)? al|llamar al)";
 
     // In copied forms a number label may follow a name or city with no line break.
     // Require a field separator or a plausible value after it so "Rut" remains a possible name.
-    private static final String NUMBER_LABEL = "(?:" + PHONE + "|" + CEDULA + "|" + DNI
-            + "|n\\.?i\\.?[fe]\\.?|" + PASSPORT_CUE + "|" + RUC + "|rfc|curp|ru[tn]|cui[tl])";
+    private static final String NUMBER_LABEL = "(?:" + PHONE + "|" + CEDULA_LABEL + "|" + ECUADORIAN_CEDULA
+            + "|" + DNI_LABEL + "|" + PERUVIAN_DNI + "|n\\.?i\\.?[fe]\\.?|" + PASSPORT_CUE + "|" + RUC
+            + "|" + RFC + "|" + ELECTOR + "|curp|ru[tn]|cui[tl])";
+    private static final String NEXT_NUMBER = NUMBER_LABEL + "(?:" + FIELD + "|" + NUMBER_VALUE
+            + "(?=[(+\\d*•]|xx|" + RFC_LETTER + "{1,4}[- ]?[\\d*•]|" + ELECTOR_NUMBER + "))";
+    private static final String NUMBER_END = WORD_END + "(?:(?![.-][\\p{L}\\p{N}])|(?=\\." + NEXT_NUMBER + "))";
     private static final String NEXT_LABEL = "(?:(?:" + NAME + "|correo electr" + O + "nico"
             + "|direcci" + O + "n de env" + I + "o)" + FIELD + "|" + BIRTH_LABEL + "(?=\\d|primero)|" + BIRTH + FIELD
-            + "|" + NUMBER_LABEL + "(?:" + FIELD + "|" + VALUE + "(?=[(+\\d]|" + RFC_LETTER + "{1,4}[- ]?\\d)))";
+            + "|" + NEXT_NUMBER + ")";
     private static final String PART_END = "(?:(?=\\." + NEXT_LABEL + ")|(?![+%]|" + SPACE + "[:=])" + END + ")";
     // Reject the whole file name before a name match can stop just short of the extension.
     private static final String FILE = "(?-i:(?:" + NameFields.NAME_PART + GAP + "){1,5}" + NameFields.NAME_PART + ")"
@@ -200,8 +210,7 @@ final class SpanishDetector implements Detector {
 
     // National numbers need a phone cue. A recognized international prefix supplies its own context.
     private static final String PHONE_LABEL = "(?:" + PHONE + "|cel\\.?|tlf(?:no)?\\.?|tel" + E + "f\\.?"
-            + "|tel" + E + "fono" + JOIN + "(?:m" + O + "vil|fijo|celular|de" + JOIN + "contacto)"
-            + "|" + NUMBER_OF + "(?:tel" + E + "fono|contacto)|mi n" + U + "mero|whatsapp al|marca el"
+            + "|" + NUMBER_OF + "(?:tel" + E + "fono|contacto)|whatsapp al|marca el"
             + "|(?:ll" + A + "m(?:e|ar(?:me|nos)?)|escr" + I + "beme|cont" + A + "cta(?:r?me)?"
             + "|comun" + I + "cate) (?:al|a))";
     private static final String PHONE_SEP = "(?:" + GAP + "|[.-])?";
@@ -357,12 +366,15 @@ final class SpanishDetector implements Detector {
             number("DOCUMENT", "n\\.?i\\.?f\\.?", "(?:" + EIGHT + "[- ]?" + LETTER + "|" + NIE + ")"),
             number("DOCUMENT", "n\\.?i\\.?e\\.?", NIE),
             number("DOCUMENT", CEDULA_LABEL, CEDULA_NUMBER),
+            number("DOCUMENT", ECUADORIAN_CEDULA, DIGIT + "{10}"),
+            number("DOCUMENT", PERUVIAN_DNI, EIGHT),
             number("DOCUMENT", RUC, DIGIT + "{11}(?:" + DIGIT + "{2})?"),
             number("DOCUMENT", "r\\.?u\\.?[tn]\\.?", "(?:" + DIGIT + "{7,8}|" + DIGIT
                     + "{1,2}(?:\\." + DIGIT + "{3}){2})-?[\\dkx*•]"),
             number("DOCUMENT", "c\\.?u\\.?i\\.?[tl]\\.?", DIGIT + "{2}-?" + DIGIT + "{8}-?" + DIGIT),
             number("DOCUMENT", "curp", LETTER + "{4}" + DIGIT + "{6}[hmx*•]" + LETTER + "{5}[a-z0-9*•]" + DIGIT),
-            number("DOCUMENT", "rfc", "(?:" + RFC_LETTER + "|[*•]){3,4}" + DIGIT + "{6}[a-z0-9*•]{3}"),
+            number("DOCUMENT", ELECTOR, ELECTOR_NUMBER),
+            number("DOCUMENT", RFC, "(?:" + RFC_LETTER + "|[*•]){3,4}" + DIGIT + "{6}[a-z0-9*•]{3}"),
             number("PASSPORT", PASSPORT_CUE, PASSPORT),
             numericMatch("PHONE", "", "\\+" + INTERNATIONAL_PHONE),
             // Without a phone cue, a leading 00 can also belong to a public reference.
