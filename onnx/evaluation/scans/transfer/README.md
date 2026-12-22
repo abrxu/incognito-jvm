@@ -26,7 +26,7 @@ and the final column adds BETO through Balanced with the same opt-in rules.
 - On the first transfer run, only one clear Spanish mailbox gained full coverage
   with rules. The initial multilingual person model covered three of five names
   on the reduced text. The dedicated Spanish model later covered four, with a
-  new alarm on one public control. English Performance gained one reduced
+  new alarm on the software name Canva. English Performance gained one reduced
   mailbox after tuning. Balanced already covered it.
 - On the independent replication, the candidate covered **one of eight**
   reduced PT-BR mailboxes and **two of eight** Spanish mailboxes, up from zero.
@@ -55,8 +55,11 @@ three PRs in order, email / English / Spanish.
 | candidate | `57bc4d1` / `5cd4bc1` / `9768558` | Known transfer, first replication, dedicated BETO |
 | final | `3608384` / `b4a67fb` / `9768558` | Both printed sets known, 24-message English check unseen |
 
-The 32-message set first used `4043c85` for English. The other two components
-have no effect on those controls. All three branches originated at `ab53fc9`.
+The [operational scores](../operations/results.tsv) include the baseline, the
+first pass on 32 messages with `4043c85` and the last revision. The 24-message
+check was run after the last change. Both sets use the English model without
+Spanish detection. The last set already trips on every control, so its tests
+also bound the amount of public text masked. All three branches originated at `ab53fc9`.
 The Spanish model files are pinned in the installer. No production traffic
 or private documents were used.
 
@@ -73,7 +76,7 @@ We used Linux amd64 with JDK 21.0.13.1. The [test command](../../../CHALLENGE.md
 uses the frozen inputs and per-line regression limits. To score an earlier build,
 use the final harness with its classes after the desired production classes.
 Run the following from the final checkout with JDK 21, a populated Maven cache
-and the three model directories in `$models`. The baseline omits the Spanish
+and the three model directories in `$models` (an absolute path). The baseline omits the Spanish
 model. Only the local test utility and pinned vocabularies and weights are needed.
 
 ```sh

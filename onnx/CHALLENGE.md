@@ -158,7 +158,7 @@ No OCR installation is required.
   -Dsurefire.failIfNoSpecifiedTests=false -Dincognito.revision="$(git rev-parse HEAD)" \
   -Dincognito.ocr.pairs=true \
   -Dincognito.ptbr.directory="$PWD/../models/pii-br" \
-  -Dincognito.en.directory="$PWD/../models/pii-en" \
+  -Dincognito.en.directory="$PWD/../models/pii-distilbert-en" \
   -Dincognito.es.directory="$PWD/../models/ner-es"
 ```
 
