@@ -28,6 +28,8 @@ class SpanishAddressTests {
                 "Calle Sol 12, 00001 Barrio Nuevo",
                 "Calle Sol 12, 00001 Torre del Mar",
                 "Calle Sol 12, 00001 Distrito Federal",
+                "Calle Sol 12, 00001 La Torre",
+                "Calle Sol 12, 00001 Plaza Mayor",
                 "Camino Río 18 bis, apto. 5, Villa Nube",
                 "Carrera 22 # 12-34, torre 2, conjunto Villa Bruma, Ciudad Sol",
                 "Av. Bruma 8, oficina 3A, Bogotá D.C.",
@@ -79,6 +81,11 @@ class SpanishAddressTests {
 
     @Test
     void leavesPersonalLabelsAndAdjacentAddressesOutsideTheLocality() {
+        String town = "Calle Sol 12, 00001 Plaza Mayor";
+        String street = "Calle Brisa 18";
+        assertThat(spanish.detect(town + " " + street)).containsExactly(
+                new Detector.Hit("ADDRESS", 0, town.length()),
+                new Detector.Hit("ADDRESS", town.length() + 1, town.length() + 1 + street.length()));
         String address = "Calle Brisa 1, Barrio Sur, Villa Luz";
         String next = "Av. del Alba 207, San Sol";
         String text = address + " Nombre completo: Ana Luz, " + next;

@@ -60,15 +60,16 @@ final class SpanishDetector implements Detector {
 
     private static final String MONTH = "(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|sep?tiembre|"
             + "octubre|noviembre|diciembre)";
+    private static final String BIRTH_VERB = "(?:nac" + I + "|naci" + O + ")";
     private static final String BIRTH = "(?:fecha" + JOIN + "(?:de" + JOIN + ")?nacimiento"
-            + "|nacimiento|nac" + I + "|naci" + O + "|nacid[oa])";
+            + "|nacimiento|" + BIRTH_VERB + "|nacid[oa])";
     private static final String WRITTEN_DATE = "(?:\\d{1,2}|primero)" + GAP + "de" + GAP + MONTH
             + GAP + "(?:del?" + GAP + "\\d{4}|del" + GAP + "\\d{2})";
     // A short reply must directly follow the birth question, with no intervening appointment or delivery.
     private static final String ANSWER = "(?:" + GAP + "(?:la|el)" + GAP + "(?:beb[éea]|niñ[ao]|paciente))?"
             + "[?.]" + SPACE + "[—–-]?" + SPACE + "(?:fue" + GAP + ")?el" + GAP;
-    private static final String BIRTH_VALUE = "(?:" + ANSWER + "|(?:" + GAP + "corregida|,?" + GAP
-            + "(?:debe|tendr" + I + "a que) decir)?" + VALUE + ")";
+    private static final String BIRTH_LABEL = "(?:" + BIRTH_VERB + ANSWER + "|" + BIRTH
+            + "(?:" + GAP + "corregida|,?" + GAP + "(?:debe|tendr" + I + "a que) decir)?" + VALUE + ")";
 
     private static final String NAME = "(?:nombres?(?:" + JOIN + "(?:completos?|y" + JOIN + "apellidos?"
             + "|del" + JOIN + "(?:cliente|paciente|titular|solicitante)))?|apellidos?(?:" + JOIN + "[pm]aterno)?)";
@@ -79,10 +80,10 @@ final class SpanishDetector implements Detector {
 
     // In copied forms a number label may follow a name or city with no line break.
     // Require a field separator or a plausible value after it so "Rut" remains a possible name.
-    private static final String NUMBER_LABEL = "(?:" + BIRTH + "|" + PHONE + "|" + CEDULA + "|" + DNI
+    private static final String NUMBER_LABEL = "(?:" + PHONE + "|" + CEDULA + "|" + DNI
             + "|n\\.?i\\.?[fe]\\.?|" + PASSPORT_CUE + "|" + RUC + "|rfc|curp|ru[tn]|cui[tl])";
     private static final String NEXT_LABEL = "(?:(?:" + NAME + "|correo electr" + O + "nico"
-            + "|direcci" + O + "n de env" + I + "o)" + FIELD
+            + "|direcci" + O + "n de env" + I + "o)" + FIELD + "|" + BIRTH_LABEL + "(?=\\d|primero)|" + BIRTH + FIELD
             + "|" + NUMBER_LABEL + "(?:" + FIELD + "|" + VALUE + "(?=[(+\\d]|" + RFC_LETTER + "{1,4}[- ]?\\d)))";
     private static final String PART_END = "(?:(?=\\." + NEXT_LABEL + ")|(?![+%]|" + SPACE + "[:=])" + END + ")";
     // Reject the whole file name before a name match can stop just short of the extension.
@@ -106,7 +107,8 @@ final class SpanishDetector implements Detector {
     private static final String STREET_PART = PARTICLE + "(?-i:" + NameFields.NAME_PART + ")";
     private static final String STREET_NAME = "(?!" + NEXT_LABEL + ")(?:\\d{1,2}" + GAP + "(?=de" + GAP + "))?"
             + STREET_PART
-            + "(?:" + GAP + "(?!" + ADDRESS_LABEL + "|" + MARKER + "(?=" + SPACE + "\\d))" + STREET_PART + "){0,5}+";
+            + "(?:" + GAP + "(?!" + STREET + "|" + ADDRESS_LABEL + "|" + MARKER + "(?=" + SPACE + "\\d))"
+            + STREET_PART + "){0,5}+";
     private static final String NUMBERED_STREET = "\\d{1,3}[a-z]?(?:" + GAP + "bis)?"
             + "(?:" + GAP + "(?:sur|norte|este|oeste))?(?=" + SEPARATOR + MARKER + ")";
     private static final String DISTANCE = SPACE + "(?:k|km|m|kil" + O + "metros?|metros?|millas?)" + WORD_END;
@@ -119,6 +121,7 @@ final class SpanishDetector implements Detector {
     private static final String UNIT = "(?:" + UNIT_LABEL + "\\.?" + GAP + "(?:#" + SPACE + ")?"
             + "(?:" + FLOOR + "|\\d{1,4}(?:-?[a-z])?|[a-z])|" + FLOOR + ")" + ADDRESS_END;
     private static final String STREET_PREFIX = STREET + "(?:" + STREET_NAME + "|" + NUMBERED_STREET + ")" + SEPARATOR;
+    private static final String NEXT_STREET = STREET_PREFIX + "(?:" + MARKER + SPACE + ")?\\d";
     private static final Pattern ADDRESS = Pattern.compile("(?iu)" + START + STREET_PREFIX + HOUSE
             + "(?:" + SEPARATOR + UNIT + "){0,4}+" + ADDRESS_END);
 
@@ -132,10 +135,10 @@ final class SpanishDetector implements Detector {
             + "|" + AREA_LABEL + "|" + POSTAL_LABEL + ")" + WORD_END + ")" + STREET_PART + PART_END;
     private static final Pattern PLACE = Pattern.compile("(?iu)(?:(?<comma>" + COMMA + ")|" + GAP + ")"
             + CITY_PART + "(?:" + GAP + CITY_PART + "){0,5}+(?:" + GAP + "d\\.c\\.)?+");
-    // After a postcode the locality itself can begin with a unit or district word, e.g. Torre del Mar.
-    private static final Pattern POSTAL_CITY = Pattern.compile("(?iu)" + SEPARATOR
-            + "(?:(?!" + ADDRESS_LABEL + "|" + STREET + ")" + STREET_PART + PART_END + ")"
-            + "(?:" + GAP + CITY_PART + "){0,5}+(?:" + GAP + "d\\.c\\.)?+");
+    // A locality may contain a unit or street word, e.g. La Torre or Plaza Mayor.
+    private static final String POSTAL_PART = "(?!" + ADDRESS_LABEL + "|" + NEXT_STREET + ")" + STREET_PART + PART_END;
+    private static final Pattern POSTAL_CITY = Pattern.compile("(?iu)" + SEPARATOR + POSTAL_PART
+            + "(?:" + GAP + POSTAL_PART + "){0,5}+(?:" + GAP + "d\\.c\\.)?+");
     private static final Pattern PLACE_END = Pattern.compile("(?iu)(?:" + SPACE
             + "(?:$|[.,;!?|\"'”’)}\\]–—]|\\v)|" + GAP + ADDRESS_LABEL + ")");
 
@@ -165,7 +168,7 @@ final class SpanishDetector implements Detector {
     // Stop at fields, references and street names without changing how cities end.
     private static final String NEXT_PERSON_FIELD = "(?:" + PERSON_FIELD + "|" + PHONE + ")" + FIELD
             + "|(?:ref|referencia|pedido|lote|folio|ticket|caso|c" + O + "digo|correo|e-?mail|direcci" + O + "n|domicilio)"
-            + WORD_END + "|" + STREET_PREFIX + "(?:" + MARKER + SPACE + ")?\\d";
+            + WORD_END + "|" + NEXT_STREET;
     private static final String NOT_PERSON = "(?:pendiente|desconocid[oa]|no|sin|null|por|ver|escrib(?:[ae]|ir)"
             + "|introduzca|introducir|ingres(?:e|ar)|indique|complet(?:e|ar)|rellen(?:e|ar)|un[ao]?"
             + "|(?:el|la)(?!" + GAP + "(?-i:\\p{Lu}))|(?:el|la)" + GAP + "(?:cliente|empresa|usuario|equipo)"
@@ -305,14 +308,9 @@ final class SpanishDetector implements Detector {
             }
             var hits = new ArrayList<Hit>();
             do {
-                // Defer to EMAIL only when it covers the number from the very first character.
-                // A grouped phone can have just its final group mistaken for a mailbox.
-                int start = matcher.start(1);
-                if (!EmailPatterns.PLAIN.matcher(text).region(start, text.length()).lookingAt()) {
-                    var hit = new Hit(type, start, numberEnd(text, matcher));
-                    if (hasDigit(text, hit)) {
-                        hits.add(hit);
-                    }
+                var hit = new Hit(type, matcher.start(1), numberEnd(text, matcher));
+                if (hasDigit(text, hit)) {
+                    hits.add(hit);
                 }
             } while (matcher.find());
             return hits;
@@ -342,7 +340,7 @@ final class SpanishDetector implements Detector {
         return false;
     }
 
-    private static final Detector RULES = Detector.combine(
+    private static final Detector NUMBERS = Detector.combine(
             // A lower-case conjunction ("DNI 00000000 y ...") must stay outside the value.
             number("DOCUMENT", DNI_LABEL, "(?:" + EIGHT + "(?:-?" + LETTER + "| (?-i:[A-Z]))?|" + DIGIT + "{7})"),
             number("DOCUMENT", "n\\.?i\\.?f\\.?", "(?:" + EIGHT + "[- ]?" + LETTER + "|" + NIE + ")"),
@@ -355,13 +353,26 @@ final class SpanishDetector implements Detector {
             number("DOCUMENT", "curp", LETTER + "{4}" + DIGIT + "{6}[hmx*•]" + LETTER + "{5}[a-z0-9*•]" + DIGIT),
             number("DOCUMENT", "rfc", "(?:" + RFC_LETTER + "|[*•]){3,4}" + DIGIT + "{6}[a-z0-9*•]{3}"),
             number("PASSPORT", PASSPORT_CUE, PASSPORT),
-            match("DATE_OF_BIRTH", BIRTH + BIRTH_VALUE + "(" + BirthDateDetector.NUMERIC + "|" + WRITTEN_DATE + ")" + END),
-            SpanishDetector::people,
-            SpanishDetector::addresses,
             numericMatch("PHONE", "", "\\+" + INTERNATIONAL_PHONE),
             // Without a phone cue, a leading 00 can also belong to a public reference.
             number("PHONE", PHONE_LABEL, "(?:00" + INTERNATIONAL_PHONE + "|" + LOCAL_PHONE + ")"),
             numericMatch("PHONE", PHONE_LABEL + NUMBER_VALUE + LOCAL_PHONE + SPACE + "/" + SPACE, LOCAL_PHONE));
+
+    // Scan mailboxes once and walk both sorted lists. Defer only if the entire number is inside
+    // a mailbox. The last group alone can look like an email when a phone has spaces.
+    private static final Detector EMAILS = new RegexDetector("EMAIL", EmailPatterns.PLAIN, 1);
+
+    private static List<Hit> numbers(String text) {
+        var numbers = NUMBERS.detect(text);
+        return numbers.isEmpty() || text.indexOf('@') < 0 ? numbers
+                : DetectionText.additional(EMAILS.detect(text), numbers, (email, number) -> true);
+    }
+
+    private static final Detector RULES = Detector.combine(
+            SpanishDetector::numbers,
+            match("DATE_OF_BIRTH", BIRTH_LABEL + "(" + BirthDateDetector.NUMERIC + "|" + WRITTEN_DATE + ")" + END),
+            SpanishDetector::people,
+            SpanishDetector::addresses);
 
     private static Detector match(String type, String expression) {
         return new RegexDetector(type, Pattern.compile("(?iu)" + START + expression), 1);

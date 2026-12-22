@@ -111,6 +111,18 @@ class SpanishContactTests {
     }
 
     @Test
+    void separatesSeveralMailboxesFromNeighboringNumbersInReadingOrder() {
+        String text = "Tel: 00000000@example.org / DNI: 00000000Z / Tel: 00000000+tag@example.org"
+                + " / Tel: +5300000000.+5300000000.+5300000000";
+        int first = text.indexOf('+', text.indexOf(" / Tel: +"));
+        assertThat(spanish.detect(text)).containsExactly(
+                new Detector.Hit("DOCUMENT", text.indexOf("00000000Z"), text.indexOf("00000000Z") + 9),
+                new Detector.Hit("PHONE", first, first + 11),
+                new Detector.Hit("PHONE", first + 12, first + 23),
+                new Detector.Hit("PHONE", first + 24, first + 35));
+    }
+
+    @Test
     void leavesNumericMailboxesToTheEmailRule() {
         var combined = Detector.combine(DetectionProfile.PERFORMANCE.detector(null), spanish);
         for (String text : List.of("Tel: 0000000000+tag@example.org", "DNI: 00000000Z%tag@example.org",

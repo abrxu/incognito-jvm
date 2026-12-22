@@ -197,6 +197,10 @@ class SpanishDetectorTests {
 
     @Test
     void distinguishesBirthCorrectionsAndShortAnswersFromAppointments() {
+        assertAdjacent("Responsable: ", "PERSON", "Ana Sol", ".Fecha de nacimiento corregida: ",
+                "DATE_OF_BIRTH", "1991-04-01");
+        assertAdjacent("Responsable: ", "PERSON", "Ana Sol", " Fecha de nacimiento corregida: ",
+                "DATE_OF_BIRTH", "1991-04-01");
         assertValue("DATE_OF_BIRTH", "Nació el ", "primero de abril de 2021");
         assertValue("DATE_OF_BIRTH", "Fecha de nacimiento corregida: ", "03-04-2001");
         assertValue("DATE_OF_BIRTH", "Mi fecha de nacimiento, tendría que decir ", "01/01/1980");
@@ -205,6 +209,7 @@ class SpanishDetectorTests {
         assertValue("DATE_OF_BIRTH", "¿En qué fecha nació la niña? —El ", "2 de julio de 2024");
         assertValue("DATE_OF_BIRTH", "Me preguntan cuándo nació. Fue el ", "29 de septiembre del 58");
         assertVisible("Cuándo nació no consta. Fue el 29 de septiembre del 58",
+                "Falta el certificado de nacimiento. El 01/02/2026 vence el plazo.",
                 "¿Cuándo nació? La cita es el 12/12/2000", "Fecha de nacimiento pendiente. Entrega el 01/09/2025",
                 "Nació el 1 de abril del 123", "El evento fue el primero de abril de 2021",
                 "Fecha de revisión corregida: 03-04-2001", "Entrega, tendría que decir 01/01/1980");
