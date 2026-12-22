@@ -37,7 +37,7 @@ class PseudonymizationAutoConfigurationTests {
                 .withInitializer(new ConfigDataApplicationContextInitializer())
                 .withPropertyValues("spring.config.location=classpath:/local/application." + extension)
                 .run(context -> {
-                    assertThat(context).hasSingleBean(Pseudonymizer.class)
+                    assertThat(context).hasSingleBean(Pseudonymizer.class).hasSingleBean(DetectionPolicy.class)
                             .doesNotHaveBean(Detector.class).doesNotHaveBean(Scope.class);
                     var service = context.getBean(Pseudonymizer.class);
                     String input = "Me llamo Luz Niebla. DNI: 00000000Z. ID EMP-1234, demo@example.org, LOT-ABC. "
@@ -194,16 +194,21 @@ class PseudonymizationAutoConfigurationTests {
     @Test
     void requiresOptInAndHonorsGlobalSwitch() {
         runner.withPropertyValues("incognito.rules[0].type=INVALID-KEY")
-                .run(context -> assertThat(context).hasNotFailed().doesNotHaveBean(Pseudonymizer.class));
+                .run(context -> assertThat(context).hasNotFailed().doesNotHaveBean(Pseudonymizer.class)
+                        .doesNotHaveBean(DetectionPolicy.class));
         enabled.withPropertyValues("incognito.enabled=false")
-                .run(context -> assertThat(context).hasNotFailed().doesNotHaveBean(Pseudonymizer.class));
+                .run(context -> assertThat(context).hasNotFailed().doesNotHaveBean(Pseudonymizer.class)
+                        .doesNotHaveBean(DetectionPolicy.class));
     }
 
     @Test
     void applicationBeanTakesPrecedenceWithoutRequiringALocalDetector() {
         Pseudonymizer custom = (scope, text) -> scope.detectAndProtect(text, Detector.baseline());
         enabled.withBean(Pseudonymizer.class, () -> custom)
-                .run(context -> assertThat(context.getBean(Pseudonymizer.class)).isSameAs(custom));
+                .run(context -> {
+                    assertThat(context.getBean(Pseudonymizer.class)).isSameAs(custom);
+                    assertThat(context).doesNotHaveBean(DetectionPolicy.class);
+                });
     }
 
     @Test
