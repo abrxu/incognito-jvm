@@ -48,6 +48,8 @@ jobs:
             !examples/target/repository/**/resolver-status.properties
           key: examples-verify-${{ runner.os }}-${{ runner.arch }}-${{ matrix.java }}-${{ inputs.models && 'models' || 'standard' }}-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
           restore-keys: examples-verify-${{ runner.os }}-${{ runner.arch }}-${{ matrix.java }}-${{ inputs.models && 'models' || 'standard' }}-
+      - run: python3 -m unittest examples/test_model_directories.py
+        if: matrix.java == '21'
       - run: ./mvnw -B -ntp clean verify
         if: matrix.java != '21' || !inputs.models
       - run: sh examples/verify-models.sh "$RUNNER_TEMP/models"
