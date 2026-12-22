@@ -193,6 +193,22 @@ class SpanishDetectorTests {
     }
 
     @Test
+    void keepsDottedBirthAndPhoneLabelsSeparate() {
+        for (var separator : List.of(" ", ".")) {
+            assertAdjacent("Nombre: ", "PERSON", "Luz Peña", separator + "F. de Nac.: ", "DATE_OF_BIRTH", "11/12/1989");
+            assertAdjacent("DNI peruano: ", "DOCUMENT", "00000002", separator + "Nombre: ", "PERSON", "Luz Peña");
+            assertAdjacent("DNI peruano: ", "DOCUMENT", "00000002", separator + "F. de nac.: ", "DATE_OF_BIRTH", "11/12/1989");
+            for (var label : List.of("Cel.", "Tlf.", "Teléfono de casa", "Celular de contacto")) {
+                var cue = separator + label + ": ";
+                assertAdjacent("DNI peruano: ", "DOCUMENT", "00000002", cue, "PHONE", "000000000");
+                assertAdjacent("F. Nac.: ", "DATE_OF_BIRTH", "11/12/1989", cue, "PHONE", "000000000");
+            }
+        }
+        assertVisible("DNI peruano: 00000000.csv", "F. de nac.: 12/03/1999.xls",
+                "DNI: 00000000.NombreDelArchivo", "DNI peruano: 00000000.Tlf.txt");
+    }
+
+    @Test
     void recognizesLabeledCorrectionsAndRegionalDocumentFormats() {
         assertValue("DOCUMENT", "Cédula de identidad: ", "0.000.000-8");
         assertValue("DOCUMENT", "RUC de persona natural ", "10000000000");

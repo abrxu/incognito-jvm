@@ -75,6 +75,16 @@ class SpanishNameTests {
     }
 
     @Test
+    void findsTheNameWhenAFormFieldContainsAnotherIntroduction() {
+        for (var opening : new String[] {"Yo, ", "Firma aclarada: ", "Viajera: ", "Recibe: "}) {
+            for (var cue : new String[] {"Me llamo ", "Mi nombre es ", "Fdo. ", "Firmado por ", "Saludos cordiales, "}) {
+                person(opening + cue, "Ana Lucía Díaz", ".");
+            }
+        }
+        visible("Recibe: Acuse de Recibo", "Recibe: Aviso de Entrega", "Recibe: Tarjeta de Crédito");
+    }
+
+    @Test
     void recognizesExplicitBeneficiaryNameChanges() {
         person("Solicito cambiar el nombre de la beneficiaria a ", "Ana del Río", ".");
         person("Cambié el nombre de la beneficiaria a ", "Luz del Monte", ".");
