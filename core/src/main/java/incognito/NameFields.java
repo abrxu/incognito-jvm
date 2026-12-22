@@ -109,7 +109,8 @@ final class NameFields {
     // Both callers supply email spans in reading order. A name before a spoken mailbox must survive
     // even if the first part of the mailbox also looks like a surname.
     private static void outsideEmails(Pattern pattern, String text, List<Hit> known, List<Hit> names) {
-        var matcher = pattern.matcher(text);
+        // Label lookaheads can inspect a numeric mailbox without consuming it as part of the name.
+        var matcher = pattern.matcher(text).useTransparentBounds(true);
         int cursor = 0;
         for (var hit : known) {
             if (hit.type().equals("EMAIL")) {

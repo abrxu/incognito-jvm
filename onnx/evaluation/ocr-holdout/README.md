@@ -111,6 +111,26 @@ unmatched prediction, one fewer incomplete message and one fewer exposed and exc
 The same model weights can produce different predictions across CPUs. The regression limits use
 the less favorable measurements from these two hosts, with separate limits for each language and profile.
 
+## Subsequent regression check for scanned phones
+
+The original comparison above stays fixed. After reviewing the results, we extended the phone rules
+and checked the same messages again. This is a **regression check on known inputs**. The comparison
+uses the same pinned models and JDKs, changing the core from `f52936b` to `54a858a`.
+
+| Language | Profile | Phones fully covered | All values fully covered | Exposed units | Incomplete positives |
+| --- | --- | ---: | ---: | ---: | ---: |
+| PT-BR | Performance | 0 → 7 / 13 | 38 → 45 / 102 | 1018 → 909 | 44 → 40 / 56 |
+| PT-BR | Balanced | 3 → 8 / 13 | 71 → 76 / 102 | 120 → 109 | 25 → 21 / 56 |
+| PT-BR | Strict | 3 → 8 / 13 | 72 → 77 / 102 | 113 → 102 | 25 → 21 / 56 |
+| English | Performance | 11 → 12 / 16 | 35 → 36 / 85 | 614 → 599 | 39 → 38 / 56 |
+| English | Balanced | 15 → 15 / 16 | 73 → 73 / 85 | 90 → 90 | 12 → 12 / 56 |
+| English | Strict | 15 → 15 / 16 | 73 → 73 / 85 | 81 → 81 | 12 → 12 / 56 |
+
+The table uses the first host. Linux x64 had the same gains and the same one-value difference
+in the PT-BR model runs described above. Neither host lost a covered value or increased exposure
+or excess on any row. Control counts stayed the same. In PT-BR Performance, incomplete messages
+with hits rose from 21 to 22. Most English phones were already covered by the model-backed profiles.
+
 ## Reproduce the comparison
 
 Use a JDK 21 installation, Python 3.9 or later and the [pinned model files](../../../ONNX.md#provision-once).

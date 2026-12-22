@@ -81,6 +81,23 @@ class OcrFieldTests {
     }
 
     @Test
+    void preservesEmailAuthorizationWhenTheMailboxLooksLikeABirthDate() {
+        for (String email : List.of("1O.12.198O@example.org", "1980-12-10+tag@example.org",
+                "1O.12.198O [at] example [dot] org")) {
+            String text = "DOB: " + email + ".";
+            for (var profile : DetectionProfile.values()) {
+                var detector = profile.detector(ignored -> List.of());
+                assertThat(detector.detect(text)).as("%s %s", profile, text)
+                        .containsExactly(new Detector.Hit("EMAIL", 5, 5 + email.length()));
+                try (var scope = new Scope()) {
+                    var result = scope.detectAndProtect(text, detector);
+                    assertThat(scope.restore(result.text(), scope.referencesFor("EMAIL", email))).isEqualTo(text);
+                }
+            }
+        }
+    }
+
+    @Test
     void keepsPublicReferencesNextToARealPostalField() {
         String prefix = "Pedido nº CEP12345-67O | CEP: ";
         var rules = DetectionProfile.PERFORMANCE.detector(null);

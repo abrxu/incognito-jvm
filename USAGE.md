@@ -112,11 +112,16 @@ the detector across requests and keep the scope local.
 | `Fature para 2N.P47.R0Y/00B1-70.` | Standard formatting gives evidence for a CNPJ even without the label. The last two characters must be digits. Checksum validity is not required. |
 | `i.o'connell+help@example.org` | Include the internal apostrophe and tag in the email span. |
 | `Nome do cliente: Iara Mota` | Match a name after an explicit personal field. Free-form names can still be missed. |
+| `Full Name: Dana Phone No.: (OO) 9 5555-O1 12` | Protect the name and scanned phone separately, leaving both labels visible. |
+| `DOB: 1O.12.198O@example.org` | Keep the complete mailbox as `EMAIL` when the date match falls entirely inside it. |
 | `C P F: OOO.123 .456-7l` | Mask the scanned value, including the spaces and letters. Authorized restoration returns exactly what the scanner produced. |
 
 All three detection profiles apply [OCR rules](core/src/test/java/incognito/OcrFieldTests.java) to labeled
 CPF, CNPJ, CEP, SSN, phone and birth date fields. These rules require a supported format and at least
 three digits in the value. They tolerate some letter substitutions such as `O` for `0` and `l` for `1`.
+[Scanned phones](core/src/test/java/incognito/OcrPhoneTests.java) can include spaces in the label,
+an international prefix and line breaks between groups. For example, in `Te1ef0ne: +55 (4I) 9 8765–43O1`,
+only the number is protected. Local numbers without an area code need punctuation before the final four digits.
 Other rules and models can also match unlabeled values. See the [OCR evaluation](onnx/evaluation/ocr/README.md)
 for missed values and false alarms.
 
