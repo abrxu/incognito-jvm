@@ -5,8 +5,17 @@ They keep some hyphenated codes visible in explicit inventory fields and
 replacement instructions. A product label normally starts the record or
 follows a field separator. In prose, a physical object can qualify an adjacent
 label. Explicit catalog references and phrases such as `with asset tag` also qualify.
-For example, the detector leaves the code visible in `The forklift asset tag 000-19-6748 is on the left.` A bare
-serial number or `Reference for this SKU` does not qualify. For ungrouped
+Examples include *the drill marked 000-47-2385* and *the motor bearing the stamp
+000-47-2385*. Generic markings must follow the object directly. Other cues include
+packaging quantities such as *boxes of product*, a stock field followed by a
+dash and description, or an asset field followed by a maintenance status.
+Catalog entries can qualify when explicitly listed under a part or stock
+code, or when a part field precedes a quantity column. The detector also
+recognizes serial numbers after a short location phrase, as in *the motor
+in the shed bears serial number 000-47-2385*, and readings from an asset tag
+attached to a physical object.
+
+A bare serial number or `Reference for this SKU` does not qualify. For ungrouped
 equipment numbers, the exception applies only to a complete model prediction
 of type `DOCUMENT` with six to nine digits.
 
@@ -18,7 +27,10 @@ Predictions crossing its boundary retain protection.
 
 The exception skips bare numbers and ambiguous labels like `Lot`. A recognized
 contact, personal identifier or financial cue anywhere in the message preserves protection
-for every matching code, even across line breaks. This can also mask unrelated
+for every matching code, even across line breaks. Examples include
+*student ID*, *SSA number*, *E.I.N.* and *Mara’s number*. A separate ID
+reference can also refer back to the code. The exception still permits
+equipment labels such as *motor part ID*. These safeguards can mask unrelated
 stock numbers. Custom detectors can still protect a product code.
 
 The English model also discounts some address predictions at the start of

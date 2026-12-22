@@ -24,7 +24,8 @@ class PrintedSampleTests {
     private record Limits(ScoreLimits scores, int exposed, Set<Integer> incomplete, Set<Integer> alarms) {}
     private static final Map<Suite, Limits> LIMITS = new HashMap<>();
 
-    private static final List<PrintedSample> NAME_SAMPLES = List.of(PrintedSample.TRANSFER, PrintedSample.REPLICATION);
+    private static final List<PrintedSample> NAME_SAMPLES = List.of(PrintedSample.TRANSFER, PrintedSample.REPLICATION,
+            PrintedSample.FIELD, PrintedSample.SEALED);
 
     @BeforeAll
     static void verify() throws Exception {
@@ -131,8 +132,8 @@ class PrintedSampleTests {
         try (var model = new EnglishDetector(directory)) {
             checkModel("english", model);
             var balanced = DetectionProfile.BALANCED.detector(model);
-            checkOperations("english", balanced, 16, 10, 131);
-            checkOperations("check", balanced, 12, 12, 160);
+            checkOperations("english", balanced, 16, 8, 110);
+            checkOperations("check", balanced, 12, 6, 106);
         }
     }
 
