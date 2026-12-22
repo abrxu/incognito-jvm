@@ -1,0 +1,96 @@
+Se me ha quedado el abono dentro de la máquina. Está a nombre de [PERSON|Iria Montaluz Cebral] y por detrás lleva mi DNI [DOCUMENT|00000000Z].
+El bono de diez viajes caduca el 12/09/2027 aunque aún queden viajes por gastar.
+¿Me mandáis la factura a [EMAIL|taller.abril+copias@example.org]? La de marzo sí me llegó.
+En la ficha de la cantera poned que nací el [DATE_OF_BIRTH|7 de mayo de 2009]. Me habéis subido de categoría un año antes.
+Para pedir cita, elige «DNI» en el desplegable y deja en blanco la casilla del segundo apellido si no tienes.
+Entrega a domicilio en [ADDRESS|calle del Arpa de Niebla, 27, 3.º B, 00000 Madrid]. El telefonillo lleva una semana estropeado.
+Titular del billete: [PERSON|Saúl Brisalta]. Pasaporte: [PASSPORT|ZZZ000000]. Trayecto de vuelta pendiente de confirmar.
+En la pegatina de la maleta pone MAD 000 457. ¿Es ese el localizador o lo busco en el correo?
+Si os perdéis al salir de la estación, dadme un toque al [PHONE|+34 000 42 18 63] y bajo a por vosotros.
+La conservadora [PERSON|Vega Romedal] ha dejado el informe de préstamo en recepción.
+Aforo de la sala grande reducido a 150 personas hasta que acaben las obras del vestíbulo.
+Me sale el NIE [DOCUMENT|X0000000A] asociado a la cuenta antigua, la de [EMAIL|umbria_7@buzon.test]. ¿Se pueden juntar las dos cuentas?
+Ya quedó la preventa del festival. Los folios van del GDL-08001 al GDL-08999.
+Para el gafete de expositora va [PERSON|Nadia Claromonte Sáenz], con acento en la a del segundo apellido.
+Mi CURP quedó como [DOCUMENT|XXXX000000HXXYYY00] en la constancia. ¿Adónde llevo la corrección?
+Oye, si todavía no sale el paquete, cámbiale el destino a [ADDRESS|Calle Nopal de Tinta 86, interior 2, colonia Brisa de Papel, C.P. 00000, Puebla].
+El curso de verano empieza el 8 de julio y se cierra el registro el viernes a las 18:00.
+Cuando se desocupe un lugar para consulta, ¿me avisas por WhatsApp al [PHONE|+52 00 3145 6082]? Soy [PERSON|René Solcanto].
+Datos del huésped adicional — Fecha de nacimiento: [DATE_OF_BIRTH|19/04/1987] · Núm. de pasaporte: [PASSPORT|G00XX8172].
+La convocatoria pide copia del acta de nacimiento por ambos lados. No se aceptan fotos del celular.
+Te dejé los bocetos en la carpeta compartida con [EMAIL|lunetas.azules@example.org], que es mi usuario del diplomado.
+El motor gira a 1 800 rpm y la placa del equipo dice MX-55-2410-7712.
+Para que me facturen los honorarios como persona física, les paso mi RFC [DOCUMENT|XXXX0000000X0].
+¿Sí alcanzó a recoger su pedido [PERSON|Ámbar Trazaluna]? Me dijo que no le llegó el aviso al [PHONE|55 0000 00XX].
+Che, mandale la planilla a [PERSON|Lucio Fresnalba], el que coordina las inferiores. Usa [EMAIL|inferiores.09@casilla.test] para todo lo del club.
+La cuota de abril quedó en $ 38.500,00 con el seguro incluido.
+Dejámelo en [ADDRESS|Pasaje Mate de Luna 1421, piso 5, depto. C, Rosario], que hasta las seis estoy ahí.
+En el padrón del centro de estudiantes figuro dos veces con el mismo DNI, el [DOCUMENT|00.000.000].
+Para sacar el pasaporte exprés hay que pedir turno y pagar la tasa antes de ir.
+—¿En qué fecha nació la beba? —El [DATE_OF_BIRTH|3 de febrero de 2025], a la madrugada.
+Responsable de retirar la combi: [PERSON|Celina Ríoclaro] / celular: [PHONE|+54 9 11 0000-0000].
+La línea 152 desvía por obras entre las 9 y las 17. La parada provisoria queda frente al teatro.
+Te paso mi CUIL [DOCUMENT|20-00000000-0] por si lo necesitás para darme de alta en la obra social.
+En el sobre azul quedó el pasaporte [PASSPORT|AAA00X094] de [PERSON|Damián Verdeloma]. ¿Lo podés guardar en la caja fuerte?
+El comprobante que falta es el 0004-00003172, emitido el 23/10/2024.
+Anotá mi fijo [PHONE|011 0000 3412] porque en el taller no tengo señal.
+El salón comunal se presta hasta las diez de la noche y se entrega con las sillas apiladas.
+Buenas, habla [PERSON|Darío Nubealta]. Se me fue el bus y en la bodega iba una tula marcada con mi cédula [DOCUMENT|0.000.000.000].
+Por favor, me lleva los almuerzos a [ADDRESS|carrera 18B # 42-00, torre 9, apto. 503, conjunto Sol de Cometa, Bogotá]. Pago al recibir.
+Con el radicado 2025-001-093817 se puede consultar el avance de la obra en el portal.
+La profe me pidió los datos de mi hijo para el seguro. Se llama [PERSON|Elías Piedracielo] y nació el [DATE_OF_BIRTH|16-08-2014].
+Si no le abre el enlace del portafolio, me escribe a [EMAIL|muestra_sur@correo.test] y le paso el PDF.
+¿Puedo presentar la contraseña que me dieron en la Registraduría mientras me entregan la cédula?
+Al diligenciar el formulario de migración puse al revés las letras de mi pasaporte. El número correcto es [PASSPORT|ZZ00X719].
+Acudiente principal: [PERSON|Luz Dalia Cobrellano] | Celular de contacto: [PHONE|+57 300 000 00XX].
+La bici que se va a rifar es talla M, rin 29, referencia CL-301-774-8830.
+Agreguen al grupo de la huerta a la vecina del quinto, la del [PHONE|000 415 7286].
+El desprendible de nómina me llegó sin el segundo apellido. ¿Me pueden enviar el ajuste a [EMAIL|duna.tercera@example.org]?
+¿Me guardái un cupo para el sábado? Soy [PERSON|Isidora Cielomar] y mi RUT es [DOCUMENT|00.000.000-K].
+El retiro en tienda es gratis a partir de $25.000 en compras por internet.
+El maestro va a estar en [ADDRESS|pasaje Lluvia de Cobre 730, casa 4, comuna de Ñuñoa] hasta la hora de almuerzo.
+Para inscribir a mi mamá en el taller me piden cuándo nació. Fue el [DATE_OF_BIRTH|29 de septiembre del 58].
+En la boleta dice operación 09 6821 4470, pero en la cartola todavía no aparece el cargo.
+Pucha, se me bloqueó el celu. Por mientras llámenme al [PHONE|+56 9 0000 00XX].
+Consulta por equipaje extraviado de [PERSON|Fabián Rocanieve], pasaporte chileno n.º [PASSPORT|P000236XX], vuelo de anoche.
+Los certificados de nacimiento se descargan en la sección de trámites en línea del sitio.
+La socia que se ofreció a llevar las camisetas fue [PERSON|Maite Vallebruma]. Le pueden confirmar las tallas a [EMAIL|tallas.sub15@equipo.test].
+Desde este lunes el recorrido 506 vuelve a su trazado habitual por la Alameda.
+Porfa revisen mi ficha, en la casilla RUN quedó [DOCUMENT|0.000.000-1] y en la de fecha de nacimiento quedó [DATE_OF_BIRTH|05.12.1991].
+Cambié el correo de recuperación a [EMAIL|piedra-y-sal@example.org] y se me cerró la sesión al tiro.
+Para el reparto de canastas nos tocó el sector 04, manzanas B a F, según el plano de la municipalidad.
+Señorita, le dicto mi dirección para la instalación: [ADDRESS|Mz. Q, lote 17, urb. Jardines del Lucero Azul, San Miguel, Lima].
+Me matriculé con el DNI [DOCUMENT|00000000] y el aula virtual aún me sale vacía.
+La partida de nacimiento debe tener una antigüedad máxima de tres meses al momento de postular.
+Que se acerque a caja [PERSON|Milagros Solandino Pardo], por favor. Ya se aprobó su devolución.
+Mi número para las coordinaciones del paseo es [PHONE|+51 000 593 821]. Mejor escríbeme en la noche.
+En la autorización de viaje falta consignar que [PERSON|Aldo Marazul] nació el [DATE_OF_BIRTH|11 de enero de 2012] y que su pasaporte es el [PASSPORT|12000000X].
+El sorteo se realizará el 04/06/2026 entre quienes presenten la boleta de compra original.
+Acabo de emitir el recibo por honorarios con mi RUC [DOCUMENT|10000000000]. ¿Te llegó al correo?
+A la delegada [PERSON|Rocío Pampaluz] se le malogró el celular. De momento está recibiendo las propuestas en [EMAIL|aula.cinco@example.org].
+El número de serie del medidor es AQP000000 y la lectura de hoy marca 003812.
+La movilidad ya pasó de largo dos veces. Si el chofer no ubica la puerta, que me timbre al [PHONE|9XX 000 184].
+Bo, ¿quién quedó con la llave del parrillero? La última en reservarlo fue [PERSON|Amalia Claroarena].
+El ómnibus de las 7:45 sale del andén 12. Quedan cuatro asientos libres en la última fila.
+En el carné de la mutualista me anotaron mal la fecha de nacimiento, tendría que decir [DATE_OF_BIRTH|02/11/1976].
+No me toma la cédula [DOCUMENT|0.000.000-9] ni sacándole los puntos y el guion.
+Las bases del llamado se publicaron el 15 de marzo de 2023 y siguen disponibles para consulta.
+La encomienda es para [PERSON|Bautista Montelirio], en [ADDRESS|Camino de los Faroles Verdes 2016 bis, apto. 1, Montevideo].
+En la cartelera del club quedó mi número viejo. El nuevo es [PHONE|099 000 0XX], ¿lo cambiás cuando puedas?
+Para el viaje alcanza con presentar cédula vigente o pasaporte en buen estado.
+Les reenvío el pedido desde mi otra casilla, [EMAIL|sauce_del_este@posta.test], porque la del trabajo rechaza los adjuntos.
+Ficha del tripulante suplente · Nombre completo: [PERSON|Noé Vientolago] · Pasaporte: [PASSPORT|A00X295] · Nacimiento: [DATE_OF_BIRTH|23/07/1994].
+En el reverso del vale se lee lote 4.151.020-7 y vencimiento 08/28.
+Si precisás una referencia del alquiler, la dueña anterior es [PERSON|Inés Tardesol] y el fijo de ella es [PHONE|+598 0000 7135].
+Veci, me ayuda con una carrera desde [ADDRESS|calle Colibrí de Hilo N00-18 y pasaje Nube de Cedro, Quito] hasta el terminal, porfa.
+La feria de emprendimientos será este feriado en el parque central, junto a la pileta.
+Quien va a retirar el certificado por mí es [PERSON|Micaela Luzpáramo], con cédula [DOCUMENT|0000000000].
+En la hoja de vida puse [EMAIL|cacao.fino@hoja.test] como correo personal, pero las notificaciones siguen llegando al institucional.
+Al digitar la fecha de emisión de la cédula, use el formato día, mes y año.
+Me cambié de operadora y conservo el [PHONE|+593 99 000 00XX]. ¿Toca volver a registrarme para la banca móvil?
+En secretaría me piden el dato de la partida de mi guagua. Nació el [DATE_OF_BIRTH|primero de abril de 2021].
+La guía de remisión 001-003-000018642 corresponde a dos bultos de material didáctico.
+Le confirmo que mi pasaporte nuevo es el [PASSPORT|ZZ0000000]. En la reserva consto como [PERSON|José Aníbal Brisacosta].
+¿Me puede dar una mano con el acceso al portal? Al ingresar mi RUC de persona natural [DOCUMENT|0000000000001] me sale usuario inexistente.
+Se arrienda local de 90 m² con dos baños y medidor independiente, a una cuadra del malecón.
+Para el acta de la asamblea, la vocal electa es [PERSON|Sara Flornevado] y dejó de contacto [EMAIL|vocalia.abril@example.org].

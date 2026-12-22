@@ -41,12 +41,15 @@ class CorpusInventoryTests {
         for (var row : Corpus.load(Path.of("evaluation/cross-language"), CrossLanguageEvaluation.INPUTS)) {
             inventory.add(row);
         }
+        for (var row : SpanishEvaluationTests.rows()) {
+            inventory.add(row);
+        }
         for (var row : OcrSampleTests.rows()) {
             inventory.add(row);
         }
         System.out.printf("corpus files=%d rows=%d controls=%d spans=%d uniqueRows=%d templates=%d%n",
                 files.size() + IntakeTests.LANGUAGES.size() + CrossLanguageEvaluation.INPUTS.size()
-                        + OcrSampleTests.LANGUAGES.size(),
+                        + OcrSampleTests.LANGUAGES.size() + 1,
                 inventory.rows, inventory.controls, inventory.spans,
                 inventory.texts.size(), inventory.templates.size());
     }
