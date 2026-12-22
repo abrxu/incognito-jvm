@@ -7,6 +7,7 @@ import java.util.List;
 import incognito.DetectionProfile;
 import incognito.Detector;
 import incognito.Detector.Hit;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.io.TempDir;
@@ -34,6 +35,7 @@ class SpanishDetectorTests {
     }
 
     @Test
+    @Tag("spanish-model")
     @EnabledIfSystemProperty(named = "incognito.es.directory", matches = ".+")
     void addsPeopleAlongsideSpanishRulesWhileKeepingPublicText() {
         var model = new SpanishDetector(Path.of(System.getProperty("incognito.es.directory")));

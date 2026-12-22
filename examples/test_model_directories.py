@@ -56,6 +56,14 @@ class ModelDirectories(unittest.TestCase):
 
     def test_fresh_root(self):
         self.check_setup('pii-en')
+        args = self.verify('verify-models.sh', self.models.name).stdout.splitlines()
+        self.assertIn('-DexcludedGroups=spanish-model', args)
+
+    def test_optional_spanish_model_is_exercised_only_when_provisioned(self):
+        (self.models / 'ner-es').mkdir(parents=True)
+        args = self.verify('verify-models.sh', self.models.name).stdout.splitlines()
+        self.assertNotIn('-DexcludedGroups=spanish-model', args)
+        self.assertIn(f'-Dincognito.es.directory={self.models}/ner-es', args)
 
     def test_cache_and_legacy_precedence(self):
         (self.models / 'pii-br').mkdir(parents=True)
