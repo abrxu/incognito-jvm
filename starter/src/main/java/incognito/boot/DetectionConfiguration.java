@@ -73,9 +73,12 @@ class DetectionConfiguration {
         }
 
         void checkPlaceholders(String key) {
-            // Boot's binder retains unresolved placeholders as literal text. Read the
-            // original property through Spring's strict resolver before opening a model.
-            environment.getProperty("incognito." + key);
+            // The binder can retain unresolved placeholders. Resolve from the original
+            // key, even if the host allows unresolved nested placeholders elsewhere.
+            var name = "incognito." + key;
+            if (environment.containsProperty(name)) {
+                environment.resolveRequiredPlaceholders("${" + name + "}");
+            }
         }
     }
 

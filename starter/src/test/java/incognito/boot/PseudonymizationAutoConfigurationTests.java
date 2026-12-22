@@ -357,6 +357,17 @@ class PseudonymizationAutoConfigurationTests {
     }
 
     @Test
+    void requiresRulePlaceholdersEvenInAnOtherwiseLenientApplication() {
+        var rules = enabled.withInitializer(context -> context.getEnvironment()
+                        .setIgnoreUnresolvableNestedPlaceholders(true))
+                .withPropertyValues("incognito.profile=performance",
+                        "incognito.rules[0].type=BADGE", "incognito.rules[0].pattern=PRIVATE-[${badge.digits}]{4}");
+        rules.run(context -> assertThat(context.getStartupFailure()).rootCause()
+                .hasMessageContaining("incognito.rules[0].pattern").hasMessageNotContaining("PRIVATE-"));
+        rules.withPropertyValues("badge.digits=0-9").run(context -> assertThat(context).hasNotFailed());
+    }
+
+    @Test
     void appliesPlaceholderChecksToRulesSuppliedViaEnvironmentVariables() {
         var rules = enabled.withPropertyValues("incognito.profile=performance")
                 .withInitializer(context -> context.getEnvironment().getPropertySources().addFirst(
