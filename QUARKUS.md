@@ -69,11 +69,24 @@ quarkus.incognito.rules[0].pattern=\\bTKT-[0-9]{4}\\b
 | `balanced` | Built-in rules plus a named provider, application detector or local ONNX model. |
 | `strict` | Balanced detection plus broader rules. Check false positives against your domain. |
 
-Configured rules apply to every profile. Use a trusted Java regex and an uppercase token type matching `[A-Z][A-Z0-9_]{0,47}`. Invalid patterns and patterns that match empty input fail at startup. Use `true` or `false` for switches.
+Configured rules apply to every profile. Use a trusted Java regex and an uppercase token type matching `[A-Z][A-Z0-9_]{0,47}`. Invalid patterns and patterns that match empty input fail at startup. Switches accept only `true` or `false` (case-insensitive). A misspelled value on a recognized switch fails startup.
 
 - To add a rule in code, implement [DetectionRule](quarkus/runtime/src/main/java/incognito/quarkus/DetectionRule.java) as a CDI bean. Its detector must support concurrent calls. See [BadgeRule](examples/quarkus-extension/src/main/java/example/BadgeRule.java).
 - To supply local inference, provide one unqualified `incognito.Detector` bean for `balanced` or `strict`. Multiple competing beans or a missing detector fail startup. The application controls its detector's lifecycle.
 - To own the whole policy, provide an unqualified [Pseudonymizer](quarkus/runtime/src/main/java/incognito/quarkus/Pseudonymizer.java) bean. It replaces the default producer, including the producer's rule composition and instrumentation.
+
+### Upgrading applications with misspelled switches
+
+Earlier versions could start after warning about a key such as `quarkus.incognito.spanish.enable=true`, leaving Spanish rules off. The default `Pseudonymizer` now fails startup and suggests the correct key if any of these four misspellings has a nonempty value in the active configuration. Rename or remove the incorrect key before upgrading, even if the correct key is also set.
+
+| Replace | With |
+| --- | --- |
+| `quarkus.incognito.spanish.enable` | `quarkus.incognito.spanish.enabled` |
+| `quarkus.incognito.metrics.enable` | `quarkus.incognito.metrics.enabled` |
+| `quarkus.incognito.onnx.enable` | `quarkus.incognito.onnx.enabled` |
+| `quarkus.incognito.onnx.metrics-enable` | `quarkus.incognito.onnx.metrics-enabled` |
+
+Check environment variables too. For example, rename `QUARKUS_INCOGNITO_SPANISH_ENABLE` to `QUARKUS_INCOGNITO_SPANISH_ENABLED`. An application-provided `Pseudonymizer` bypasses this key check. Quarkus can still ignore other unknown keys after a warning.
 
 ## Enable Spanish rules
 
@@ -83,7 +96,7 @@ The default pseudonymizer leaves [Spanish field and contact rules](SPANISH.md) o
 quarkus.incognito.spanish.enabled=true
 ```
 
-The switch accepts only `true` and `false` (case-insensitive). A misspelled value fails startup. Quarkus can ignore a misspelled key such as `quarkus.incognito.spanish.enable` after logging a warning. Test a known Spanish field with your deployed configuration.
+Test a known Spanish field with your deployed configuration.
 
 The rules run on every input alongside the selected profile, configured patterns and CDI rules. They require no model download. The `balanced` and `strict` profiles still require their usual detector or model. An application-provided `Pseudonymizer` controls its own policy.
 
