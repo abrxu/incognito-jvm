@@ -157,11 +157,13 @@ The first records `incognito.detection` and `incognito.detection.spans` for the 
 
 ## Verify the extension
 
-The [verification script](examples/verify-quarkus.sh) installs the extension into an isolated Maven repository. It tests startup and CDI overrides, the [core-only consumer](examples/quarkus/README.md) and the [packaged extension consumer](examples/quarkus-extension/src/test/java/example/TicketServiceTest.java). To also run the [model and meter tests](examples/quarkus-onnx/src/test/java/example/LocalModelTest.java), supply a directory with `pii-br` and `pii-en` subdirectories.
+The [verification script](examples/verify-quarkus.sh) installs the extension into an isolated Maven repository. It tests startup and CDI overrides, the [core-only consumer](examples/quarkus/README.md) and the [packaged extension consumer](examples/quarkus-extension/src/test/java/example/TicketServiceTest.java).
+
+To include the [model and meter tests](examples/quarkus-onnx/src/test/java/example/LocalModelTest.java), pass the cache root after [installing both models](ONNX.md#provision-once). Relative paths start in your working directory. Before starting Maven, the script checks for `pii-br` and either `pii-distilbert-en` or `pii-en`. It prefers `pii-en` when both English directories exist.
 
 ```sh
 sh examples/verify-quarkus.sh
-sh examples/verify-quarkus.sh /data/models
+sh examples/verify-quarkus.sh "$HOME/.cache/incognito/models"
 ```
 
 These checks cover the JVM. GraalVM Native Image has not been qualified.

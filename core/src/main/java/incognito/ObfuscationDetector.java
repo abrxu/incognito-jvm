@@ -126,6 +126,7 @@ final class ObfuscationDetector implements Detector {
     }
 
     private static void detectEmails(String text, List<Hit> hits) {
+        OcrMailbox.collect(text, hits);
         var matcher = EMAIL.matcher(text);
         while (matcher.find()) {
             if (PLAIN_AT.matcher(matcher.group(2)).matches() && !WORD_DOT.matcher(matcher.group(3)).find()
