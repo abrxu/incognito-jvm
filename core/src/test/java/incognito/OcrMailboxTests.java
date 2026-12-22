@@ -92,6 +92,9 @@ class OcrMailboxTests {
 
     @ParameterizedTest
     @CsvSource({
+            "'Buzón compartido ', luna.florWempresa.test",
+            "'Email shared ', team.mailWsender.test",
+            "'E-mail compartilhado: ', folha.sulWcaixa.org",
             "'Buzón privado ', alba.surWcorreo.test",
             "'Correo personal: ', alba.surWcorreo.test",
             "'E-mail pessoal ', folha.sulWcaixa.org",

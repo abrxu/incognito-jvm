@@ -23,7 +23,7 @@ final class OcrMailbox {
     private static final String GAP = "(?:\\h{0,4}[:=]\\h{0,4}|\\h{1,4})['‘\"“(«]?";
     // A field qualifier may precede or follow the colon. Keep it out of a split local part.
     private static final String QUALIFIER = "(?:private|personal|work|business|primary|secondary|preferred"
-            + "|privad[oa]|particular|pessoal|principal|alternativ[oa]|profissional|laboral|institucional)";
+            + "|shared|compartid[oa]|compartilhad[oa]|privad[oa]|particular|pessoal|principal|alternativ[oa]|profissional|laboral|institucional)";
     // A final word such as "com" or "test" can be prose. Limit continuations to a short list.
     private static final String END = "(?=\\h{0,4}(?:\\z|\\R|[,;|)\\]}>\"'’”»]|[.?!](?=\\s|\\z))"
             + "|\\h{1,4}+(?:before|after|antes|depois|despu[eé]s|en|de)\\h)";
