@@ -123,6 +123,37 @@ class CoreTest {
     }
 
     @Test
+    void rejectsSplitPairsWithoutRetainingAnyNewReferences() {
+        var original = scope.issue("PERSON", "Ana");
+        var name = new Detector.Hit("PERSON", 2, 5);
+        for (var half : List.of(new Detector.Hit("ID", 0, 1), new Detector.Hit("ID", 1, 2))) {
+            assertThatIllegalStateException().isThrownBy(() ->
+                    scope.detectAndProtect("😀Ana", text -> List.of(name, half)))
+                    .withMessage("Detection or substitution failed").withNoCause();
+            assertThat(scope.referenceCount()).isOne();
+            assertThat(scope.referencesFor("PERSON", "Ana")).containsExactly(original);
+        }
+    }
+
+    @Test
+    void manualSpansCannotSplitPairsEvenWhenTheOriginalMatches() {
+        String raw = "😀Ana";
+        for (var half : List.of(new Scope.Span(0, 1, scope.issue("ID", raw.substring(0, 1))),
+                new Scope.Span(1, 5, scope.issue("ID", raw.substring(1))))) {
+            assertThatIllegalArgumentException().isThrownBy(() -> scope.protect(raw, List.of(half)))
+                    .withMessage("Overlapping or mismatched span").withNoCause();
+        }
+    }
+
+    @Test
+    void restoresAdjacentHitsUsingUtf16Offsets() {
+        var result = scope.detectAndProtect("😀Ana!", text -> List.of(
+                new Detector.Hit("ID", 0, 2), new Detector.Hit("PERSON", 2, 5)));
+        assertThat(result.text()).isEqualTo(String.join("", result.tokens()) + "!");
+        assertThat(scope.restore(result.text(), Set.copyOf(result.tokens()))).isEqualTo("😀Ana!");
+    }
+
+    @Test
     void detectionLeavesTheMonitorFreeAndRechecksTheScopeBeforeSubstitution() {
         Detector closing = text -> {
             assertThat(Thread.holdsLock(scope)).isFalse();

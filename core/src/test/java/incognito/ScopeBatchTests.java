@@ -76,6 +76,18 @@ class ScopeBatchTests {
     }
 
     @Test
+    void splitPairDiscardsEarlierWorkInTheSameBatch() {
+        try (var scope = new Scope(); var batch = scope.beginBatch()) {
+            batch.issue("PERSON", "Bia");
+            assertThatIllegalStateException().isThrownBy(() -> batch.detectAndProtect("😀Ana", text ->
+                    List.of(new Detector.Hit("PERSON", 1, 5))))
+                    .withMessage("Detection or substitution failed").withNoCause();
+            assertThatIllegalStateException().isThrownBy(batch::commit);
+            assertThat(scope.referenceCount()).isZero();
+        }
+    }
+
+    @Test
     void closingTheOwnerInvalidatesAllOutstandingWork() {
         try (var scope = new Scope(); var first = scope.beginBatch(); var second = scope.beginBatch()) {
             second.issue("PERSON", "Ana");

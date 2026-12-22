@@ -385,6 +385,22 @@ class ConversationTests {
     }
 
     @Test
+    void validatesAllOffsetsBeforeIssuingTrustedReferences() {
+        var state = new IdentityState();
+        try (var scope = state.scope) {
+            var name = IdentityBinding.person(2, 5, "one");
+            var invalid = new Detector.Hit("ID", 0, 1);
+            assertThatThrownBy(() -> state.protect("😀Ana", List.of(invalid), List.of(name), 10))
+                    .isInstanceOf(IllegalArgumentException.class).hasMessage("Invalid detection").hasNoCause();
+            assertThat(scope.referenceCount()).isZero();
+            var attribute = IdentityBinding.attribute("ID", 1, 2, "one", "HAS");
+            assertThatThrownBy(() -> state.protect("😀Ana", List.of(), List.of(name, attribute), 10))
+                    .isInstanceOf(IllegalArgumentException.class).hasMessage("Invalid UTF-16 span").hasNoCause();
+            assertThat(scope.referenceCount()).isZero();
+        }
+    }
+
+    @Test
     void validatesEvenNestedInvalidDetectorHitsAndSanitizesDetectorFailures() {
         try (var context = new Conversation()) {
             var valid = new Detector.Hit("NAME", 0, 3);

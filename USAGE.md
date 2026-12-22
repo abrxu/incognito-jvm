@@ -165,7 +165,11 @@ A Scope owns an in-memory lookup table. Create one per request. For multi-turn c
 
 Direct `scope.issue` and `scope.detectAndProtect` publish on success. For a set of values that should become available together, open `try (var batch = scope.beginBatch())`, use `batch.issue` or `batch.detectAndProtect`, and call `batch.commit()` only after local validation. Closing an uncommitted batch or failing during issuance or detection discards its pending references. Finish each batch method before issuing, detecting or committing again on that batch. Separate batches can run concurrently. Closing the parent scope invalidates outstanding batches.
 
-Each low-level Scope issuance is distinct, including identical names. Reuse an issued token in Scope.Span when the application knows the identity. Span offsets are UTF-16, end exclusive. Automatic detection creates a fresh token per hit. The core baseline uses exploratory email and CPF-shaped patterns without checksum validation. They miss people and other sensitive content. Unrecognized input passes through unchanged. Never forward this experimental output to a real provider on the assumption it is safe.
+Each low-level Scope issuance is distinct, including identical names. Reuse an issued token in `Scope.Span` when the application knows the identity. Automatic detection creates a fresh token per hit.
+
+For both `Scope.Span` and custom `Detector.Hit` values, use nonempty ranges in the original Java string. Count UTF-16 code units, with an inclusive start and an exclusive end. In `😀Ana`, the emoji spans `[0, 2)` and the name spans `[2, 5)`. An endpoint at index 1 splits the surrogate pair. Scope rejects that operation, and `Detector.combine` rejects the hit even if another match covers the whole pair.
+
+The core baseline uses exploratory email and CPF-shaped patterns without checksum validation. They miss people and other sensitive content. Unrecognized input passes through unchanged. Never forward this experimental output to a real provider on the assumption it is safe.
 
 Detection exceptions and inconsistent spans interrupt substitution. A successful call cannot prove complete coverage. Canonical unknown or unauthorized tokens fail restoration. Malformed placeholders remain literal. A token is a reference, never authorization.
 
