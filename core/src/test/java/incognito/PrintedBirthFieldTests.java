@@ -52,6 +52,26 @@ class PrintedBirthFieldTests {
     }
 
     @Test
+    void keepsTheUnderlineOutsideAPrintedBirthDate() {
+        for (String field : List.of("DOB:03/28/1984", "Nascimento:14/02/1990", "D.O.B.:O3/28/198I",
+                "Data de nascimento:I4/02/199O")) {
+            for (String suffix : List.of("_ Insurance card scanned", "__\tFicha impressa", "___", "_\nNext")) {
+                var text = field + suffix;
+                for (var profile : DetectionProfile.values()) {
+                    var detector = profile.detector(ignored -> List.of());
+                    assertThat(detector.detect(text)).as("%s %s", profile, text).containsExactly(
+                            new Detector.Hit("DATE_OF_BIRTH", field.indexOf(':') + 1, field.length()));
+                }
+            }
+        }
+        var rules = DetectionProfile.PERFORMANCE.detector(null);
+        for (String suffix : List.of("_id", "__id", "_12", "_.csv", "_campo")) {
+            assertThat(rules.detect("DOB:03/28/1984" + suffix)).as(suffix).isEmpty();
+            assertThat(rules.detect("Nascimento:I4/02/199O" + suffix)).as(suffix).isEmpty();
+        }
+    }
+
+    @Test
     void keepsASurnameBeforeAnUnrelatedNumber() {
         String prefix = "Nome completo: ";
         for (String tail : List.of("300", "1ª via", "1.234,50", "212 912 3456", "OO/OO/OOOO", "03.12.2000kg",

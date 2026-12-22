@@ -35,6 +35,12 @@ final class OcrFieldDetector implements Detector {
             this(type, cue, value, 3);
         }
 
+        String expression() {
+            var field = "(?iu:" + cue + ")(" + value + ")";
+            // Consume the form line outside the value capture and only for birth dates.
+            return type.equals("DATE_OF_BIRTH") ? field + "(?:" + BirthDateDetector.UNDERLINE + ")?" : field;
+        }
+
         String nameBoundary() {
             if (type.equals("DATE_OF_BIRTH")) {
                 // In a name, bare Nascimento can be a surname. Require a real date before excluding it.
@@ -81,8 +87,7 @@ final class OcrFieldDetector implements Detector {
 
     // One capture per field. \G lets the next label start immediately after a recognized value.
     private static Pattern compileFields() {
-        String fields = FIELDS.stream().map(field -> "(?iu:" + field.cue + ")(" + field.value + ")")
-                .collect(Collectors.joining("|"));
+        String fields = FIELDS.stream().map(Field::expression).collect(Collectors.joining("|"));
         String boundary = "(?:(?![\\p{L}\\p{M}\\p{N}_]|-[\\p{L}\\p{N}])|" + FOLLOWING_CUE + ")";
         // All labels start with a letter (or OCR '1' for 'l'). Skip expensive alternatives
         // after a word and within numeric values, except for the explicit international cue.
@@ -116,8 +121,10 @@ final class OcrFieldDetector implements Detector {
                 group++;
             }
             Field field = FIELDS.get(group - 1);
-            if (hasDigits(text, matcher.start(group), matcher.end(), field.minimumDigits())) {
-                hits.add(new Hit(field.type(), matcher.start(group), matcher.end()));
+            int start = matcher.start(group);
+            int end = matcher.end(group);
+            if (hasDigits(text, start, end, field.minimumDigits())) {
+                hits.add(new Hit(field.type(), start, end));
             }
         } while (matcher.find());
 
