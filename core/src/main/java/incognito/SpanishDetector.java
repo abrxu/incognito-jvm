@@ -48,9 +48,10 @@ final class SpanishDetector implements Detector {
     private static final String NIE = "[xyz][- ]?" + DIGIT + "{7}[- ]?" + LETTER;
     private static final String MARK = "(?:n" + U + "m(?:ero)?\\.?|nro\\.?|n\\.?[º°]|no\\.?)";
     private static final String NUMBER_OF = MARK + JOIN + "(?:de" + JOIN + ")?";
-    private static final String HOLDER = GAP + "(?:del|de" + GAP + "la)" + GAP
-            + alternatives("titular", "solicitante", "paciente", "client[ea]", "beneficiari[oa]", "asegurad[oa]",
-                    "compareciente", "menor", "niñ[oa]");
+    private static final String HOLDER_OF = GAP + "(?:del|de" + GAP + "la)" + GAP;
+    private static final String HOLDER = HOLDER_OF
+            + alternatives("titular(?:" + GAP + "de(?:" + GAP + "la)?" + GAP + "cuenta)?", "solicitante", "paciente",
+                    "client[ea]", "beneficiari[oa]", "asegurad[oa]", "compareciente", "menor", "niñ[oa]");
     private static final String OPTIONAL_HOLDER = "(?:" + HOLDER + ")?";
 
     // Both "RUN chileno del paciente" and "RUN del paciente chileno" retain the RUN format.
@@ -61,12 +62,15 @@ final class SpanishDetector implements Detector {
 
     private static final String DNI_LABEL = qualified(DNI, "(?:argentin[oa]|espa[ñn]ola?)")
             + "(?:" + SPACE + "/" + SPACE + "nie)?(?:," + GAP + "el)?";
+    private static final String DNI_DETAIL = "(?:" + GAP + "del?(?:" + GAP + "la)?" + GAP + "\\p{L}{2,32}+){0,2}";
     private static final String PERUVIAN_DNI = DNI + JOIN + "peruano" + OPTIONAL_HOLDER;
     private static final String ECUADORIAN_CEDULA = "c" + E + "dula" + JOIN + "ecuatoriana"
             + "(?: de (?:ciudadan" + I + "a|identidad))?" + OPTIONAL_HOLDER;
     private static final String RFC = "rfc(?:" + JOIN + "(?:del|de(?:" + JOIN + "la)?)" + JOIN
             + "(?:titular|solicitante|client[ea]))?";
-    private static final String RUT = qualified("r\\.?u\\.?[tn]\\.?", "chilen[oa]");
+    // "Rut del Niño" can be a name. Require a separator before a bare number in this case.
+    private static final String RUT = "(?!(?-i:Rut)" + HOLDER_OF + "(?-i:" + NameFields.NAME_PART + ")" + GAP + DIGIT + ")"
+            + qualified("r\\.?u\\.?[tn]\\.?", "chilen[oa]");
     private static final String CUIT = "c\\.?u\\.?i\\.?[tl]\\.?";
     private static final String ELECTOR = "clave" + JOIN + "de" + JOIN + "elector(?:" + JOIN + "mexicana)?";
     private static final String ELECTOR_NUMBER = LETTER + "{6}" + DIGIT + "{8}[hmx*•]" + DIGIT + "{3}";
@@ -76,7 +80,9 @@ final class SpanishDetector implements Detector {
             + "|documento de identidad|" + NUMBER_OF + "documento)", "uruguaya");
     private static final String CEDULA_NUMBER = "(?:[ve]-?)?(?:" + DIGIT + "{1,3}(?:[.\\h]" + DIGIT
             + "{3}){2,3}(?:-" + DIGIT + ")?|" + DIGIT + "{3}-" + DIGIT + "{7}-" + DIGIT + "|" + DIGIT + "{6,11})";
-    private static final String PASSPORT_CUE = "(?:" + NUMBER_OF + ")?pasaporte"
+    private static final String PRESENTED = GAP + "presentado en (?:el |la )?(?:registro|recepci" + O
+            + "n|ventanilla|frontera|aduana)(?: del \\p{L}{2,32}+)?";
+    private static final String PASSPORT_CUE = "(?:" + NUMBER_OF + ")?pasaporte(?:" + PRESENTED + ")?"
             + "(?: (?:nuevo|anterior|espa[ñn]ol|chileno|argentino|mexicano|peruano|colombiano))?"
             + "(?:\\." + GAP + "el n" + U + "mero correcto es)?";
     private static final String PASSPORT = "(?:" + LETTER + "{1,3}-?" + DIGIT + "{5,9}|(?-i:[A-Z]{1,3})"
@@ -84,15 +90,23 @@ final class SpanishDetector implements Detector {
     private static final String NUMBER_VALUE = "(?:" + VALUE + "(?:" + MARK + SPACE + "[:=#]?" + SPACE
             + ")?|#" + SPACE + ")";
 
+    // On printed forms the caption can follow a value. Anchor to a line or table cell,
+    // so a reference or appointment before a new field cannot become its value.
+    private static final String CELL_START = "(?:^|(?<=[|;\\v]))" + SPACE;
+    private static final String CELL_END = "(?=\\.?" + SPACE + "(?:$|[|;\\v]))";
+
     private static final String MONTH = "(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|sep?tiembre|"
             + "octubre|noviembre|diciembre)";
     private static final String BIRTH_VERB = "(?:nac" + I + "|naci" + O + ")";
     private static final String BIRTH_FIELD = "(?:fecha" + JOIN + "|f\\." + SPACE + ")(?:de" + JOIN
             + ")?(?:nacimiento|nac\\.?)";
+    private static final String DATE_HINT = "(?:" + GAP + "(?:dd/mm/aaaa|dd-mm-aaaa|dd\\.mm\\.aaaa|aaaa-mm-dd"
+            + "|d" + I + "a/mes/año|año/mes/d" + I + "a))?";
     // "Nac." can also mean "nacional", as in "entrega nac. 02/05/2026".
     private static final String BIRTH_NOUN = alternatives("(?:" + BIRTH_FIELD + "|nacimiento)" + OPTIONAL_HOLDER,
-            "nac\\.(?:" + HOLDER + "|(?=" + FIELD + "))");
-    private static final String BIRTH = alternatives(BIRTH_NOUN, BIRTH_VERB, "nacid[oa]");
+            "nac\\." + HOLDER) + DATE_HINT;
+    private static final String BIRTH = alternatives(BIRTH_NOUN, BIRTH_VERB, "nacid[oa]",
+            CELL_START + "nac\\.(?=" + FIELD + ")");
     private static final String FILLED_BIRTH = BIRTH_FIELD + "[»”\"']" + GAP
             + "(?:puse|anot" + E + "|escrib" + I + "|indiqu" + E + ")(?:" + GAP + "el)?" + AFTER_VERB;
     private static final String WRITTEN_DATE = "(?:\\d{1,2}|primero)" + GAP + "de" + GAP + MONTH
@@ -103,12 +117,7 @@ final class SpanishDetector implements Detector {
     private static final String BIRTH_LABEL = "(?:" + BIRTH_VERB + ANSWER + "|" + FILLED_BIRTH + "|" + BIRTH
             + "(?:" + GAP + "corregida|,?" + GAP + "(?:debe|tendr" + I + "a que) decir)?" + VALUE + ")";
 
-    // On printed forms the caption can follow a value. Anchor to a line or table cell,
-    // so a reference or appointment before a new field cannot become its value.
-    private static final String CELL_START = "(?:^|(?<=[|;\\v]))" + SPACE;
-    private static final String CELL_END = "(?=\\.?" + SPACE + "(?:$|[|;\\v]))";
     private static final String BIRTH_DATE = "(" + BirthDateDetector.NUMERIC + "|" + WRITTEN_DATE + ")";
-    private static final String DATE_HINT = "(?=" + GAP + "(?:d" + I + "a|mes|año|dd|mm|aaaa)[./-])";
 
     private static final String NAME = "(?:nombres?(?:" + JOIN + "(?:completos?|y" + JOIN + "apellidos?"
             + "|del" + JOIN + "(?:cliente|paciente|titular|solicitante)))?|apellidos?(?:" + JOIN + "[pm]aterno)?)";
@@ -140,14 +149,16 @@ final class SpanishDetector implements Detector {
             + "|(?<!(?:del?|al)" + GAP + ")(?:" + ROLE + "|contacto|firma(?:" + JOIN + "aclarada)?)"
             + "|(?:atendid[oa]|firmado)" + JOIN + "por)";
 
-    private static final String PHONE_LABEL = "(?:" + PHONE + "|cel\\.?|tlf(?:no)?\\.?|tel" + E + "f\\.?"
+    private static final String PHONE_NOUN = "(?:tel" + E + "fono|celular|m" + O + "vil)";
+    private static final String CALLBACK = PHONE_NOUN + GAP + "para (?:llamar|contactar|devolver la llamada)";
+    private static final String PHONE_LABEL = "(?:" + PHONE + "|" + CALLBACK + "|cel\\.?|tlf(?:no)?\\.?|tel" + E + "f\\.?"
             + "|" + NUMBER_OF + "(?:tel" + E + "fono|contacto)|whatsapp al|marca el"
             + "|(?:ll" + A + "m(?:e|ar(?:me|nos)?)|escr" + I + "beme|cont" + A + "cta(?:r?me)?"
             + "|comun" + I + "cate) (?:al|a))";
 
-    private static final String PHONE_CAPTION = "(?:tel" + E + "fono|celular|m" + O + "vil)"
-            + alternatives(OPTIONAL_HOLDER + CELL_END, GAP + "para (?:llamar|contactar|devolver la llamada)"
-                    + "(?:" + CELL_END + "|(?=,))");
+    private static final String CAPTION_PLACE = "(?:" + COMMA + "(?-i:" + NameFields.NAME_PART
+            + "(?:" + GAP + NameFields.NAME_PART + "){0,2}+))?";
+    private static final String PHONE_CAPTION = alternatives(PHONE_NOUN + OPTIONAL_HOLDER, CALLBACK + CAPTION_PLACE);
 
     // In copied forms a number label may follow a name or city with no line break.
     // Require a field separator or a plausible value after it so "Rut" remains a possible name.
@@ -410,10 +421,10 @@ final class SpanishDetector implements Detector {
     }
 
     private static String international(String prefixes, String number) {
-        // Look for a subscriber digit within 11 positions plus separators, before any schedule.
-        String visible = "(?=(?:[x*•.()-]|(?!" + SCHEDULE + ")\\h){0,54}+\\d)";
+        // Group 1 covers the whole value. Each international alternative captures just
+        // its subscriber number, so neither a country code nor a later field counts as a digit.
         String code = "(?:" + prefixes + ")";
-        return "(?:(?:\\+|00)" + code + "|\\(\\+" + code + "\\))" + PHONE_SEP + visible + number;
+        return "(?:(?:\\+|00)" + code + "|\\(\\+" + code + "\\))" + PHONE_SEP + "(" + number + ")";
     }
 
     private static final String INTERNATIONAL_PHONE = "(?:" + String.join("|",
@@ -431,7 +442,7 @@ final class SpanishDetector implements Detector {
     }
 
     private static Detector captioned(String type, String value, String caption) {
-        return numericMatch(type, CELL_START, value, GAP + caption);
+        return numericMatch(type, CELL_START, value, GAP + caption + CELL_END);
     }
 
     private static Detector numericMatch(String type, String before, String value, String after) {
@@ -444,7 +455,7 @@ final class SpanishDetector implements Detector {
             var hits = new ArrayList<Hit>();
             do {
                 var hit = new Hit(type, matcher.start(1), numberEnd(text, matcher));
-                if (hasDigit(text, hit)) {
+                if (hasDigit(text, matcher, hit.end())) {
                     hits.add(hit);
                 }
             } while (matcher.find());
@@ -466,8 +477,15 @@ final class SpanishDetector implements Detector {
         return end;
     }
 
-    private static boolean hasDigit(String text, Hit hit) {
-        for (int i = hit.start(); i < hit.end(); i++) {
+    private static boolean hasDigit(String text, Matcher match, int end) {
+        int start = match.start(1);
+        for (int group = 2; group <= match.groupCount(); group++) {
+            if (match.start(group) >= 0) {
+                start = match.start(group);
+                break;
+            }
+        }
+        for (int i = start; i < end; i++) {
             if (Character.isDigit(text.charAt(i))) {
                 return true;
             }
@@ -491,11 +509,10 @@ final class SpanishDetector implements Detector {
             number("DOCUMENT", ELECTOR, ELECTOR_NUMBER),
             number("DOCUMENT", RFC, "(?:" + RFC_LETTER + "|[*•]){3,4}" + DIGIT + "{6}[a-z0-9*•]{3}"),
             number("PASSPORT", PASSPORT_CUE, PASSPORT),
-            captioned("DOCUMENT", EIGHT + "-?" + LETTER, DNI + alternatives(CELL_END,
-                    HOLDER + alternatives(CELL_END, "(?=" + GAP + "del?" + GAP + "\\p{L})"))),
+            captioned("DOCUMENT", EIGHT + "-?" + LETTER, DNI + "(?:" + HOLDER + DNI_DETAIL + ")?"),
             // A detached prefix in this order may itself be a label, e.g. "REF 000000 Pasaporte".
             captioned("PASSPORT", "(?!" + LETTER + "{1,3}[-\\h])" + PASSPORT,
-                    "pasaporte" + alternatives(CELL_END, GAP + "presentado en" + GAP)),
+                    "pasaporte(?:" + PRESENTED + CAPTION_PLACE + ")?"),
             captioned("PHONE", LOCAL_PHONE, PHONE_CAPTION),
             numericMatch("PHONE", "(?=\\(?\\+)", INTERNATIONAL_PHONE),
             // Without a phone cue, a leading 00 can also belong to a public reference.
@@ -515,7 +532,7 @@ final class SpanishDetector implements Detector {
     private static final Detector RULES = Detector.combine(
             SpanishDetector::numbers,
             match("DATE_OF_BIRTH", BIRTH_LABEL + BIRTH_DATE + FIELD_END),
-            match("DATE_OF_BIRTH", CELL_START + BIRTH_DATE + GAP + BIRTH_NOUN + alternatives(CELL_END, DATE_HINT)),
+            match("DATE_OF_BIRTH", CELL_START + BIRTH_DATE + GAP + BIRTH_NOUN + CELL_END),
             SpanishDetector::people,
             SpanishDetector::addresses);
 

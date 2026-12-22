@@ -14,7 +14,7 @@ class SpanishPrintedFormTests {
         field("DATE_OF_BIRTH", "Fecha de nacimiento de la niña: ", "2 de junio de 2016");
         field("DATE_OF_BIRTH", "Nacimiento del asegurado ", "2000-05-02");
         field("DATE_OF_BIRTH", "Nac. del titular ", "02/05/1980");
-        field("DATE_OF_BIRTH", "Nac.: ", "02/05/1980");
+        field("DATE_OF_BIRTH", "| Nac.: ", "02/05/1980");
         expect("Nacimiento del proyecto: 02/05/1980");
         expect("Fecha de alta del paciente: 02/05/1980");
         expect("Nac. del titular, cita 02/05/1980");
@@ -105,6 +105,71 @@ class SpanishPrintedFormTests {
         expect("000 000 003 Móvil: 000 000 004", new Detector.Hit("PHONE", 19, 30));
         expect("000 000 003 Teléfono de la sede: ______");
         expect("000 000 003 Tel. 000 000 004", new Detector.Hit("PHONE", 17, 28));
+    }
+
+    @Test
+    void requiresACompleteDateFormatAndGivesTheFollowingValuePriority() {
+        String label = "03/04/2026 Fecha de nacimiento DD/MM/AAAA";
+        expect(label + ": 03/04/1990", new Detector.Hit("DATE_OF_BIRTH", label.length() + 2, label.length() + 12));
+        expect(label, new Detector.Hit("DATE_OF_BIRTH", 0, 10));
+        field("DATE_OF_BIRTH", "Fecha de nacimiento Día/Mes/Año: ", "03/04/1990");
+        field("DATE_OF_BIRTH", "Nacimiento del menor AAAA-MM-DD ", "1990-04-03");
+        expect("03/04/2026 Fecha de nacimiento DD/");
+        expect("03/04/2026 Fecha de nacimiento DD/MM/AAAA pendiente");
+        expect("03/04/2026 Nac. del paciente Día/mes/turno");
+    }
+
+    @Test
+    void requiresASelfContainedFieldForUnqualifiedNac() {
+        expect("Fecha de entrega nac.: 02/05/2026");
+        expect("Envío NAC. = 03/05/2026");
+        expect("Fecha de salida nac.: 02/05/2026");
+        expect("Nac.: 02/05/1980", new Detector.Hit("DATE_OF_BIRTH", 6, 16));
+        expect("Ficha | Nac.: 02/05/1980", new Detector.Hit("DATE_OF_BIRTH", 14, 24));
+    }
+
+    @Test
+    void requiresAVisibleSubscriberDigitInsideThePhoneSpan() {
+        expect("(+506) **** **** 1");
+        expect("+34 xxx xxx xxx 1");
+        expect("Móvil: 00506 **** **** 1");
+        expect("Teléfono: (+52) (**) ****-**** 2");
+        expect("+54 (**) ****-**** 9 a 18");
+        field("PHONE", "Móvil: ", "(+506) **** ***1");
+        field("PHONE", "Móvil: ", "00506 **** ***1");
+        field("PHONE", "Móvil: ", "+34 1xx xxx xxx");
+    }
+
+    @Test
+    void keepsTitleCaseRutAndACapitalizedFamilyNameWithoutAFieldSeparator() {
+        expect("Nombre: Rut del Niño 00000000", new Detector.Hit("PERSON", 8, 20));
+        expect("Nombre: Ana Rut del Niño 00000000", new Detector.Hit("PERSON", 8, 24));
+        field("DOCUMENT", "Rut del Niño: ", "00000000");
+        field("DOCUMENT", "RUT del Niño ", "00000000");
+        field("DOCUMENT", "Rut del paciente ", "00000000");
+    }
+
+    @Test
+    void rejectsAnEarlierDniWhenTheQualifiedCaptionHasItsOwnNumber() {
+        String label = "00000000Z DNI del titular de cuenta: ";
+        expect(label + "00000001Z", new Detector.Hit("DOCUMENT", label.length(), label.length() + 9));
+        field("DOCUMENT", "DNI de la titular de la cuenta: ", "00000002Z");
+        expect("00000000Z DNI del titular de prueba: pendiente");
+        expect("00000000Z DNI del titular de la cuenta 00000003A",
+                new Detector.Hit("DOCUMENT", 39, 48));
+        expect("00000000Z DNI del titular de la cuenta", new Detector.Hit("DOCUMENT", 0, 9));
+    }
+
+    @Test
+    void requiresTheWholePassportOrCallbackCaptionBeforeTakingAnEarlierNumber() {
+        String label = "000000001 Pasaporte presentado en el registro: ";
+        expect(label + "ZZ000004", new Detector.Hit("PASSPORT", label.length(), label.length() + 8));
+        expect("000000001 Pasaporte presentado en recepción del hotel, Villa Luz", new Detector.Hit("PASSPORT", 0, 9));
+        expect("000000001 Pasaporte presentado en 2024");
+        expect("000 000 001 Teléfono para llamar, 24 horas");
+        String callback = "000 000 001 Teléfono para llamar: ";
+        expect(callback + "000 000 002", new Detector.Hit("PHONE", callback.length(), callback.length() + 11));
+        expect("000 000 001 Teléfono para llamar, Villa Luz", new Detector.Hit("PHONE", 0, 11));
     }
 
     private void field(String type, String label, String value) {
