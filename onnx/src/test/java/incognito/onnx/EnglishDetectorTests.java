@@ -20,6 +20,22 @@ class EnglishDetectorTests {
 
     @Test
     @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
+    void recognizesInventoryMarkingsAndDelimitedFields() {
+        try (var detector = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
+            for (var text : List.of("The pump marked 000-47-2385.",
+                    "Box of parts (catalog no. 014859372), unopened.",
+                    "Stock item 00-1826745 — replacement fuse.")) {
+                assertThat(detector.detect(text)).as(text).isEmpty();
+            }
+            assertThat(detector.detect("The pump marked 000-47-2385. That is an SSN."))
+                    .contains(new Hit("SSN", 16, 27));
+            assertThat(detector.detect("The pump marked 415-555-0117."))
+                    .contains(new Hit("PHONE", 16, 28));
+        }
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
     void recognizesEquipmentLabelsInProseButKeepsPrivateSerialsAndPhones() {
         try (var detector = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
             for (var text : List.of("The forklift asset tag 000-19-6748 is on the left.",
