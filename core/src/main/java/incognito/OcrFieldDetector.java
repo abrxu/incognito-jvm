@@ -56,7 +56,9 @@ final class OcrFieldDetector implements Detector {
                 .collect(Collectors.joining("|"));
         String next = FIELDS.stream().map(Field::cue).collect(Collectors.joining("|"));
         String boundary = "(?:(?![\\p{L}\\p{M}\\p{N}_]|-[\\p{L}\\p{N}])|(?=(?iu:" + next + ")))";
-        return Pattern.compile("(?:\\b|\\G|(?=\\+))(?:" + fields + ")" + boundary);
+        // All labels start with a letter (or OCR '1' for 'l'). Skip expensive alternatives
+        // after a word and within numeric values, except for the explicit international cue.
+        return Pattern.compile("(?=[\\p{L}1+])(?:\\b|\\G|(?=\\+))(?:" + fields + ")" + boundary);
     }
 
     // Count actual digits within each value. An unlabeled phone needs stronger evidence.

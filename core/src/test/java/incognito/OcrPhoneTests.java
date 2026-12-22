@@ -229,7 +229,8 @@ class OcrPhoneTests {
             }
         }
         String command = "Call 2O9 555 1234";
-        for (String count : List.of(" 1 time per day", " 1 time.", " 2 times daily", " 2 vezes por dia")) {
+        for (String count : List.of(" 1 time per day", " 1 time today", " 1 time only", " 1 time.",
+                " 2 times daily", " 2 vezes por dia")) {
             assertThat(DetectionProfile.PERFORMANCE.detector(null).detect(command + count))
                     .as(count).containsExactly(new Detector.Hit("PHONE", 5, command.length()));
         }
