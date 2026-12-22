@@ -20,10 +20,27 @@ class EnglishDetectorTests {
 
     @Test
     @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
+    void keepsMarkedNumbersWhenAnotherFieldSignalsPrivateUse() {
+        try (var detector = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
+            for (var text : List.of("Student ID on the laptop marked 000-47-2385.",
+                    "The drill marked 000-47-2385. The SSA number is the same.",
+                    "The pump marked 000-47-2385.\nThat is the E.I.N.",
+                    "The pump marked 000-47-2385. That is Mara’s number.")) {
+                int start = text.indexOf("000");
+                assertThat(detector.detect(text)).as(text).contains(new Hit("SSN", start, start + 11));
+            }
+        }
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
     void recognizesInventoryMarkingsAndDelimitedFields() {
         try (var detector = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
             for (var text : List.of("The pump marked 000-47-2385.",
                     "Box of parts (catalog no. 014859372), unopened.",
+                    "The accessory is indexed under part 000-47-2385.",
+                    "The motor in the shed bears serial number 000-47-2385.",
+                    "Part 000-47-2385 | qty: 4",
                     "Stock item 00-1826745 — replacement fuse.")) {
                 assertThat(detector.detect(text)).as(text).isEmpty();
             }
