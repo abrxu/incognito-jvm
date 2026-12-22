@@ -7,6 +7,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
@@ -63,8 +64,8 @@ class FieldSampleTests {
     @Test
     void rulesOnly() throws IOException {
         var rules = DetectionProfile.PERFORMANCE.detector(null);
-        PT.check("PERFORMANCE", rules, 23, 114, 9, new ScoreLimits(23, 3, 3, 34));
-        EN.check("PERFORMANCE", rules, 25, 81, 7, new ScoreLimits(25, 4, 3, 47));
+        PT.check("PERFORMANCE", rules, 25, 83, 7, new ScoreLimits(25, 3, 3, 34));
+        EN.check("PERFORMANCE", rules, 28, 48, 4, new ScoreLimits(28, 4, 3, 47));
     }
 
     @Test
@@ -82,7 +83,7 @@ class FieldSampleTests {
         PT.reportModel(directory, "model_int8.onnx");
         try (var model = new PtBrDetector(directory)) {
             for (var profile : List.of(DetectionProfile.BALANCED, DetectionProfile.STRICT)) {
-                PT.check(profile.name(), profile.detector(model), 26, 21, 6, new ScoreLimits(23, 19, 3, 48));
+                PT.check(profile.name(), profile.detector(model), 28, 16, 4, new ScoreLimits(25, 15, 3, 48));
             }
         }
     }
@@ -111,10 +112,16 @@ class FieldSampleTests {
                 ScoreLimits limits) throws IOException {
             var rows = Corpus.loadBracketed(ROOT, List.of(dataset));
             var scores = new Corpus.Scores();
+            // A new success on another row must not compensate for losing a protected phone.
+            var openPhones = openPhoneRows(profile);
             int incompleteWithHits = 0;
             for (var row : rows) {
                 var hits = detector.detect(row.text());
                 var mask = scores.add(row, hits, false);
+                if (spans.size() == 1 && spans.containsKey("PHONE") && !openPhones.contains(row.line())) {
+                    assertThat(mask.fullyCovered()).as("%s %s known phones", profile, row)
+                            .containsAll(row.expected());
+                }
                 if (!hits.isEmpty() && mask.exposedUnits() > 0) {
                     incompleteWithHits++;
                 }
@@ -134,6 +141,15 @@ class FieldSampleTests {
             assertThat(scores.exposedUnits).as("%s exposed units", suite).isLessThanOrEqualTo(maxExposed);
             assertThat(scores.leakedExamples).as("%s incomplete messages", suite).isLessThanOrEqualTo(maxIncomplete);
             limits.verify(suite, scores);
+        }
+
+        private Set<Integer> openPhoneRows(String profile) {
+            boolean rules = profile.equals("PERFORMANCE");
+            return switch (language) {
+                case "portuguese" -> rules ? Set.of(10, 23, 32, 39, 43, 44, 46) : Set.of(10, 32, 39, 46);
+                case "english" -> rules ? Set.of(14, 24, 33, 37) : Set.of();
+                default -> Set.of();
+            };
         }
 
         private static String bits(Corpus.Example row, Collection<Detector.Hit> matches) {

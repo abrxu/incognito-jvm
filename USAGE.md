@@ -150,7 +150,10 @@ CPF, CNPJ, CEP, SSN, phone and birth date fields. These rules require a supporte
 three digits in the value. They tolerate some letter substitutions such as `O` for `0` and `l` for `1`.
 [Scanned phones](core/src/test/java/incognito/OcrPhoneTests.java) can include spaces in the label,
 an international prefix and line breaks between groups. For example, in `Te1ef0ne: +55 (4I) 9 8765–43O1`,
-only the number is protected. Local numbers without an area code need punctuation before the final four digits.
+only the number is protected. A specific English phone cue also allows two groups of three and four
+characters separated by spaces, as in `Voicemail: 555 O1Z3`. Here `Z` can stand for `2`.
+Without a label, the OCR phone rule requires a clear `+55` or `+1` prefix, an area code, a separate
+final group of four characters and at least six actual digits across the number, as in `+1 (2O2) 555-O1Z3`.
 Other rules and models can also match unlabeled values. See the [OCR evaluation](onnx/evaluation/ocr/README.md)
 for missed values and false alarms.
 
