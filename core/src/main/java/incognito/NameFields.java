@@ -27,10 +27,11 @@ final class NameFields {
             + "(?:(?:legal|full)" + GAP + ")?name|nome" + GAP + "d[ao]" + GAP + "(?:produto|empresa))";
     private static final String LABEL_END = "\\b[\"']?" + SPACE + "[:=>]";
     // Adjacent form labels delimit a name even when a copied form loses its line breaks.
-    private static final String FIELD_LABEL = "(?iu:(?:" + NAME_FIELD + "|" + OTHER_NAME_FIELD
+    private static final String FIELD_LABEL = "(?iu:" + OcrFieldDetector.NEXT_FIELD
+            + "|(?:" + NAME_FIELD + "|" + OTHER_NAME_FIELD
             + "|(?:(?:e[- ]?)?mail|mailing|postal|home|billing|shipping|street|delivery)" + GAP + "address"
             + "|(?:phone|mobile|telephone|contact)" + GAP + "number"
-            + "|date\\h{1,4}of\\h{1,4}birth|birth\\h{1,4}date|data\\h{1,4}de\\h{1,4}nascimento"
+            + "|date\\h{1,4}of\\h{1,4}b[i1]rth|b[i1]rth\\h{1,4}date|data\\h{1,4}de\\h{1,4}nascimento"
             + "|n[úu]mero\\h{1,4}de\\h{1,4}(?:telefone|contato)|endere[çc]o\\h{1,4}de\\h{1,4}e[- ]?mail)" + LABEL_END + ")";
 
     // Require a personal field or the name on a record. "Company name" and "product name" are different cues.
