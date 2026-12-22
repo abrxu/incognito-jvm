@@ -179,6 +179,20 @@ class SpanishDetectorTests {
     }
 
     @Test
+    void recognizesShortBirthLabelsAndValuesTypedIntoNamedFields() {
+        assertValue("DATE_OF_BIRTH", "F. de nac.: ", "09/04/1990");
+        assertValue("DATE_OF_BIRTH", "Fecha nac. = ", "8 de junio de 1975");
+        assertValue("DATE_OF_BIRTH", "En «Fecha de nacimiento» puse ", "1990-05-04");
+        assertValue("DATE_OF_BIRTH", "En “F. de nacimiento” anoté el ", "01.02.1985");
+        assertValue("DATE_OF_BIRTH", "En \"Fecha de nac.\" escribí ", "2 de enero de 1987");
+        assertAdjacent("Titular: ", "PERSON", "Ana Sol", ".F. de nac.: ", "DATE_OF_BIRTH", "04/03/1988");
+        assertVisible("F. de entrega: 01/01/2026", "En «fecha de alta» puse 1990-05-04",
+                "Fecha de nacionalidad: 02/03/1990", "Entrega nac. 02/03/1990", "F. 10/02/1990",
+                "En «fecha de nacimiento» puse pendiente, cita el 04.07.2026",
+                "En «Fecha de nacimiento» puse\n1990-05-04", "F. de nac.: 10/01/199900");
+    }
+
+    @Test
     void recognizesLabeledCorrectionsAndRegionalDocumentFormats() {
         assertValue("DOCUMENT", "Cédula de identidad: ", "0.000.000-8");
         assertValue("DOCUMENT", "RUC de persona natural ", "10000000000");

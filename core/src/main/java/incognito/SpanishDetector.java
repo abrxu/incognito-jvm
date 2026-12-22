@@ -65,14 +65,17 @@ final class SpanishDetector implements Detector {
     private static final String MONTH = "(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|sep?tiembre|"
             + "octubre|noviembre|diciembre)";
     private static final String BIRTH_VERB = "(?:nac" + I + "|naci" + O + ")";
-    private static final String BIRTH = "(?:fecha" + JOIN + "(?:de" + JOIN + ")?nacimiento"
-            + "|nacimiento|" + BIRTH_VERB + "|nacid[oa])";
+    private static final String BIRTH_FIELD = "(?:fecha" + JOIN + "|f\\." + SPACE + ")(?:de" + JOIN
+            + ")?(?:nacimiento|nac\\.?)";
+    private static final String BIRTH = "(?:" + BIRTH_FIELD + "|nacimiento|" + BIRTH_VERB + "|nacid[oa])";
+    private static final String FILLED_BIRTH = BIRTH_FIELD + "[»”\"']" + GAP
+            + "(?:puse|anot" + E + "|escrib" + I + "|indiqu" + E + ")(?:" + GAP + "el)?" + AFTER_VERB;
     private static final String WRITTEN_DATE = "(?:\\d{1,2}|primero)" + GAP + "de" + GAP + MONTH
             + GAP + "(?:del?" + GAP + "\\d{4}|del" + GAP + "\\d{2})";
     // A short reply must directly follow the birth question, with no intervening appointment or delivery.
     private static final String ANSWER = "(?:" + GAP + "(?:la|el)" + GAP + "(?:beb[éea]|niñ[ao]|paciente))?"
             + "[?.]" + SPACE + "[—–-]?" + SPACE + "(?:fue" + GAP + ")?el" + GAP;
-    private static final String BIRTH_LABEL = "(?:" + BIRTH_VERB + ANSWER + "|" + BIRTH
+    private static final String BIRTH_LABEL = "(?:" + BIRTH_VERB + ANSWER + "|" + FILLED_BIRTH + "|" + BIRTH
             + "(?:" + GAP + "corregida|,?" + GAP + "(?:debe|tendr" + I + "a que) decir)?" + VALUE + ")";
 
     private static final String NAME = "(?:nombres?(?:" + JOIN + "(?:completos?|y" + JOIN + "apellidos?"
@@ -102,7 +105,8 @@ final class SpanishDetector implements Detector {
     private static final String PARTICLE = "(?:(?:del|de(?:" + GAP + "l[ao]s?)?)" + GAP + ")?";
 
     private static final String STREET = "(?:(?:calle|avenida|av(?:da)?\\.?|paseo|plaza|camino|carrera|pasaje"
-            + "|cra\\.?|cll\\.?|diagonal|transversal|jir" + O + "n|jr\\.?|bulevar|blvd\\.?|calzada)"
+            + "|cra\\.?|cll\\.?|diagonal|transversal|jir" + O + "n|jr\\.?|bulevar|blvd\\.?|calzada"
+            + "|privada(?=" + GAP + "del?" + GAP + "))"
             + GAP + "|c/" + SPACE + ")";
     private static final String COMMA = SPACE + "," + SPACE;
     private static final String SEPARATOR = "(?:" + COMMA + "|" + GAP + ")";
@@ -124,8 +128,13 @@ final class SpanishDetector implements Detector {
             + "|depto|dpto|departamento|apto|apartamento|int(?:erior)?)";
     private static final String FLOOR = "\\d{1,2}\\.?[ºª°](?:[a-z]|" + GAP + "(?-i:[A-Z])" + WORD_END + ")?+";
     private static final String ADDRESS_END = "(?:(?=\\." + NEXT_LABEL + ")|" + END + ")";
-    private static final String UNIT = "(?:" + UNIT_LABEL + "\\.?" + GAP + "(?:#" + SPACE + ")?"
-            + "(?:" + FLOOR + "|\\d{1,4}(?:-?[a-z])?|[a-z])|" + FLOOR + ")" + ADDRESS_END;
+    private static final String NUMBERED_UNIT = "(?:" + UNIT_LABEL + "\\.?" + GAP + "(?:#" + SPACE + ")?"
+            + "(?:" + FLOOR + "|\\d{1,4}(?:-?[a-z])?|[a-z])|bajo" + GAP + "(?:\\d{1,3}|(?-i:[A-Z]))|" + FLOOR + ")";
+    // A named tower needs a following apartment or floor. Keep notes about a building outside the value.
+    private static final String TOWER_PART = "(?!" + ADDRESS_LABEL + "|" + STREET + "|" + UNIT_LABEL + WORD_END
+            + ")" + STREET_PART;
+    private static final String TOWER = "torre" + GAP + TOWER_PART + "(?:" + GAP + TOWER_PART + "){0,3}+" + SEPARATOR;
+    private static final String UNIT = "(?:" + TOWER + ")?" + NUMBERED_UNIT + ADDRESS_END;
     private static final String STREET_PREFIX = streetPrefix(false);
     private static final String NEXT_STREET = STREET_PREFIX + "(?:" + MARKER + SPACE + ")?\\d";
     private static final Pattern ADDRESS = Pattern.compile("(?iu)" + START + STREET_PREFIX + HOUSE
@@ -156,7 +165,7 @@ final class SpanishDetector implements Detector {
             + "|destinatari[oa]|remitente|asesora?|agente|representante" + JOIN + "legal"
             + "|persona" + JOIN + "de" + JOIN + "contacto)";
     private static final String INVERTED_LABEL = "apellidos?" + COMMA + "nombres?";
-    private static final String RECEIPT = "(?:recibe|recebe)";
+    private static final String RECEIPT = "recibe";
     // A role can end a public label such as "Referencia de cliente" or "Servicio al cliente".
     private static final String PERSON_FIELD = "(?:" + NAME + "|(?:primer|segundo)" + JOIN + "(?:nombre|apellido)"
             + "|nombres?(?:" + JOIN + "completos?)?" + JOIN + "(?:del|de(?:" + JOIN + "la)?)"

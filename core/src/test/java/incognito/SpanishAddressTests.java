@@ -44,6 +44,22 @@ class SpanishAddressTests {
     }
 
     @Test
+    void includesGroundFloorsAndTowerNamesBeforeAnApartment() {
+        assertAddress("Avenida del Prado, 17, bajo B", ", junto al árbol.");
+        assertAddress("C/ Nube 23, bajo 2", ", no llamar.");
+        assertAddress("Privada de la Brisa 17, depto. 4", ". Gracias.");
+        assertAddress("Privada del Mirador 8", ", dejar en portería.");
+        assertAddress("Carrera 9 # 12-34, torre Costa Azul, apto. 301", ", dejar en recepción.");
+        assertAddress("Calle del Lago 2, Torre del Sol, piso 2, puerta B", ".");
+        assertAddress("Calle del Lago 2", ", torre cerrada por obras.");
+        assertAddress("Calle del Lago 2", ", torre Azul, entrega el viernes.");
+        assertAddress("Calle del Lago 2", ", bajo a las seis.");
+        assertAddress("Calle del Lago 2", ", bajo reserva.");
+        assertThat(spanish.detect("Red privada Versión 2, permiso vigente.")).isEmpty();
+        assertThat(spanish.detect("La torre Costa Azul, apto. 301")).isEmpty();
+    }
+
+    @Test
     void acceptsNumberedStreetsOnlyWithAHouseMarker() {
         assertAddress("Cra. 7A # 12B-34, torre 2 apto. 502, Barrio Nuevo, Villa Azul", ".");
         assertAddress("Calle 8 Sur No. 4-32, apartamento 7A", "; llamar al llegar.");

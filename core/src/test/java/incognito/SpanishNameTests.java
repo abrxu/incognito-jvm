@@ -68,7 +68,6 @@ class SpanishNameTests {
         person("Titular del documento: ", "Ana Luz", " Firma aclarada: sin datos");
         person("Firma aclarada: ", "M. de la Rosa", " Recibe: pendiente");
         person("Recibe: ", "Lía Peña", " Referencia ABC-37");
-        person("Recebe: ", "Luz Sol", ".");
         visible("Referencia de viajera: Ruta Azul", "El viajero recibe Luz Verde",
                 "Recibe: Plan Familiar", "Recibe: Viento Sur S.A.", "Firma aclarada: Firma Digital",
                 "Titular del documento: Empresa Nacional", "Viajero: Sin Asignar", "Recibe: Transferencia Bancaria",
