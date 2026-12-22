@@ -28,14 +28,41 @@ final class BirthDateDetector implements Detector {
     private static final String MONTH_NUMBER = "(?:" + UNIT + "|dez|onze|doze|0?[1-9]|1[0-2])";
     private static final String PORTUGUESE = PT_DAY + "(?: de " + PT_MONTH + "| do " + MONTH_NUMBER
             + ") de (?:" + YEAR + "|" + SPOKEN_YEAR + "|" + TWO_DIGITS + ")";
+    private static final String VALUE = "(?:" + NUMERIC + "|" + PORTUGUESE + "|" + ENGLISH + ")";
     private static final String JOIN = "(?:[_-]|\\h{1,4}+)?";
-    private static final String CUE = "(?:(?:(?:dia|data)" + JOIN + "(?:de" + JOIN + ")?)?nasc(?:imento)?|nasci|nascid[oa]|nasceu|"
-            + "nacid[oa]|anivers[áa]rio|birth" + JOIN + "date|date" + JOIN + "of" + JOIN + "birth|birthday|born|dob)";
+    // Qualify field labels with a person role, without skipping arbitrary words or another field.
+    private static final String PT_FIELD = "(?:(?:dia|data)" + JOIN + "(?:de" + JOIN + ")?)?nasc(?:im(?:ento)?|\\.)?"
+            + "(?:" + GAP + "d[ao]" + GAP + "(?:dependente|paciente|titular|segurad[ao]|benefici[áa]ri[ao]"
+            + "|pai|m[ãa]e|filh[ao]))?"
+            + "(?:" + GAP + "por" + GAP + "extenso)?";
+    private static final String EN_FIELD = "(?:b[i1]rth" + JOIN + "date|date" + JOIN + "of" + JOIN + "b[i1]rth|d\\.?o\\.?b\\.?)"
+            + "(?:" + GAP + "of" + GAP + "(?:the" + GAP + ")?(?:dependent|patient|insured|beneficiary|applicant"
+            + "|parent|mother|father|child|son|daughter))?";
+    private static final String TEMPLATE = SPACE + "\\((?:dd/mm/(?:aaaa|yyyy)|mm/dd/yyyy|(?:yyyy|aaaa)-mm-dd)\\)";
+    static final String FIELD = "(?:" + PT_FIELD + "|" + EN_FIELD + ")(?![\\p{L}\\p{M}\\p{N}_])(?:" + TEMPLATE + ")?";
+    static final String FORM_SEPARATOR = SPACE + "(?:\\.{2,64}+|;)" + SPACE;
+    private static final String CUE = "(?:" + FIELD + "|(?:nasci|nascid[oa]|nasceu|nacid[oa]|anivers[áa]rio|birthday|born)\\b)";
+    // A correction can refer back across sentences, but another date field takes precedence.
+    private static final String EN_DATE_KIND = "(?:issue|expiry|expiration|appointment|delivery)";
+    private static final String PT_DATE_KIND = "(?:emiss[ãa]o|expedi[çc][ãa]o|validade|vencimento|consulta|entrega)";
+    // "Appointment date" names a field, but "on the appointment form" just locates the DOB.
+    private static final String OTHER_DATE = "(?:[.,:;!?|]" + SPACE + "(?:issued|expiry|expiration|appointment|delivery|"
+            + PT_DATE_KIND + ")|(?<![\\p{L}\\p{M}])(?:" + EN_DATE_KIND + GAP + "date|date" + GAP + "of"
+            + GAP + EN_DATE_KIND + "|data" + GAP + "d[aeo]" + GAP + PT_DATE_KIND + "))(?![\\p{L}\\p{M}])";
+    private static final String CORRECTION = "(?:(?!" + OTHER_DATE + ")[^\\d\\v]){1,48}"
+            + "(?<![\\p{L}\\p{M}\\p{N}_])(?:it" + GAP + "should (?:be|read)|[oa]" + GAP + "corret[ao] [eé])"
+            + "|(?:(?!" + OTHER_DATE + ")[^\\d\\v.!?;]){1,48}(?:[.!?;]" + GAP + ")?"
+            + "\\b(?:should (?:be|read)|corrected to|corret[ao] [eé])";
     private static final String LINK = "(?:(?:\\h{1,4}+(?:de|da|do|dela|dele|el|foi|consta|como|teste|test|marquei|registrad[oa]|"
             + "correç[ãa]o|corrigid[ao]|correction|corrected|is|was|as|é|em|para|on|to)){0,4}"
-            + "|[^\\d\\r\\n]{1,48}\\b(?:should (?:be|read)|corrected to|corret[ao] [eé]))[\\h:=,#\"'>–—-]{1,8}+";
-    private static final Pattern LABELED = Pattern.compile("(?iu)\\b" + CUE + "\\b" + LINK
-            + "(" + NUMERIC + "|" + PORTUGUESE + "|" + ENGLISH + ")(?=T\\d{2}:|(?![\\p{L}\\d]))");
+            + "|" + CORRECTION + ")[\\h:=,#\"'>–—-]{1,8}+";
+    // A copied form can use a hyphen before a time or a neighboring field, e.g. "1978-SSN:".
+    private static final String NEXT_CELL = "-(?:\\d{1,2}[:h]\\d{2}|[\\p{L}.]{1,24}(?:" + GAP + "[\\p{L}.]{1,24}){0,2}"
+            + SPACE + "[:=])";
+    private static final String END = "(?=T\\d{2}:|" + NEXT_CELL + "|(?![\\p{L}\\p{M}\\p{N}_]|-[\\p{L}\\p{N}]))";
+    static final String NAME_BOUNDARY = FIELD + "(?=(?:" + LINK + "|" + FORM_SEPARATOR + ")" + VALUE + END + ")";
+    private static final Pattern LABELED = Pattern.compile("(?iu)\\b(?:" + CUE + LINK + "|" + FIELD + FORM_SEPARATOR + ")"
+            + "(" + VALUE + ")" + END);
 
     @Override
     public List<Hit> detect(String text) {

@@ -68,6 +68,12 @@ For forms, the field name matters. `Apellidos, nombres` allows surname-first ord
 give the detector context for a number. A block and lot can form part of an address, as in
 `Urb. Las Brisas, Mz. B Lt. 12, Lima`. A bare lot number can also refer to inventory.
 
+Some printed forms put the value first. For example, `Ficha | 1990-01-02 Fecha de nacimiento`
+and `00000003-A DNI del titular` have a value at the start of a line or cell and a caption
+with no value of its own. A reference such as `Folio 00000003-A DNI del titular` can belong
+to another field. When both sides contain a value, the Spanish rule prefers the one after
+the label. Test the actual reading order and separators produced by your OCR tool.
+
 A phone cue can be a field such as `telefono_movil` or a phrase such as `Puedes llamarme al`. With a cue, `0034 000 000 000` also matches. The `00` prefix alone can start a public reference, so the Spanish rules leave it visible without a cue. A following schedule such as `9 a 18` stays outside the phone span.
 
 For supported document, passport and phone formats, the rules accept `*`, `•` and `X` or `x` in place of individual digits. For example, `DNI: ***0000**` and `Cel: 000 *** 000` protect the complete values, including the masks. A shortened value or one with no visible digits can escape detection. Abbreviated labels such as `C.C.` can also introduce unrelated codes.
@@ -83,7 +89,8 @@ After improving the rules on these known examples, the [regression run](onnx/eva
 covered 68 of 90 values. On a [separate sample of 72 Spanish forms](onnx/evaluation/fields/README.md),
 that version covered 59 of 82 values. After adapting the rules to both samples, the opt-in
 covered 71 of 90 and 78 of 82 respectively. It still missed 17 names in the first sample
-and four in the second.
+and four in the second. On the [printed sample](onnx/evaluation/scans/README.md#checks-after-tuning),
+the updated rules cover 25 of 32 values in clean text, 20 in clear scans and 16 in reduced scans.
 Check your formats against full message templates before enabling dispatch.
 
 - The Spanish detector alone leaves `Lote 00000000Z`, `Nombre del producto: Luz Nueva` and `Fecha de entrega: 1991-01-02` visible. Other detectors can match those same messages, especially in `STRICT`.
