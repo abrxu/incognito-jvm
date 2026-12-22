@@ -187,6 +187,29 @@ class OcrSampleTests {
         assertThat(scores.exposedUnits).as("%s %s exposed", language, profile).isLessThanOrEqualTo(maxExposed);
     }
 
+    @Test
+    void allowsOnlyTheObservedProfileRowAndSpanForCpuDifferences() throws IOException {
+        var limits = new ScoreLimits(12, 7, 2, 40);
+        var pt = Corpus.loadBracketed(ROOT, List.of("portuguese"));
+        var en = Corpus.loadBracketed(ROOT, List.of("english"));
+        var address = List.of(new Detector.Hit("ADDRESS", 64, 80));
+        var ssn = List.of(new Detector.Hit("SSN", 66, 71));
+        assertThat(accountForCpuVariation(limits, pt.get(30), DetectionProfile.BALANCED, address))
+                .isEqualTo(new ScoreLimits(12, 7, 2, 47));
+        assertThat(accountForCpuVariation(limits, pt.get(30), DetectionProfile.STRICT, address)).isEqualTo(limits);
+        assertThat(accountForCpuVariation(limits, pt.get(30), DetectionProfile.BALANCED,
+                List.of(new Detector.Hit("ADDRESS", 63, 80)))).isEqualTo(limits);
+        for (var profile : List.of(DetectionProfile.BALANCED, DetectionProfile.STRICT)) {
+            assertThat(accountForCpuVariation(limits, en.get(6), profile, ssn))
+                    .isEqualTo(new ScoreLimits(12, 8, 2, 45));
+            assertThat(accountForCpuVariation(limits, en.get(5), profile, ssn)).isEqualTo(limits);
+            assertThat(accountForCpuVariation(limits, pt.get(6), profile, ssn)).isEqualTo(limits);
+            assertThat(accountForCpuVariation(limits, en.get(6), profile,
+                    List.of(new Detector.Hit("SSN", 66, 72)))).isEqualTo(limits);
+        }
+        assertThat(accountForCpuVariation(limits, en.get(6), DetectionProfile.PERFORMANCE, ssn)).isEqualTo(limits);
+    }
+
     // Keep raw scores intact. Allow only the observed extra public spans on the two frozen rows.
     private static ScoreLimits accountForCpuVariation(ScoreLimits limits, Corpus.Example row,
             DetectionProfile profile, List<Detector.Hit> hits) {
@@ -196,7 +219,8 @@ class OcrSampleTests {
             return new ScoreLimits(limits.minimumExact(), limits.maximumUnmatched(),
                     limits.maximumFalseAlarms(), limits.maximumExcess() + 7);
         }
-        if (profile != DetectionProfile.PERFORMANCE && row.dataset().equals("english") && row.line() == 7
+        if ((profile == DetectionProfile.BALANCED || profile == DetectionProfile.STRICT)
+                && row.dataset().equals("english") && row.line() == 7
                 && hits.contains(new Detector.Hit("SSN", 66, 71))) {
             return new ScoreLimits(limits.minimumExact(), limits.maximumUnmatched() + 1,
                     limits.maximumFalseAlarms(), limits.maximumExcess() + 5);
