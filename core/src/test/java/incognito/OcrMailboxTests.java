@@ -79,6 +79,7 @@ class OcrMailboxTests {
                 "E-mail: example.org", "E-mail: https://equipe_5.example.org", "Site: arquivo+inbox.org",
                 "E-mail: public_guide.org?view=all", "https://user@host test.", "ssh build@staging test",
                 "https://files.test/?email=public_guide.org", "https://files.test/path/email=public_guide.org",
+                "https://files.test/?contact-email=public_guide.org", "cmd --email=public_docs.org",
                 "E-mail: user@host test.md", "Email: https://user@host test.",
                 "E-mail: mail.service.org", "Email address: public_guide.pdf", "E-mail: list+files.org/index",
                 "E-mail: equipe+nome", "Lista: equipe_5oficina.com.br", "anexe a+ficha.org",

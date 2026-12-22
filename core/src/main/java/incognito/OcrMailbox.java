@@ -7,7 +7,8 @@ import incognito.Detector.Hit;
 
 /** Preserve observed mailbox spans when OCR loses a separator. Never reconstruct the missing text. */
 final class OcrMailbox {
-    private static final String START = "(?iu)(?<![/?&#.])\\b";
+    // Start at a field boundary. URL parameters and flags such as --email can hold public values.
+    private static final String START = "(?iu)(?<![^\\h\\v,;|\\[(])";
     private static final String LABEL = "(?:e[- ]?mail(?:\\h{1,4}address)?"
             + "|(?:endere[çc]o|correio)\\h{1,4}eletr[oô]nico)(?:\\h{1,4}(?:para|to|is|é))?";
     private static final String DELIVERY = "(?:(?:reply|send|write|forward)\\h{1,4}to"
