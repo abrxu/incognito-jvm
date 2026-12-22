@@ -98,6 +98,17 @@ class OcrMailboxTests {
             "'Buzón privado ', alba.surWcorreo.test",
             "'Correo personal: ', alba.surWcorreo.test",
             "'E-mail pessoal ', folha.sulWcaixa.org",
+            "'Conta pessoal ', arquivoQempresa.org",
+            "'Caixa de ', lia48Warquivo.org",
+            "'Caixa  de ', rio8Gempresa.net",
+            "'Conta de ', equipe.roxaQgrupo.net",
+            "'Buzón de ', luz17Gescuela.es",
+            "'Buzón de ', azuladoQempresa.net",
+            "'Correo ', archivoQempresa.org",
+            "'Caixa ', depositoQempresa.org",
+            "'Conta: profissional ', julia.rioGempresa.com.br",
+            "'Desde personal ', citaQoficina.es",
+            "'Desde privado: ', luz.azulGempresa.es",
             "'Email address for ', jo@office.org",
             "'Email address for ', jo@office org",
             "'Send to shared ', user@office org",
@@ -148,7 +159,14 @@ class OcrMailboxTests {
             "'Mensaje dirigido a «', copia.7b:Qescuela.org, '» por correo.'",
             "'Lo recibe ', agenda-9G%empresa.net, ' hasta el viernes.'",
             "'Desde ', turno-surGlago.es, ' nos mandan el recibo.'",
-            "'', boletinesWcentro.test, ' es la cuenta de la escuela.'"
+            "'', boletinesWcentro.test, ' es la cuenta de la escuela.'",
+            "'Te pido que reenvíes la copia a ', azul.rioQcorreo.red.es, '.'",
+            "'Las notas se reciben en ', librosGtienda.escuela.org, ' hasta mañana.'",
+            "'Debe remitirse a ', mesa-surGcontacto.grupo.org, '.'",
+            "'Enviad la lista a ', actas17Gcolegio test, ' sin demora.'",
+            "'El correo del grupo, ', pazGcorreo net, '.'",
+            "'Desde ', luz rGarchivo test, '.'",
+            "'El buzón de ', sol_norteempresa.net, ' está lleno.'"
     })
     void usesSpanishDeliveryEvidenceOnlyWhenEnabled(String prefix, String value, String suffix) {
         var profile = DetectionProfile.PERFORMANCE.detector(null);
@@ -166,6 +184,71 @@ class OcrMailboxTests {
             assertThat(result.text()).isEqualTo(prefix + token + suffix);
             assertThat(scope.restore(token, scope.referencesFor("EMAIL", value))).isEqualTo(value);
         }
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "'📧 ', linha+festivalGarte.museu.org, ' por favor.'",
+            "'Para os recibos ', nota_novaQcaixa.clube.net, '.'",
+            "'📬 ', luz+feiragpostal.net, '.'",
+            "'Contato ', aviso+turmagloja net, ' em cópia.'",
+            "'Encaminhe o recibo para ', ana+viawenvios.equipe.net, '.'",
+            "'Envia o arquivo pra ', solDcaixa org, ' antes da reunião.'",
+            "'Manda o resumo pra ', luQposto. net, '.'",
+            "'Escrever para ', jardimG sala.grupo.org, '.'",
+            "'Escreva para ', avisosQrecepcao.centro.grupo.org, '.'",
+            "'Resposta em ', recibos8Wcaixa.clube.net, '.'"
+    })
+    void recoversSubdomainsAndDisplacedDotsWhenTheMailboxHasStrongEvidence(
+            String prefix, String value, String suffix) {
+        assertScannedAddress(DetectionProfile.PERFORMANCE.detector(null), prefix, value, suffix);
+    }
+
+    @Test
+    void aRecognizedDottedSuffixEndsATaggedAddressBeforeAnotherSuffixWord() {
+        assertScannedAddress(DetectionProfile.PERFORMANCE.detector(null),
+                "Email: ", "nota+novaGcontato.empresa.org", " test.");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "Envia o resumo pra arquivo.museu.org",
+            "Envía a https://hojaQcorreo.red.org",
+            "Escribir a equipo.local.guia.es",
+            "Site: luzGguia.rede.org",
+            "Site: vendas-2026Gportal.rede.net",
+            "El correo del grupo, portalOnline.org",
+            "Site: versão+guia.net",
+            "Escreva para linkQarquivo.org/documento.pdf",
+            "Site: acessoQempresa.local test",
+            "Envia pra folhaQempresa.clube.rede.grupo.net",
+            "Nota: luz+feiragpostal.net.pdf"
+    })
+    void leavesDottedHostsAndFilePathsOutsideMailboxPermissions(String text) {
+        var detector = Detector.combine(DetectionProfile.PERFORMANCE.detector(null), Detector.spanish());
+        assertThat(detector.detect(text)).isEmpty();
+    }
+
+    @Test
+    void overlappingAccountAndTaggedMailboxRulesKeepTheSamePermission() {
+        String prefix = "📨 Desde personal ";
+        String value = "avisos+surQempresa.org";
+        var profile = DetectionProfile.PERFORMANCE.detector(null);
+        assertScannedAddress(profile, prefix, value, ".");
+        assertScannedAddress(Detector.spanish(), prefix, value, ".");
+        assertScannedAddress(Detector.combine(profile, Detector.spanish()), prefix, value, ".");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "Go to version2Guide.org",
+            "Acesse o portal em sales2024Dashboard.com",
+            "Navegue para loja2Online.com",
+            "Ir pra loja2Online.com"
+    })
+    void leavesNumberedPublicHostsVisibleAfterAPreposition(String text) {
+        var detector = Detector.combine(DetectionProfile.PERFORMANCE.detector(null), Detector.spanish());
+        assertThat(detector.detect(text)).isEmpty();
     }
 
     @Test

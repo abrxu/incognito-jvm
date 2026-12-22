@@ -164,7 +164,9 @@ and \`Send it to maya li@office org\`. More distinctive forms such as \`call@sit
 Adding \`Detector.spanish()\` enables cues such as \`Correo:\` and \`Buzón:\`. Restoration preserves the
 observed characters. With a delivery cue the rules can also recover some substitutions for `@`,
 as in `Escrever para propostasQarquivo.com.br`. A long lowercase string with an internal `g` can
-also match after a cue. Public domains can look like these forms, and ambiguous or unlabeled damage can be missed.
+also match after a cue. Tagged addresses such as `nota+novaGcontato.empresa.org` can match
+without a cue, including up to two extra dotted host labels. Public domains can look like these forms,
+and ambiguous or unlabeled damage can be missed.
 
 See the [registration](core/src/test/java/incognito/AlphanumericCnpjTests.java),
 [email](core/src/test/java/incognito/ObfuscationDetectorTests.java) and
