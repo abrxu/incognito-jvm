@@ -106,6 +106,16 @@ class SpanishAddressTests {
     }
 
     @Test
+    void includesHouseNumbersAfterAnUnpunctuatedPostalLocality() {
+        String town = "Calle Sol 12, 00001 Villa Azul";
+        for (String street : List.of("Calle La Plaza 12", "Calle José Carrera 12", "Plaza Mayor 15")) {
+            assertThat(spanish.detect(town + " " + street)).as(street).containsExactly(
+                    new Detector.Hit("ADDRESS", 0, town.length()),
+                    new Detector.Hit("ADDRESS", town.length() + 1, town.length() + 1 + street.length()));
+        }
+    }
+
+    @Test
     void preservesLabelsAfterAnIncompleteAddress() {
         String text = "Calle Brisa Teléfono 600 00 00 00";
         assertThat(spanish.detect(text)).containsExactly(
