@@ -33,6 +33,15 @@ class BalancedProfileTests {
     Pseudonymizer pseudonymizer;
 
     @Test
+    void leavesSpanishRulesOffByDefault() {
+        try (var scope = new Scope()) {
+            var result = pseudonymizer.protect(scope, "DNI: 12345678Z");
+            assertThat(result.tokens()).isEmpty();
+            assertThat(result.text()).isEqualTo("DNI: 12345678Z");
+        }
+    }
+
+    @Test
     void combinesTheApplicationDetectorWithBuiltInRules() {
         try (var scope = new Scope()) {
             var result = pseudonymizer.protect(scope, "Send Bluebird to demo@example.org.");
