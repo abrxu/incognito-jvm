@@ -44,6 +44,8 @@ abstract class WordPieceDetector implements Detector, AutoCloseable {
             environment = OrtEnvironment.getEnvironment();
             try (var options = new OrtSession.SessionOptions()) {
                 options.setIntraOpNumThreads(intraOpThreads);
+                // Avoid U8S8 saturation on AVX2/AVX-512 CPUs without VNNI.
+                options.addConfigEntry("session.x64quantprecision", "1");
                 session = environment.createSession(weights.toString(), options);
             }
         }

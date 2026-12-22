@@ -40,6 +40,9 @@ class IntakeTests {
     @EnabledIfSystemProperty(named = "incognito.ptbr.directory", matches = ".+")
     void portuguese() throws IOException {
         try (var model = new PtBrDetector(Path.of(System.getProperty("incognito.ptbr.directory")))) {
+            // U8S8 saturation on AVX2 used to lose the entire name before profile rules ran.
+            var reservation = Corpus.load(ROOT, List.of("portuguese")).getFirst();
+            assertThat(model.detect(reservation.text())).containsExactlyElementsOf(reservation.expected());
             check("portuguese", DetectionProfile.BALANCED, model, 40, 40, 0, new ScoreLimits(35, 5, 0, 0));
             check("portuguese", DetectionProfile.STRICT, model, 40, 40, 0, new ScoreLimits(35, 5, 0, 0));
         }
