@@ -98,6 +98,12 @@ PT-BR model-backed coverage stayed at 32/28/27. Among all 1,152 records, 17 gain
 and exact coverage, with no losses, increases in exposure or excess, or new control alarms.
 A birth label read as `Dos` remains ambiguous and the English rules missed that reduced line.
 
+Adding Spanish field captions, holder roles and contact cues (`1ff3873`) raised coverage
+with the Spanish rules from 15/10/9 to **25/20/16**. All 27 gains were exact. Among the
+1,152 records, no value lost coverage, exposure and excess never increased, and the
+Spanish rules still raised no alarms on the 16 controls per reading. The other profiles
+were unchanged. Half the values in reduced Spanish scans remain incompletely protected.
+
 ## Reproduce the detector comparison
 
 The [current checks](../../CHALLENGE.md#printed-ocr-evaluation) need no rendering tools.
