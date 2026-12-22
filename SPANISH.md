@@ -49,7 +49,7 @@ For framework configuration, see [Spring Boot](STARTER.md) and [Quarkus](QUARKUS
 | `PASSPORT` | A passport label followed by digits or a short letter prefix and digits. A space after the prefix requires uppercase letters | `Pasaporte número ZZZ000007` |
 | `DATE_OF_BIRTH` | Birth cues with numeric dates or Spanish month names and a four-digit year | `Nací el 7 de septiembre de 1991` |
 | `PHONE` | A phone cue and 8–11 digits including masked digits, or a supported international prefix and matching length | `Móvil: 600 00 00 00`, `+52 (55) 0000 0005` |
-| `ADDRESS` | A street type, capitalized street name and house number, or a numbered street with a # marker | `Calle de la Nube, 12, piso 3`, `Carrera 7 # 12-34` |
+| `ADDRESS` | A named street and house number, or a numbered street with a house marker. May include units, a labeled neighborhood, a postal code and a capitalized locality on the same line. Without a postal code, a locality needs a preceding comma and a clear ending. | `Calle de la Nube, 12, piso 3`, `Cra. 7A # 12-34, apto. 5, Barrio Azul, Villa Luz` |
 
 The international phone rule accepts `+34`, `+51`, `+52`, `+53`, `+54`, `+56`, `+57`, `+58`, `+502` through `+507`, `+591`, `+593`, `+595` and `+598`. The rules check shapes. They do not verify checksums, calendar validity, phone assignments or the existence of an address.
 
