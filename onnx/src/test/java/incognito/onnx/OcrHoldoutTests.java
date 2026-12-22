@@ -28,16 +28,16 @@ class OcrHoldoutTests {
 
     @Test
     void rulesOnly() throws IOException {
-        BATCH.check("portuguese", DetectionProfile.PERFORMANCE, null, 102, 38, 1018, new ScoreLimits(37, 10, 5, 63));
-        BATCH.check("english", DetectionProfile.PERFORMANCE, null, 85, 35, 614, new ScoreLimits(35, 14, 7, 86));
+        BATCH.check("portuguese", DetectionProfile.PERFORMANCE, null, 102, 45, 909, new ScoreLimits(44, 10, 5, 63));
+        BATCH.check("english", DetectionProfile.PERFORMANCE, null, 85, 36, 599, new ScoreLimits(36, 14, 7, 86));
     }
 
     @Test
     @EnabledIfSystemProperty(named = "incognito.ptbr.directory", matches = ".+")
     void portuguese() throws IOException {
         try (var model = new PtBrDetector(Path.of(System.getProperty("incognito.ptbr.directory")))) {
-            BATCH.check("portuguese", DetectionProfile.BALANCED, model, 102, 71, 120, new ScoreLimits(56, 121, 9, 127));
-            BATCH.check("portuguese", DetectionProfile.STRICT, model, 102, 72, 113, new ScoreLimits(53, 138, 14, 348));
+            BATCH.check("portuguese", DetectionProfile.BALANCED, model, 102, 76, 109, new ScoreLimits(63, 109, 9, 127));
+            BATCH.check("portuguese", DetectionProfile.STRICT, model, 102, 77, 102, new ScoreLimits(60, 126, 14, 348));
         }
     }
 
