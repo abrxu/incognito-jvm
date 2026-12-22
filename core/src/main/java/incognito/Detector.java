@@ -77,6 +77,14 @@ public interface Detector {
         };
     }
 
+    /**
+     * Additional Spanish field and contact rules. Combine with an existing detector
+     * to retain its coverage, including email addresses.
+     */
+    static Detector spanish() {
+        return SpanishDetector.INSTANCE;
+    }
+
     static Detector baseline() {
         var email = new RegexDetector("EMAIL", EmailPatterns.PLAIN, 1);
         var cpf = pattern("CPF", Pattern.compile("(?<![0-9])[0-9]{3}[.]?[0-9]{3}[.]?[0-9]{3}-?[0-9]{2}(?![0-9])"));

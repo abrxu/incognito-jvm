@@ -10,7 +10,7 @@ final class BirthDateDetector implements Detector {
     private static final String DAY = "\\d(?:" + SPACE + "\\d)?";
     private static final String YEAR = "\\d(?:" + SPACE + "\\d){3}";
     private static final String SEPARATOR = SPACE + "[-./]" + SPACE;
-    private static final String NUMERIC = "(?:" + YEAR + SEPARATOR + DAY + SEPARATOR + DAY
+    static final String NUMERIC = "(?:" + YEAR + SEPARATOR + DAY + SEPARATOR + DAY
             + "|" + DAY + SEPARATOR + DAY + SEPARATOR + YEAR + ")";
     private static final String EN_MONTH = "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|"
             + "jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?";
