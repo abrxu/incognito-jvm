@@ -15,18 +15,21 @@ final class OcrMailbox {
     // A short object can separate the delivery verb from the destination.
     private static final String OBJECT = "(?:\\h{1,4}+[\\p{L}\\p{M}]{1,20}+){0,5}?\\h{1,4}+";
     private static final String DELIVERY = "(?:(?:reply|send|sent|write|forward|forwarded)" + OBJECT + "to"
-            + "|(?:envi(?:e|ar)|mande|escreva|responda|segue|seguir)" + OBJECT + "(?:a|para))";
+            + "|(?:(?:re)?envi(?:e|ar)|mand(?:a|e|ar)|encaminh(?:e|ar)|escrev(?:a|er)|responda|segue|seguir)"
+            + OBJECT + "(?:a|pa?ra)|compartilh(?:a|e|ar)" + OBJECT + "com|(?:mensagem|c[oó]pia) para|aos cuidados de)";
     private static final String SPANISH_LABEL = "(?:correo(?:\\h{1,4}electr[oó]nico)?|buz[oó]n)"
             + "(?:\\h{1,4}(?:a|es))?";
-    private static final String SPANISH_DELIVERY = "(?:(?:env[ií](?:a|e|ar)|escr[ií]beme|remitir|responder"
-            + "|mandan?|llegar|llegue|van?)" + OBJECT + "a|compart(?:e|ir)" + OBJECT + "con)";
+    private static final String SPANISH_DELIVERY = "(?:(?:(?:re)?env[ií](?:as?|ás|e|ar)|escr[ií]b(?:e(?:me)?|ir)|remitir|responder"
+            + "|mandan?|llegar|llegue|van?|dirigid[oa]|a[ñn]adir|copia)" + OBJECT + "a"
+            + "|(?:compart(?:e|ir)|prueb(?:a|en))" + OBJECT + "con|recibe)";
     private static final String GAP = "(?:\\h{0,4}[:=]\\h{0,4}|\\h{1,4})['‘\"“(«]?";
     // A field qualifier may precede or follow the colon. Keep it out of a split local part.
     private static final String QUALIFIER = "(?:private|personal|work|business|primary|secondary|preferred"
             + "|shared|compartid[oa]|compartilhad[oa]|privad[oa]|particular|pessoal|principal|alternativ[oa]|profissional|laboral|institucional)";
     // A final word such as "com" or "test" can be prose. Limit continuations to a short list.
     private static final String END = "(?=\\h{0,4}(?:\\z|\\R|[,;|)\\]}>\"'’”»]|[.?!](?=\\s|\\z))"
-            + "|\\h{1,4}+(?:before|after|antes|depois|despu[eé]s|en|de)\\h)";
+            + "|\\h{1,4}+(?:before|after|antes|depois|despu[eé]s|en|de|em|com|para|que|quando|cuando|hasta|ainda"
+            + "|[ey]|al|nos|[—–]|é o endere[çc]o|es la cuenta)\\h)";
     private static final String SUFFIX = "(?:(?:com|org|edu|gov|net)(?:\\.br)?|mil|info|biz|io|dev|app|test)";
     private static final String SPACE = "\\h{1,3}+";
     private static final String DOT = "(?:\\.\\h{0,3}+|" + SPACE + ")";
@@ -42,8 +45,9 @@ final class OcrMailbox {
     private static final String MARKED = "[\\p{L}\\p{M}]{1,32}+[0-9._+-][\\p{L}\\p{M}0-9._+'’-]{0,31}";
     private static final String LOWER_HOST = "\\h{0,2}+(?-i:\\p{Ll})[\\p{L}0-9-]{1,61}+(?<!-)";
     private static final String CAPITAL = "(?-i:(?<=[\\p{Ll}0-9])[A-Z]{1,2})" + LOWER_HOST;
-    private static final String SYMBOL = "(?:\\p{Sc}|\\((?-i:[A-Z]{0,2}))" + LOWER_HOST;
-    private static final String DAMAGED = "(?:" + PART + SYMBOL
+    private static final String BROKEN_AT = "\\((?-i:[A-Z0-9'’]{0,2})";
+    private static final String SYMBOL = "(?:\\p{Sc}|" + BROKEN_AT + "|(?-i:[A-Z]['’:%]|['’]|[:%][A-Z]))" + LOWER_HOST;
+    private static final String DAMAGED = "(?:(?:" + FIRST + ")?" + PART + SYMBOL
             + "|(?:" + MARKED + "|" + FIRST + PART + ")" + CAPITAL + ")" + DOT;
 
     // Outside a field, require an intact '@' and displaced dot, an unmatched '(' in
@@ -52,7 +56,7 @@ final class OcrMailbox {
     private static final String NUMBERED = "\\p{L}[\\p{L}\\p{M}.-]{0,31}+[0-9]{1,5}+";
     private static final Pattern DISTINCT = Pattern.compile(START + "['‘\"“«]?("
             + "(?:\\p{L}" + EmailPatterns.LOCAL + "{0,63}+@" + HOST + "\\." + SPACE
-            + "|(?:" + PART + "\\((?-i:[A-Z]{0,2})" + LOWER_HOST + "|" + TAG + CAPITAL
+            + "|(?:" + PART + BROKEN_AT + LOWER_HOST + "|" + TAG + CAPITAL
             + "|" + NUMBERED + "(?-i:[A-Z]{2})" + LOWER_HOST + ")" + DOT + ")"
             + SUFFIX + ")" + END);
     private static final Pattern CLOSE = Pattern.compile("\\h{0,4}+\\)");
@@ -60,33 +64,59 @@ final class OcrMailbox {
     // With a mailbox label, also allow a lost '@' after a tag, or between digit and letter groups.
     private static final String LOST = "[\\p{L}0-9][\\p{L}\\p{M}0-9.-]{0,61}+"
             + "[+_][\\p{L}0-9][\\p{L}\\p{M}0-9.-]{2,62}\\.";
+    private static final String GLYPH = "(?-i:[GQOWD])";
+    // A lowercase substitution cannot be distinguished from a public host by case.
+    // Require a direct destination cue and a long local part or a separate tag.
+    private static final String DIRECTED = "(?:\\p{L}[\\p{L}0-9.-]{0,31}+\\+[\\p{L}0-9-]{5,62}+\\."
+            + "|(?-i:\\p{Ll}{4,32}[GQ]\\p{Ll}{4,32}+)\\."
+            + "|(?-i:\\p{Ll}{7,32}g\\p{Ll}{6,32}+)\\."
+            + "|\\p{L}{2,32}+" + SPACE + GLYPH + LOWER_HOST + "\\.)";
     private static final String LABELED = "(?:" + LOST
+            + "|\\p{L}{2,32}+" + SPACE + "[0-9]{1,5}+\\h{0,3}+\\p{L}{3,32}+\\."
             + "|\\p{L}{2,32}+\\.[0-9]{1,5}+\\p{L}{3,32}+\\."
             + "|\\p{L}{2,32}+[0-9]{1,5}+" + SPACE + "\\p{L}{3,32}+" + SPACE + ")";
 
     private static final Pattern STANDARD = fields(LABEL, DELIVERY, SUFFIX);
-    private static final Pattern SPANISH = fields(SPANISH_LABEL, SPANISH_DELIVERY,
-            "(?:" + SUFFIX + "|(?:(?:com|edu|gob|org|net)\\.)?(?:es|ar|cl|co|mx|pe|uy))");
+    private static final String SPANISH_SUFFIX = "(?:" + SUFFIX
+            + "|(?:(?:com|edu|gob|org|net)\\.)?(?:es|ar|cl|co|mx|pe|uy))";
+    private static final Pattern SPANISH = fields(SPANISH_LABEL, SPANISH_DELIVERY, SPANISH_SUFFIX);
+
+    // With only a destination preposition, require digits and a likely OCR substitution.
+    private static final Pattern NUMBERED_DESTINATION = Pattern.compile(START + "(?:em|para|pra|to)" + SPACE
+            + "(\\p{L}{2,32}+[0-9]{1,5}+" + GLYPH + LOWER_HOST + DOT + SUFFIX + ")" + END);
+    // A reference to an account can precede or follow the value. A weaker cue
+    // such as "desde" still requires a marked local part and a case transition.
+    private static final Pattern ACCOUNT = account("caixa|conta|endere[çc]o(?: novo)?|uso", "é o endere[çc]o", SUFFIX);
+    private static final Pattern SPANISH_ACCOUNT = account("desde|cuenta", "es la (?:cuenta|direcci[oó]n)", SPANISH_SUFFIX);
 
     private OcrMailbox() {}
 
     private static Pattern fields(String label, String delivery, String suffix) {
         // A consumed qualifier must not backtrack into the restoration permission.
         String separator = GAP + "(?:" + QUALIFIER + GAP + ")?+";
-        String field = label + separator;
-        return Pattern.compile(START + "(?:(?:" + label + "|" + delivery + ")" + separator
-                + "((?:(?:" + FIRST + ")?" + SPLIT + "|" + DAMAGED + ")" + suffix + ")"
+        String field = label + "(?:(?:\\h{1,4}+\\p{L}{1,20}+){1,5}(?=\\h{0,4}[:=]))?+" + separator;
+        String address = "(?:" + FIRST + ")?" + SPLIT + "|" + DAMAGED + "|" + DIRECTED;
+        return Pattern.compile(START + "(?:(?:" + field + "|" + delivery + separator + ")"
+                + "((?:" + address + ")" + suffix + ")"
                 + "|" + field + "(" + LABELED + suffix + "))" + END);
+    }
+
+    private static Pattern account(String before, String after, String suffix) {
+        return Pattern.compile(START + "(?:(?:" + before + ")" + GAP + "(" + DAMAGED + suffix + ")" + END
+                + "|(\\p{L}{4,32}" + GLYPH + LOWER_HOST + "\\." + suffix + ")(?=\\h{1,4}" + after + "\\b))");
     }
 
     static void collect(String text, List<Hit> hits) {
         collect(STANDARD, text, hits);
+        collect(ACCOUNT, text, hits);
+        collect(NUMBERED_DESTINATION, text, hits);
         collect(DISTINCT, text, hits);
     }
 
     static List<Hit> spanish(String text) {
         var hits = new ArrayList<Hit>();
         collect(SPANISH, text, hits);
+        collect(SPANISH_ACCOUNT, text, hits);
         return hits;
     }
 
