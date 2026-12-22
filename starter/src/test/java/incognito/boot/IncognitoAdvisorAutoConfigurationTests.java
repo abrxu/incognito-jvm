@@ -210,6 +210,29 @@ class IncognitoAdvisorAutoConfigurationTests {
     }
 
     @Test
+    void localAndGuardedProtectionAgreeWhenDniOverlapsBrazilianRg() {
+        String input = "DNI: 00000000X";
+        String expected = "DNI: <SENSITIVE:[0-9a-f]{32}>";
+        var reviewed = new ArrayList<String>();
+        enabled.withPropertyValues("incognito.pseudonymization.enabled=true",
+                        "incognito.profile=performance", "incognito.spanish.enabled=true")
+                .withBean(DispatchReview.class, () -> text -> {
+                    reviewed.add(text);
+                    return text.matches(expected);
+                })
+                .run(context -> {
+                    try (var scope = new Scope()) {
+                        var candidate = context.getBean(Pseudonymizer.class).protect(scope, input);
+                        assertThat(candidate.text()).matches(expected);
+                        assertThat(reviewed).isEmpty();
+                        assertThat(outbound).isEmpty();
+                    }
+                    context.getBean(ChatClient.Builder.class).build().prompt().user(input).call().content();
+                    assertThat(outbound).containsExactlyElementsOf(reviewed).singleElement().asString().matches(expected);
+                });
+    }
+
+    @Test
     void guardedAndLocalProtectionShareAdditiveConfiguredRules() {
         String expected = "<SENSITIVE:[0-9a-f]{32}> <LOT:[0-9a-f]{32}>";
         String input = "team/demo@example.org LOT-XYZ";
