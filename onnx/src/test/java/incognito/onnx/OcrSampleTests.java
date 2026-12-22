@@ -1,9 +1,11 @@
 package incognito.onnx;
 
 import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.text.Normalizer;
@@ -18,6 +20,7 @@ import java.util.regex.Pattern;
 
 import incognito.DetectionProfile;
 import incognito.Detector;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
@@ -74,8 +77,7 @@ class OcrSampleTests {
             var parts = sum.split("  ", 2);
             assertThat(parts).hasSize(2);
             listed.add(parts[1]);
-            var digest = MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(ROOT.resolve(parts[1])));
-            assertThat(HexFormat.of().formatHex(digest)).as(parts[1]).isEqualTo(parts[0]);
+            assertThat(sha256(ROOT.resolve(parts[1]))).as(parts[1]).isEqualTo(parts[0]);
         }
         assertThat(listed).hasSameSizeAs(sums).isEqualTo(FROZEN_FILES);
         for (String language : LANGUAGES) {
@@ -104,69 +106,59 @@ class OcrSampleTests {
         }
     }
 
-    @Test
-    @EnabledIfSystemProperty(named = "incognito.ocr.report", matches = "true")
-    void reportsFirstRun() throws Exception {
+    @BeforeAll
+    static void reportInputs() throws IOException, NoSuchAlgorithmException {
+        if (!Boolean.getBoolean("incognito.ocr.report")) {
+            return;
+        }
         System.out.printf("ocr revision=%s java=%s%n", System.getProperty("incognito.revision", "unrecorded"),
                 System.getProperty("java.runtime.version"));
         for (String file : FROZEN_FILES) {
-            var digest = MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(ROOT.resolve(file)));
-            System.out.printf("ocr input %s sha256=%s%n", file, HexFormat.of().formatHex(digest));
+            System.out.printf("ocr input %s sha256=%s%n", file, sha256(ROOT.resolve(file)));
         }
-        report("portuguese", "incognito.ptbr.directory", "model_int8.onnx");
-        report("english", "incognito.en.directory", "model_quantized.onnx");
+        reportWeights("portuguese", "incognito.ptbr.directory", "model_int8.onnx");
+        reportWeights("english", "incognito.en.directory", "model_quantized.onnx");
     }
 
-    private static void report(String language, String property, String weights)
+    private static void reportWeights(String language, String property, String weights)
             throws IOException, NoSuchAlgorithmException {
-        var rows = Corpus.loadBracketed(ROOT, List.of(language));
-        runProfile(language, DetectionProfile.PERFORMANCE, null, rows);
         String directory = System.getProperty(property);
         if (directory == null || directory.isBlank()) {
             System.out.printf("ocr %s model profiles skipped, set %s%n", language, property);
             return;
         }
-        var path = Path.of(directory);
-        var digest = MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(path.resolve(weights)));
-        System.out.printf("ocr %s weights=%s sha256=%s%n", language, weights, HexFormat.of().formatHex(digest));
-        if (language.equals("portuguese")) {
-            try (var model = new PtBrDetector(path)) {
-                runModelProfiles(language, model, rows);
-            }
-        }
-        else {
-            try (var model = new EnglishDetector(path)) {
-                runModelProfiles(language, model, rows);
-            }
-        }
+        System.out.printf("ocr %s weights=%s sha256=%s%n", language, weights, sha256(Path.of(directory, weights)));
     }
 
-    private static void runModelProfiles(String language, Detector model, List<Corpus.Example> rows) {
-        runProfile(language, DetectionProfile.BALANCED, model, rows);
-        runProfile(language, DetectionProfile.STRICT, model, rows);
+    private static String sha256(Path file) throws IOException, NoSuchAlgorithmException {
+        var digest = MessageDigest.getInstance("SHA-256");
+        try (var input = new DigestInputStream(Files.newInputStream(file), digest)) {
+            input.transferTo(OutputStream.nullOutputStream());
+        }
+        return HexFormat.of().formatHex(digest.digest());
     }
 
     @Test
-    void rulesOnlyProfileKeepsTheFirstRunFloor() throws IOException {
-        check("portuguese", DetectionProfile.PERFORMANCE, null, 60, 8, 825, new ScoreLimits(8, 7, 3, 55));
-        check("english", DetectionProfile.PERFORMANCE, null, 44, 7, 619, new ScoreLimits(7, 7, 4, 44));
+    void rulesOnlyProfileKeepsLabeledFieldCoverage() throws IOException {
+        check("portuguese", DetectionProfile.PERFORMANCE, null, 60, 32, 515, new ScoreLimits(32, 7, 3, 55));
+        check("english", DetectionProfile.PERFORMANCE, null, 44, 23, 431, new ScoreLimits(23, 7, 4, 44));
     }
 
     @Test
     @EnabledIfSystemProperty(named = "incognito.ptbr.directory", matches = ".+")
-    void portugueseModelKeepsTheFirstRunFloor() throws IOException {
+    void portugueseModelKeepsLabeledFieldCoverage() throws IOException {
         try (var model = new PtBrDetector(Path.of(System.getProperty("incognito.ptbr.directory")))) {
-            check("portuguese", DetectionProfile.BALANCED, model, 60, 43, 100, new ScoreLimits(29, 75, 7, 203));
-            check("portuguese", DetectionProfile.STRICT, model, 60, 43, 93, new ScoreLimits(27, 91, 10, 558));
+            check("portuguese", DetectionProfile.BALANCED, model, 60, 54, 44, new ScoreLimits(47, 36, 7, 203));
+            check("portuguese", DetectionProfile.STRICT, model, 60, 54, 37, new ScoreLimits(45, 52, 10, 558));
         }
     }
 
     @Test
     @EnabledIfSystemProperty(named = "incognito.en.directory", matches = ".+")
-    void englishModelKeepsTheFirstRunFloor() throws IOException {
+    void englishModelKeepsLabeledFieldCoverage() throws IOException {
         try (var model = new EnglishDetector(Path.of(System.getProperty("incognito.en.directory")))) {
-            check("english", DetectionProfile.BALANCED, model, 44, 30, 123, new ScoreLimits(22, 50, 9, 156));
-            check("english", DetectionProfile.STRICT, model, 44, 30, 123, new ScoreLimits(17, 139, 11, 1277));
+            check("english", DetectionProfile.BALANCED, model, 44, 36, 76, new ScoreLimits(29, 43, 9, 156));
+            check("english", DetectionProfile.STRICT, model, 44, 36, 76, new ScoreLimits(23, 133, 11, 1277));
         }
     }
 

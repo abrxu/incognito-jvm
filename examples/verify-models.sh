@@ -35,6 +35,8 @@ required = {
     'onnx': {
         'ChallengeTests.brazilianPortuguese', 'ChallengeTests.english',
         'IntakeTests.portuguese', 'IntakeTests.english',
+        'OcrSampleTests.portugueseModelKeepsLabeledFieldCoverage',
+        'OcrSampleTests.englishModelKeepsLabeledFieldCoverage',
         'ConversationHoldoutTests.comparesFreshAndRetainedStateOnTheSameInputs',
         'IdentityTurnsTests.portugueseWithAndWithoutBindings', 'IdentityTurnsTests.englishWithAndWithoutBindings',
     },

@@ -100,12 +100,32 @@ Unmatched predictions carried finer or different types that the frozen labels do
 (9 in PT-BR Balanced), SENSITIVE, PASSPORT, DRIVER_LICENSE and USERNAME. The frozen labels still count a
 passport, an identity card and a driver's license as `DOCUMENT`, as in the intake study.
 
+## Regression after adding labeled numeric fields
+
+The first measurement above informed the [field rules](../../../core/src/main/java/incognito/OcrFieldDetector.java).
+The same 96 rows now serve as regression tests. The input files, their digests and both models are unchanged.
+Microsoft OpenJDK 21.0.10 and 25.0.3 produced the same scores with two processors.
+
+| Language | Profile | TP / FP / FN | Precision | Recall | F1 | Fully covered | Partial / missed | Controls flagged | Exposed units | Excess units |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| PT-BR | Performance | 32 / 7 / 28 | 82.1% | 53.3% | 64.6% | 32/60 | 4 / 24 | 3/14 | 515/1138 | 55/2439 |
+| PT-BR | Balanced | 47 / 36 / 13 | 56.6% | 78.3% | 65.7% | 54/60 | 4 / 2 | 7/14 | 44/1138 | 203/2439 |
+| PT-BR | Strict | 45 / 52 / 15 | 46.4% | 75.0% | 57.3% | 54/60 | 4 / 2 | 10/14 | 37/1138 | 558/2439 |
+| EN | Performance | 23 / 7 / 21 | 76.7% | 52.3% | 62.2% | 23/44 | 3 / 18 | 4/14 | 431/813 | 44/3013 |
+| EN | Balanced | 29 / 43 / 15 | 40.3% | 65.9% | 50.0% | 36/44 | 5 / 3 | 9/14 | 76/813 | 156/3013 |
+| EN | Strict | 23 / 133 / 21 | 14.7% | 52.3% | 23.0% | 36/44 | 5 / 3 | 11/14 | 76/813 | 1277/3013 |
+
+The rules matched all 15 phones and 12 birth dates exactly. Controls flagged and excess units stayed
+unchanged in each language and profile. Balanced still left text exposed in 6 of 48 PT-BR rows and
+8 of 48 English rows. Six of those rows in each language also had a detection. Review the entire
+candidate before dispatch. An independent sample is needed to measure how well the rules generalize.
+
 ## Reproduce
 
 Run from the repository root after [running `./setup-models`](../../../ONNX.md#provision-once). The regular build
-checks the digests, the shape of the files, the cross-corpus duplicates and the rules-only floor above. The model
-profiles run when the paths are supplied. Later tuning results belong in a separate section and must not replace
-the first measurement.
+checks the digests, the shape of the files, the cross-corpus duplicates and the rules-only regression limits.
+The model profiles run when the paths are supplied. The report flag adds the input and weight digests to
+the scores printed by the tests. Use the frozen commit to reproduce the first measurement.
 
 ```sh
 models="$HOME/.cache/incognito/models"
