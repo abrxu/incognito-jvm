@@ -72,6 +72,21 @@ class PrintedBirthFieldTests {
     }
 
     @Test
+    void anUnderlinedDateMustNotExposeTheSurnameNascimento() {
+        for (String prefix : List.of("Surname: ", "Sobrenome: ")) {
+            for (String separator : List.of(" ............ ", " ")) {
+                String label = prefix + "Nascimento" + separator;
+                String text = label + "01/01/1998_ ";
+                for (var profile : DetectionProfile.values()) {
+                    assertThat(profile.detector(ignored -> List.of()).detect(text)).as("%s %s", profile, text)
+                            .containsExactly(new Detector.Hit("PERSON", prefix.length(), prefix.length() + 10),
+                                    new Detector.Hit("DATE_OF_BIRTH", label.length(), label.length() + 10));
+                }
+            }
+        }
+    }
+
+    @Test
     void keepsASurnameBeforeAnUnrelatedNumber() {
         String prefix = "Nome completo: ";
         for (String tail : List.of("300", "1ª via", "1.234,50", "212 912 3456", "OO/OO/OOOO", "03.12.2000kg",

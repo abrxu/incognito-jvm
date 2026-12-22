@@ -61,11 +61,11 @@ final class BirthDateDetector implements Detector {
             + SPACE + "[:=])";
     // OCR can leave the end of the printed underline attached to the date. Keep "_id" distinct.
     static final String UNDERLINE = "_{1,64}+(?=[\\h\\v]|\\z)";
-    private static final String END = "(?=T\\d{2}:|" + NEXT_CELL + "|" + UNDERLINE
-            + "|(?![\\p{L}\\p{M}\\p{N}_]|-[\\p{L}\\p{N}]))";
+    private static final String END = "(?=T\\d{2}:|" + NEXT_CELL + "|(?![\\p{L}\\p{M}\\p{N}_]|-[\\p{L}\\p{N}]))";
+    // Recognize the date without treating an underline as evidence against the surname Nascimento.
     static final String NAME_BOUNDARY = FIELD + "(?=(?:" + LINK + "|" + FORM_SEPARATOR + ")" + VALUE + END + ")";
     private static final Pattern LABELED = Pattern.compile("(?iu)\\b(?:" + CUE + LINK + "|" + FIELD + FORM_SEPARATOR + ")"
-            + "(" + VALUE + ")" + END);
+            + "(" + VALUE + ")(?:" + END + "|(?=" + UNDERLINE + "))");
 
     @Override
     public List<Hit> detect(String text) {
