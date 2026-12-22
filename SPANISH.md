@@ -2,6 +2,39 @@
 
 `Detector.spanish()` is an opt-in set of local rules in `incognito-core`. It recognizes selected fields and contact details used in Spain and Latin America. It needs no model files. The baseline and the three detection profiles keep their existing behavior.
 
+## Recognize Spanish names locally
+
+For names outside labeled fields, add `incognito-onnx` and run
+`./setup-models ner-es` once. Check cached files with
+`./setup-models --offline ner-es`. Both commands use a separate cache.
+The recommended two-model install and the framework switches below stay
+unchanged. Use the Java API to select this model explicitly.
+
+```java
+import incognito.DetectionProfile;
+import incognito.Detector;
+import incognito.onnx.SpanishDetector;
+import java.nio.file.Path;
+
+class SpanishNames {
+    public static void main(String[] args) {
+        var directory = Path.of(System.getProperty("user.home"), ".cache", "incognito", "models", "ner-es");
+        try (var model = new SpanishDetector(directory)) {
+            var detector = Detector.combine(DetectionProfile.BALANCED.detector(model), Detector.spanish());
+            var hits = detector.detect("Ayer hablé con Elena García en Madrid. DNI: 00000000T");
+            System.out.println(hits.size());
+        }
+    }
+}
+```
+
+The [Spanish BETO model](THIRD-PARTY.md#separately-provisioned-spanish-name-recognition)
+provides nine labels. The adapter keeps person predictions
+and baseline rules. It ignores the model's organization, location and miscellaneous labels.
+The separate Spanish rules handle selected identifiers and contacts. Results may
+include partial names, public names or misspelled text. Check the entire protected
+message before sending it. Reuse a model instance and close it at shutdown.
+
 ## Try it in plain Java
 
 Combine the rules with the detector you already use. This example keeps the profile's email coverage and adds two Spanish fields. The input is synthetic.
@@ -47,7 +80,7 @@ For an existing profile and local detector, use `Detector.combine(profile.detect
 
 Both switches default to `false`. Set the switch on the application that performs detection.
 Keep the usual profile, application rules and review policy. Balanced and Strict still require
-a local detector. There is no automatic language selection or Spanish model download.
+a local detector. These framework switches do not select a language or download the Spanish model.
 For a domain-specific identifier, see the [policy number example](examples/plain/LANGUAGES.md).
 
 ## What the rules recognize
