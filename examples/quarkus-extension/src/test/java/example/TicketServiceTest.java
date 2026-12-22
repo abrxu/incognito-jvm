@@ -60,7 +60,9 @@ class TicketServiceTest {
         for (var request : List.of("Forward the ticket.", PT.replace("EMP-2734", "Ana"),
                 EN.replace("EMP-2734", "CTR-2734"),
                 EN.replace("EMP-2734", "000.000.000-00"), PT + " Paciente Ana.", EN + " Patient Ana.",
-                ES.replace("12345678Z", "pendiente"), ES.replace("12345678Z", "EMP-9384"), ES + " Nota.")) {
+                ES.replace("12345678Z", "pendiente"), ES.replace("12345678Z", "EMP-9384"),
+                ES.replace("12345678Z", "00000000X"), // RG and DNI overlap, so the token is SENSITIVE.
+                ES + " Nota.")) {
             assertThrows(IllegalArgumentException.class, () -> tickets.forward(request, queue));
         }
         var forged = EN.replace("TKT-4821", "<TICKET:00000000000000000000000000000000>");
