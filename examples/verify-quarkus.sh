@@ -7,6 +7,15 @@ if [ "$#" -gt 1 ] || { [ "$#" -eq 1 ] && [ ! -d "$1" ]; }; then
 fi
 if [ "$#" -eq 1 ]; then
     models=$(CDPATH='' cd -- "$1" && pwd)
+    english=$models/pii-en
+    if [ ! -d "$english" ]; then
+        english=$models/pii-distilbert-en
+    fi
+    if [ ! -d "$models/pii-br" ] || [ ! -d "$english" ]; then
+        printf 'Expected pii-br and either pii-en or pii-distilbert-en under %s.\n' "$models" >&2
+        echo "Run ./setup-models and pass ~/.cache/incognito/models to use the default cache." >&2
+        exit 2
+    fi
 fi
 cd "$(dirname "$0")/.."
 build() {
@@ -22,5 +31,5 @@ if [ "$#" -eq 1 ]; then
     build -f examples/quarkus-onnx/pom.xml -Dquarkus.incognito.onnx.model=pii-br \
         "-Dquarkus.incognito.onnx.directory=$models/pii-br" clean test
     build -f examples/quarkus-onnx/pom.xml -Dquarkus.incognito.onnx.model=pii-distilbert-en \
-        "-Dquarkus.incognito.onnx.directory=$models/pii-en" clean test
+        "-Dquarkus.incognito.onnx.directory=$english" clean test
 fi
