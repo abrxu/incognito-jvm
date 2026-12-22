@@ -202,6 +202,11 @@ The [OCR sample](onnx/evaluation/ocr/README.md) adds 96 synthetic rows with brok
 
 On [160 independent OCR forms](onnx/evaluation/ocr-holdout/README.md), `balanced` improved from 67 to 71 fully covered PT-BR values out of 102, and from 70 to 73 English values out of 85. No form had more excess masking. The profile still left some sensitive text visible on 25/56 positive PT-BR forms and 12/56 English forms. Review every message before dispatch.
 
+On [144 lines rendered and read by Tesseract](onnx/evaluation/scans/README.md), those gains
+were smaller. One additional PT-BR birth date was covered by the rules. Model-backed coverage
+stayed unchanged across core revisions. With reduced print size, `balanced` covered 27/32
+PT-BR and 28/32 English values. All four incomplete English lines still had detections.
+
 ### Run the tests and offline demo
 
 Check the JVM modules and [packaged Java and Boot examples](examples/README.md) with local stubs and synthetic data. No model files or provider credentials are needed.
