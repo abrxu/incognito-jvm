@@ -483,6 +483,30 @@ class ConversationTests {
     }
 
     @Test
+    void replayDistinguishesSimilarUnicodeValuesAcrossManyKnownReferences() {
+        try (var chat = new Conversation(3, 128)) {
+            for (String code : List.of("🧪ÁB17", "🧪AB17")) {
+                try (var turn = chat.begin()) {
+                    turn.protect("desk@example.org / reference " + code + " is ready", Detector.baseline(), List.of());
+                    turn.commit();
+                }
+            }
+            var codes = new StringBuilder("🧪ÁB17");
+            for (int i = 0; i < 100; i++) {
+                codes.append(" REF-").append(i);
+            }
+            try (var turn = chat.begin()) {
+                turn.protect(codes.toString(), Detector.pattern("CODE", Pattern.compile("\\S+")), List.of());
+                for (var view : Conversation.HistoryView.values()) {
+                    assertThat(turn.replay(1, view)).containsExactly(chat.history().getLast());
+                    assertThatThrownBy(() -> turn.replay(2, view)).isInstanceOf(IllegalStateException.class)
+                            .hasMessage("History contains an unprotected reference");
+                }
+            }
+        }
+    }
+
+    @Test
     void replayChecksShortLiteralValuesRightUpToTokenBoundaries() {
         var marker = Detector.pattern("MARK", Pattern.compile("#"));
         for (var view : Conversation.HistoryView.values()) {

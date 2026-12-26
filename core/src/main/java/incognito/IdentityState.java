@@ -130,31 +130,67 @@ final class IdentityState {
         if (known.isEmpty()) {
             return;
         }
-        int shortest = Integer.MAX_VALUE;
-        for (var value : known) {
-            shortest = Math.min(shortest, value.text().length());
-        }
+        var check = new ReplayCheck(known);
         for (var protectedText : window) {
             var scanner = new TokenScanner(protectedText);
             int cursor = 0;
             while (scanner.find()) {
-                checkSegment(protectedText, cursor, scanner.start(), known, shortest);
+                check.segment(protectedText, cursor, scanner.start());
                 cursor = scanner.end();
             }
-            checkSegment(protectedText, cursor, protectedText.length(), known, shortest);
+            check.segment(protectedText, cursor, protectedText.length());
         }
     }
 
-    private static void checkSegment(String text, int start, int end, Set<Value> known, int shortest) {
-        if (end - start < shortest) {
-            return;
-        }
-        // Search only literal text. Adjacent token delimiters '<' and '>' are
-        // neither word characters nor numeric separators for the boundary checks.
-        for (var value : known) {
-            if (nextMatch(text, value, start, end) >= 0) {
-                throw new IllegalStateException("History contains an unprotected reference");
+    /** Local to this replay window. Never retain a summary across turns. */
+    private static final class ReplayCheck {
+        private final Value[] values;
+        private int shortest = Integer.MAX_VALUE;
+        private long[] required;
+
+        ReplayCheck(Set<Value> known) {
+            values = known.toArray(Value[]::new);
+            for (var value : values) {
+                shortest = Math.min(shortest, value.text().length());
             }
+        }
+
+        void segment(String text, int start, int end) {
+            if (end - start < shortest) {
+                return;
+            }
+            // For a few references, direct searches are cheaper than scanning the segment twice.
+            long missing = 0;
+            if (values.length >= 8) {
+                if (required == null) {
+                    required = new long[values.length];
+                    for (int i = 0; i < values.length; i++) {
+                        var needle = values[i].text();
+                        required[i] = characters(needle, 0, Math.min(needle.length(), Long.SIZE));
+                    }
+                }
+                missing = ~characters(text, start, end);
+            }
+            // Search only literal text. Adjacent token delimiters '<' and '>' are
+            // neither word characters nor numeric separators for the boundary checks.
+            for (int i = 0; i < values.length; i++) {
+                if (required != null && (required[i] & missing) != 0) {
+                    continue;
+                }
+                if (nextMatch(text, values[i], start, end) >= 0) {
+                    throw new IllegalStateException("History contains an unprotected reference");
+                }
+            }
+        }
+
+        // Every UTF-16 unit in an exact match must also occur in the segment.
+        // Collisions can only trigger extra exact checks, never suppress a match.
+        private static long characters(String text, int start, int end) {
+            long present = 0;
+            for (int i = start; i < end; i++) {
+                present |= 1L << (text.charAt(i) & 63);
+            }
+            return present;
         }
     }
 
