@@ -2,6 +2,7 @@ import csv
 import gzip
 import json
 import re
+import shutil
 import tempfile
 import threading
 import unittest
@@ -46,7 +47,7 @@ class FakeService:
 
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.port = self.server.server_address[1]
-        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        threading.Thread(target=self.server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
 
     def handle(self, path, body):
         message = self.messages[body]
@@ -227,18 +228,20 @@ class ExperimentTests(unittest.TestCase):
                                   "en model dispatches equal completed requests"})
 
     def test_report_pools_runs_by_setting_and_phase(self):
-        for number, configuration in ((2, "adjusted"),):
-            directory = self.root / f"run-{number}-{configuration}"
-            run_experiment(directory)
-        for directory in self.root.glob("run-*"):
-            (directory / "provenance.json").write_text(json.dumps({"phases": "2:5,1:3"}))
-        text = overload_report.render(self.root)
+        # Exercise pooling with known counts, without waiting for another timed load run.
+        with tempfile.TemporaryDirectory() as root:
+            for name in ("run-1-default", "run-2-adjusted", "run-3-default"):
+                directory = shutil.copytree(self.root / "run-1-default", Path(root) / name)
+                (directory / "provenance.json").write_text(json.dumps({"phases": "2:5,1:3"}))
+            text = overload_report.render(root)
         self.assertIn("### Offered, completed and successful p95 by phase", text)
         self.assertIn("### Admission counters by run", text)
         self.assertIn("### Windows of run 2 (adjusted)", text)
-        counters = [line for line in text.splitlines() if re.match(r"\| [12] \| (default|adjusted) \| PT-BR", line)]
-        self.assertEqual(len(counters), 2)
+        counters = [line for line in text.splitlines() if re.match(r"\| [123] \| (default|adjusted) \| PT-BR", line)]
+        self.assertEqual(len(counters), 3)
         self.assertTrue(all("| 13 |" in line for line in counters))
+        self.assertRegex(text, r"\| 1 \| 5 \| 2 \| PT-BR \| 20 \| .*? \| 10 \|")
+        self.assertRegex(text, r"\| 2 \| 3 \| 1 \| English \| 6 \| .*? \| 3 \|")
 
 
 if __name__ == "__main__":

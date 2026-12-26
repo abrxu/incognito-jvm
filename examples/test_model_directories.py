@@ -37,6 +37,15 @@ class ModelDirectories(unittest.TestCase):
         self.assertNotIn('quarkus-onnx', args)
         self.verify('verify-models.sh', status=2)
 
+    def test_only_upstream_packaging_skips_tests_in_ci(self):
+        args = self.verify('verify-quarkus.sh', '--skip-upstream-tests').stdout.splitlines()
+        self.assertEqual(args.count('-Dmaven.test.skip=true'), 1)
+        self.assertLess(args.index('-Dmaven.test.skip=true'), args.index('install'))
+        self.assertIn('quarkus/pom.xml', args)
+        self.assertIn('examples/quarkus/pom.xml', args)
+        self.assertIn('examples/quarkus-extension/pom.xml', args)
+        self.assertNotIn('-Dmaven.test.skip=true', self.verify('verify-quarkus.sh').stdout)
+
     def test_missing_directories_stop_before_maven(self):
         for existing in ('pii-br', 'pii-distilbert-en'):
             path = self.models / existing
