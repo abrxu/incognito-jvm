@@ -281,12 +281,20 @@ public final class Scope implements AutoCloseable {
 
     private synchronized ProtectedText protectHits(String text, List<Detector.Hit> hits) {
         checkOpen();
-        var tokens = new ArrayList<String>(hits.size());
+        List<String> tokens = List.of();
         try {
             rejectReserved(text);
             if (hits.isEmpty()) {
                 return new ProtectedText(text, List.of());
             }
+            if (hits.size() == 1) {
+                var hit = hits.getFirst();
+                hit.validate(text);
+                String token = issueValidated(hit.type(), text.substring(hit.start(), hit.end()));
+                tokens = List.of(token);
+                return new ProtectedText(replaceOne(text, hit.start(), hit.end(), token), tokens);
+            }
+            tokens = new ArrayList<>(hits.size());
             int length = text.length();
             int cursor = 0;
             boolean ordered = true;
@@ -330,26 +338,43 @@ public final class Scope implements AutoCloseable {
         }
     }
 
+    private static String replaceOne(String text, int start, int end, String token) {
+        if (start == 0 && end == text.length()) {
+            return token;
+        }
+        int length = Math.addExact(text.length() - (end - start), token.length());
+        return new StringBuilder(length).append(text, 0, start).append(token).append(text, end, text.length()).toString();
+    }
+
     public synchronized String protect(String text, List<Span> spans) {
         checkOpen();
         rejectReserved(text);
         if (spans.isEmpty()) {
             return text;
         }
+        if (spans.size() == 1) {
+            var span = spans.getFirst();
+            validateSpan(text, span, 0);
+            return replaceOne(text, span.start(), span.end(), span.token());
+        }
         var sorted = new ArrayList<>(spans);
         sorted.sort(Comparator.comparingInt(Span::start));
         var output = new StringBuilder(text.length());
         int cursor = 0;
         for (var span : sorted) {
-            var original = entry(span.token()).original();
-            if (span.start() < cursor || !DetectionText.validSpan(text, span.start(), span.end())
-                    || span.end() - span.start() != original.length() || !text.startsWith(original, span.start())) {
-                throw new IllegalArgumentException("Overlapping or mismatched span");
-            }
+            validateSpan(text, span, cursor);
             output.append(text, cursor, span.start()).append(span.token());
             cursor = span.end();
         }
         return output.append(text, cursor, text.length()).toString();
+    }
+
+    private void validateSpan(String text, Span span, int cursor) {
+        var original = entry(span.token()).original();
+        if (span.start() < cursor || !DetectionText.validSpan(text, span.start(), span.end())
+                || span.end() - span.start() != original.length() || !text.startsWith(original, span.start())) {
+            throw new IllegalArgumentException("Overlapping or mismatched span");
+        }
     }
 
     public synchronized Set<String> referencesFor(String type, String original) {

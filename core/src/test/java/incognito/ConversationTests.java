@@ -6,6 +6,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 
@@ -478,6 +479,57 @@ class ConversationTests {
             assertThat(tokens[3]).startsWith("<SENSITIVE:");
             assertThat(tokens[4]).startsWith("<ZIP:");
             assertThat(context.restore(result, Set.of(tokens))).isEqualTo("123 123 123 12345 345");
+        }
+    }
+
+    @Test
+    void replayDistinguishesSimilarUnicodeValuesAcrossManyKnownReferences() {
+        try (var chat = new Conversation(3, 128)) {
+            for (String code : List.of("🧪ÁB17", "🧪AB17")) {
+                try (var turn = chat.begin()) {
+                    turn.protect("desk@example.org / reference " + code + " is ready", Detector.baseline(), List.of());
+                    turn.commit();
+                }
+            }
+            var codes = new StringBuilder("🧪ÁB17");
+            for (int i = 0; i < 100; i++) {
+                codes.append(" REF-").append(i);
+            }
+            try (var turn = chat.begin()) {
+                turn.protect(codes.toString(), Detector.pattern("CODE", Pattern.compile("\\S+")), List.of());
+                for (var view : Conversation.HistoryView.values()) {
+                    assertThat(turn.replay(1, view)).containsExactly(chat.history().getLast());
+                    assertThatThrownBy(() -> turn.replay(2, view)).isInstanceOf(IllegalStateException.class)
+                            .hasMessage("History contains an unprotected reference");
+                }
+            }
+        }
+    }
+
+    @Test
+    void replayChecksShortLiteralValuesRightUpToTokenBoundaries() {
+        var marker = Detector.pattern("MARK", Pattern.compile("#"));
+        for (var view : Conversation.HistoryView.values()) {
+            try (var chat = new Conversation()) {
+                for (String line : List.of("#17#", "#🧪#", "#João#", "#117#17/18#18-17#1#7#🧪X#Joãozinho#")) {
+                    try (var turn = chat.begin()) {
+                        turn.protect(line, marker, List.of());
+                        turn.commit();
+                    }
+                }
+                for (String value : List.of("17", "🧪", "João Lima")) {
+                    try (var turn = chat.begin()) {
+                        if (value.equals("João Lima")) {
+                            turn.protect(value, MISS, List.of(IdentityBinding.person(0, value.length(), "a")));
+                        } else {
+                            turn.protect(value, text -> List.of(new Detector.Hit("CODE", 0, text.length())), List.of());
+                        }
+                        assertThat(turn.replay(1, view)).containsExactly(chat.history().getLast());
+                        assertThatThrownBy(() -> turn.replay(4, view)).isInstanceOf(IllegalStateException.class)
+                                .hasMessage("History contains an unprotected reference");
+                    }
+                }
+            }
         }
     }
 

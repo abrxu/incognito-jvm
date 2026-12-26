@@ -127,33 +127,78 @@ final class IdentityState {
         }
         var known = vocabulary(shortNames().keySet());
         known.addAll(documents.keySet());
+        if (known.isEmpty()) {
+            return;
+        }
+        var check = new ReplayCheck(known);
         for (var protectedText : window) {
             var scanner = new TokenScanner(protectedText);
             int cursor = 0;
             while (scanner.find()) {
-                checkSegment(protectedText, cursor, scanner.start(), known);
+                check.segment(protectedText, cursor, scanner.start());
                 cursor = scanner.end();
             }
-            checkSegment(protectedText, cursor, protectedText.length(), known);
+            check.segment(protectedText, cursor, protectedText.length());
         }
     }
 
-    private static void checkSegment(String text, int start, int end, Set<Value> known) {
-        if (start == end) {
-            return;
-        }
-        String segment = text.substring(start, end);
-        for (var value : known) {
-            if (nextMatch(segment, value, 0) >= 0) {
-                throw new IllegalStateException("History contains an unprotected reference");
+    /** Local to this replay window. Never retain a summary across turns. */
+    private static final class ReplayCheck {
+        private final Value[] values;
+        private int shortest = Integer.MAX_VALUE;
+        private long[] required;
+
+        ReplayCheck(Set<Value> known) {
+            values = known.toArray(Value[]::new);
+            for (var value : values) {
+                shortest = Math.min(shortest, value.text().length());
             }
+        }
+
+        void segment(String text, int start, int end) {
+            if (end - start < shortest) {
+                return;
+            }
+            // For a few references, direct searches are cheaper than scanning the segment twice.
+            long missing = 0;
+            if (values.length >= 8) {
+                if (required == null) {
+                    required = new long[values.length];
+                    for (int i = 0; i < values.length; i++) {
+                        var needle = values[i].text();
+                        required[i] = characters(needle, 0, Math.min(needle.length(), Long.SIZE));
+                    }
+                }
+                missing = ~characters(text, start, end);
+            }
+            // Search only literal text. Adjacent token delimiters '<' and '>' are
+            // neither word characters nor numeric separators for the boundary checks.
+            for (int i = 0; i < values.length; i++) {
+                if (required != null && (required[i] & missing) != 0) {
+                    continue;
+                }
+                if (nextMatch(text, values[i], start, end) >= 0) {
+                    throw new IllegalStateException("History contains an unprotected reference");
+                }
+            }
+        }
+
+        // Every UTF-16 unit in an exact match must also occur in the segment.
+        // Collisions can only trigger extra exact checks, never suppress a match.
+        private static long characters(String text, int start, int end) {
+            long present = 0;
+            for (int i = start; i < end; i++) {
+                present |= 1L << (text.charAt(i) & 63);
+            }
+            return present;
         }
     }
 
     private Set<Value> vocabulary(Set<Value> firstNames) {
         var known = new HashSet<>(observations);
         known.addAll(values.keySet());
-        known.removeIf(value -> PUNCTUATION.matcher(value.text()).matches());
+        var punctuation = PUNCTUATION.matcher("");
+        known.removeIf(value -> punctuation.reset(value.text()).matches());
         known.addAll(peopleByName.keySet());
         known.addAll(firstNames);
         var seen = new HashSet<Value>();
@@ -236,6 +281,9 @@ final class IdentityState {
     }
 
     private void rememberDocuments(String text, List<Detector.Hit> detections, int limit) {
+        if (detections.size() < 2) {
+            return;
+        }
         var hits = detections.stream().sorted(Comparator.comparingInt(Detector.Hit::start)).toList();
         for (int i = 0; i < hits.size(); i++) {
             var first = hits.get(i);
@@ -296,6 +344,9 @@ final class IdentityState {
     }
 
     private Map<Value, Set<String>> shortNames() {
+        if (peopleByName.isEmpty()) {
+            return Map.of();
+        }
         var candidates = new HashMap<Value, Set<String>>();
         peopleByName.forEach((name, refs) -> {
             var word = FIRST_WORD.matcher(name.text());
@@ -315,6 +366,9 @@ final class IdentityState {
     }
 
     private Map<String, Set<String>> candidateSpellings(Map<Value, Set<String>> firstNames) {
+        if (peopleByName.isEmpty()) {
+            return Map.of();
+        }
         var result = new HashMap<String, Set<String>>();
         firstNames.forEach((name, tokens) -> result.computeIfAbsent(spelling(name.text()), ignored -> new HashSet<>())
                 .addAll(tokens));
@@ -326,7 +380,7 @@ final class IdentityState {
     }
 
     private String reference(Value value, Map<Value, Set<String>> shorts, Map<String, Set<String>> variants) {
-        if (value.type().equals("PERSON")) {
+        if (value.type().equals("PERSON") && !peopleByName.isEmpty()) {
             var refs = peopleByName.getOrDefault(value, Map.of());
             var candidates = new HashSet<>(shorts.getOrDefault(value, Set.of()));
             refs.keySet().forEach(id -> candidates.add(personToken(id)));
@@ -342,10 +396,17 @@ final class IdentityState {
     }
 
     private static int nextMatch(String text, Value value, int start) {
+        return nextMatch(text, value, start, text.length());
+    }
+
+    private static int nextMatch(String text, Value value, int start, int limit) {
         var needle = value.text();
+        if (needle.length() > limit - start) {
+            return -1;
+        }
         boolean person = value.type().equals("PERSON");
         boolean shortValue = needle.length() <= 4 && needle.codePointCount(0, needle.length()) <= 2;
-        for (int index = text.indexOf(needle, start); index >= 0; index = text.indexOf(needle, index + 1)) {
+        for (int index = text.indexOf(needle, start, limit); index >= 0; index = text.indexOf(needle, index + 1, limit)) {
             int end = index + needle.length();
             if (person || shortValue) {
                 if ((index > 0 && Character.isLetterOrDigit(text.codePointBefore(index)))

@@ -87,6 +87,22 @@ class CoreTest {
     }
 
     @Test
+    void aSingleManualSpanChecksOwnershipAndKeepsBothUnicodeBoundaries() {
+        var original = "🧪$1\\";
+        var raw = "🗂" + original + "📬";
+        var token = scope.issue("CODE", original);
+        var span = new Scope.Span(2, 2 + original.length(), token);
+        var protectedText = scope.protect(raw, List.of(span));
+        assertThat(protectedText).isEqualTo("🗂" + token + "📬");
+        assertThat(scope.restore(protectedText, Set.of(token))).isEqualTo(raw);
+        assertThatIllegalArgumentException().isThrownBy(() -> scope.protect(raw + token, List.of(span)));
+        try (var other = new Scope()) {
+            assertThatIllegalArgumentException().isThrownBy(() -> other.protect(raw, List.of(span)))
+                    .withMessage("Unknown token");
+        }
+    }
+
+    @Test
     void identicalNamesGetDistinctTokensAndTheSpanSelectsWhichToUse() {
         var first = scope.issue("PERSON", "João Silva");
         var second = scope.issue("PERSON", "João Silva");
