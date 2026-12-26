@@ -7,12 +7,12 @@ This standalone project uses Gradle Kotlin DSL to build a Java 21 consumer. The 
 Use JDK 21 and Gradle 9.3.0. From the repository root, run
 
 ```sh
-./mvnw -B -ntp -pl starter -am clean package
-sh examples/verify.sh
+./mvnw -B -ntp -pl starter -am -Dmaven.test.skip=true clean package
+sh examples/verify.sh stage
 gradle --no-daemon -p examples/gradle clean test
 ```
 
-Maven builds the library. The script runs the [Maven consumers](../README.md) and stages the local JARs and POMs in `examples/target/repository`. Gradle [resolves `io.github.abrxu` exclusively from that directory](https://docs.gradle.org/current/userguide/filtering_repository_content.html) and downloads third-party dependencies from Maven Central. Repeat both staging steps after modifying the library. With cached Gradle dependencies and the staged files, rerun the last step with `--offline`.
+Maven packages the library without running tests. The `stage` command copies the local JARs and POMs into `examples/target/repository`. Run `sh examples/verify.sh` without arguments to test the [Maven consumers](../README.md) too. Gradle [resolves `io.github.abrxu` exclusively from that directory](https://docs.gradle.org/current/userguide/filtering_repository_content.html) and downloads third-party dependencies from Maven Central. Repeat both staging steps after modifying the library. With cached Gradle dependencies and the staged files, rerun the last step with `--offline`.
 
 ## Add to an existing application
 

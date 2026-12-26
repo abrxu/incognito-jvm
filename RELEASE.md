@@ -39,6 +39,8 @@ python3 scripts/release.py "$bundle"
 
 Preview checks 34 artifacts, four checksums per artifact and the license in every JAR. It compares the eight binary JARs with the latest stable release from Central. Only the first `0.1.0` can proceed with no published parent. A tag from a failed upload does not become the compatibility baseline.
 
+On pull requests, the preview builds the unsigned bundle without repeating the reactor tests covered by Verify and Quarkus. Manual previews and tag builds run the tests and fetch full Git history.
+
 ## Release a version
 
 1. The first version is already set to `0.1.0`. For a subsequent patch, run `python3 scripts/prepare-version.py 0.1.1` on a review branch. Inspect `git diff` for the root version, reactor parents, example coordinates, launch scripts and current installation instructions. The command changes files only. Keep all modules on one exact version. Review the [inventory](THIRD-PARTY.md) and [CI results](https://github.com/abrxu/incognito-jvm/actions) at the intended commit. For the first release, make the repository and source links public before tagging.

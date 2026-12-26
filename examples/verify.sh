@@ -9,12 +9,12 @@ if [ "${1:-}" = plain ]; then
 fi
 
 usage() {
-    printf 'Usage: sh examples/verify.sh [models | plain [-o] | kotlin [-o] | local [-o] | reference [-o]]\n' >&2
+    printf 'Usage: sh examples/verify.sh [stage | models | plain [-o] | kotlin [-o] | local [-o] | reference [-o]]\n' >&2
     exit 2
 }
 
 case "$#:${1:-}:${2:-}" in
-    0::|1:plain:|2:plain:-o|1:reference:|1:models:|1:kotlin:|1:local:|2:kotlin:-o|2:local:-o|2:reference:-o) ;;
+    0::|1:stage:|1:plain:|2:plain:-o|1:reference:|1:models:|1:kotlin:|1:local:|2:kotlin:-o|2:local:-o|2:reference:-o) ;;
     *) usage ;;
 esac
 
@@ -45,6 +45,10 @@ if [ "${1:-}" != local ]; then
     stage spring-ai spring-ai
 fi
 stage spring-boot-starter starter
+
+if [ "${1:-}" = stage ]; then
+    exit 0
+fi
 
 if [ "${1:-}" = models ]; then
     stage model-setup model-setup

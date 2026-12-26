@@ -9,6 +9,11 @@ on:
   pull_request:
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   review:
     # Dependency review is unavailable for private repositories on GitHub Free.
@@ -46,7 +51,7 @@ jobs:
           cache: maven
       - name: Resolve direct and transitive dependencies including Quarkus
         run: >-
-          ./mvnw -B -ntp -Pquarkus -DskipTests package
+          ./mvnw -B -ntp -Pquarkus -Dmaven.test.skip=true package
           org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeAggregateBom
           -DoutputFormat=json -DoutputReactorProjects=false
       - name: Fail on high or critical vulnerabilities

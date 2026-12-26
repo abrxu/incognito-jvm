@@ -5,6 +5,11 @@ on:
   pull_request:
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   starter:
     runs-on: ubuntu-latest
@@ -30,6 +35,7 @@ jobs:
         with:
           gradle-version: '9.3.0'
           cache-provider: basic
-      - run: ./mvnw -B -ntp -pl starter -am clean package
-      - run: sh examples/verify.sh
+      # Verify already tests the reactor and the plain Java and Boot consumers.
+      - run: ./mvnw -B -ntp -pl starter -am -Dmaven.test.skip=true clean package
+      - run: sh examples/verify.sh stage
       - run: gradle --no-daemon -p examples/gradle clean test
