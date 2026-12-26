@@ -50,6 +50,9 @@ record DetectionText(String text, int[] positions, int[] ends) {
     }
 
     static List<Hit> additional(List<Hit> primary, List<Hit> secondary, BiPredicate<Hit, Hit> preferPrimary) {
+        if (primary.isEmpty() || secondary.isEmpty()) {
+            return secondary;
+        }
         var additional = new ArrayList<Hit>();
         int cursor = 0;
         for (var hit : secondary) {

@@ -33,6 +33,8 @@ class OcrMailboxTests {
             "'Email address is ', river stone47@horizon org",
             "'Volunteer email: ', rowan_k7@lantern test",
             "'Reply to ', proof-42@records org",
+            "'Send to ', report@site\u00a0IO",
+            "'Correio eletrônico: ', recado+novocaixa．COM．BR",
             "'📄 Enviar para ', pasta+férias@navio com.br",
             "'Email address: ', records+copymailroom.org",
             "'Email address is ', records+copymailroom.org",

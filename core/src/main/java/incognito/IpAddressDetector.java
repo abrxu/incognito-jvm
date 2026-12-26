@@ -16,6 +16,10 @@ final class IpAddressDetector implements Detector {
 
     @Override
     public List<Hit> detect(String text) {
+        // IPv4 needs three dots (including [.] separators), IPv6 at least two colons.
+        if (text.indexOf('.') == text.lastIndexOf('.') && text.indexOf(':') == text.lastIndexOf(':')) {
+            return List.of();
+        }
         return ADDRESS.matcher(text).results()
                 .filter(match -> match.start("ipv6") < 0 || isIpv6(match.group("ipv6"), match.start("tail") >= 0))
                 .map(match -> new Hit("IP_ADDRESS", Math.max(match.start(), match.start("ipv6")), match.end()))
