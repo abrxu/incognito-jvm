@@ -94,25 +94,39 @@ final class ObfuscationDetector implements Detector {
         var text = view.text();
         var structured = new ArrayList<Hit>();
         detectEmails(text, structured);
+        // Only the RG ending in X can have fewer than nine digits.
+        if (DetectionText.hasAsciiDigits(text, 8)) {
+            detectNumbers(text, structured);
+        }
         // OCR and dictated addresses are found in separate passes. NameFields walks
         // the gaps between them in reading order, including gaps before the first one.
         if (structured.size() > 1) {
             structured.sort(Comparator.comparingInt(Hit::start));
         }
-        detectNumbers(text, structured);
         var names = new ArrayList<Hit>();
         detectNameWords(raw, view, names);
         detectHanNames(raw, view, names);
         detectSpelledNames(text, names);
-        names = extendNameSpans(raw, view, names);
+        if (!names.isEmpty()) {
+            names = extendNameSpans(raw, view, names);
+        }
         NameFields.collect(text, structured, names);
+        if (structured.isEmpty() && names.isEmpty()) {
+            return List.of();
+        }
         var hits = new ArrayList<>(structured);
+        names.sort(Comparator.comparingInt(Hit::start));
+        int cursor = 0;
         for (var name : names) {
-            if (structured.stream().noneMatch(other -> other.start() < name.end() && name.start() < other.end())) {
+            while (cursor < structured.size() && structured.get(cursor).end() <= name.start()) {
+                cursor++;
+            }
+            if (cursor == structured.size() || structured.get(cursor).start() >= name.end()) {
                 hits.add(name);
             }
         }
-        return Detector.combine(ignored -> hits.stream().map(view::original).toList()).detect(raw);
+        hits.replaceAll(view::original);
+        return Detector.combine(ignored -> hits).detect(raw);
     }
 
     static String separator(String symbol, String words) {
@@ -203,27 +217,27 @@ final class ObfuscationDetector implements Detector {
 
     private static void detectNameWords(String raw, DetectionText view, List<Hit> hits) {
         var words = NAME_WORD.matcher(view.text());
+        var titlecase = TITLECASE.matcher(view.text());
         while (words.find()) {
             String value = words.group();
             var hit = new Hit("PERSON", words.start(), words.end());
             var original = view.original(hit);
-            boolean changed = !raw.substring(original.start(), original.end()).equals(value);
-            boolean punctuated = value.chars().anyMatch(c -> "-._*·".indexOf(c) >= 0);
-            boolean mixed = irregularCase(value);
-            if (TITLECASE.matcher(value).matches() && (hasCue(SURNAME_CUE, view.text(), hit.start())
+            boolean changed = view.text() != raw && !raw.substring(original.start(), original.end()).equals(value);
+            boolean title = titlecase.region(words.start(), words.end()).matches();
+            if (title && (hasCue(SURNAME_CUE, view.text(), hit.start())
                     || hasCue(IDENTIFIER_OWNER, view.text(), hit.start())
                     || SURNAME_SUFFIX.matcher(view.text()).region(hit.end(), view.text().length()).lookingAt())
                     && !NameFields.isFormText(view.text(), hit.start())) {
                 hits.add(hit);
             }
-            else if (compoundName(value) || (changed || punctuated || mixed) && (knownName(value)
-                    || changed && TITLECASE.matcher(value).matches() && adjacentTitlecase(view.text(), hit)
+            else if (compoundName(value) || (changed || irregularSpelling(value)) && (knownName(value)
+                    || changed && title && adjacentTitlecase(view.text(), hit)
                     || hasCue(PERSON_CUE, view.text(), words.start()))) {
                 hits.add(hit);
             }
-            else if (TITLECASE.matcher(value).matches()) {
+            else if (title) {
                 var next = SURNAME.matcher(view.text()).region(hit.end(), view.text().length());
-                if (next.lookingAt() && TITLECASE.matcher(next.group(1)).matches()
+                if (next.lookingAt() && titlecase.region(next.start(1), next.end(1)).matches()
                         && IDENTIFIER_SUFFIX.matcher(view.text()).region(next.end(), view.text().length()).lookingAt()) {
                     hits.add(new Hit("PERSON", hit.start(), next.end()));
                 }
@@ -232,6 +246,9 @@ final class ObfuscationDetector implements Detector {
     }
 
     private static boolean compoundName(String value) {
+        if (value.indexOf('-') < 0) {
+            return false;
+        }
         var pair = COMPOUND.matcher(value);
         return pair.matches() && (knownName(pair.group(1)) || knownName(pair.group(2)));
     }
@@ -260,10 +277,13 @@ final class ObfuscationDetector implements Detector {
         }
     }
 
-    private static boolean irregularCase(String word) {
+    private static boolean irregularSpelling(String word) {
         boolean lower = false;
         int initialUppercase = 0;
         for (int i = 0; i < word.length(); i++) {
+            if ("-._*·".indexOf(word.charAt(i)) >= 0) {
+                return true;
+            }
             if (Character.isUpperCase(word.charAt(i))) {
                 if (lower) {
                     return true;
