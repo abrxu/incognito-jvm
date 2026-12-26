@@ -92,8 +92,6 @@ public interface Detector {
     }
 
     static Detector baseline() {
-        var email = new RegexDetector("EMAIL", EmailPatterns.PLAIN, 1);
-        var cpf = pattern("CPF", Pattern.compile("(?<![0-9])[0-9]{3}[.]?[0-9]{3}[.]?[0-9]{3}-?[0-9]{2}(?![0-9])"));
-        return combine(email, cpf);
+        return BaselineDetector.INSTANCE;
     }
 }

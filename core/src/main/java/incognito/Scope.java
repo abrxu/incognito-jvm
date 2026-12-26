@@ -45,7 +45,15 @@ public final class Scope implements AutoCloseable {
 
     public synchronized String issue(String type, String original) {
         checkOpen();
-        if (!TokenScanner.validLabel(type) || original.isBlank() || TokenScanner.contains(original)) {
+        if (!TokenScanner.validLabel(type) || TokenScanner.contains(original)) {
+            throw new IllegalArgumentException("Invalid type or original");
+        }
+        return issueValidated(type, original);
+    }
+
+    // The caller holds the scope lock and has checked the label and the entire raw input.
+    private String issueValidated(String type, String original) {
+        if (original.isBlank()) {
             throw new IllegalArgumentException("Invalid type or original");
         }
         String token = "<" + type + ":" + UUID.randomUUID().toString().replace("-", "") + ">";
@@ -273,30 +281,66 @@ public final class Scope implements AutoCloseable {
 
     private synchronized ProtectedText protectHits(String text, List<Detector.Hit> hits) {
         checkOpen();
-        var spans = new ArrayList<Span>();
+        var tokens = new ArrayList<String>(hits.size());
         try {
+            rejectReserved(text);
+            if (hits.isEmpty()) {
+                return new ProtectedText(text, List.of());
+            }
+            int length = text.length();
+            int cursor = 0;
+            boolean ordered = true;
             for (var hit : hits) {
                 hit.validate(text);
+                ordered &= hit.start() >= cursor;
+                cursor = hit.end();
             }
             for (var hit : hits) {
-                String token = issue(hit.type(), text.substring(hit.start(), hit.end()));
-                spans.add(new Span(hit.start(), hit.end(), token));
+                String token = issueValidated(hit.type(), text.substring(hit.start(), hit.end()));
+                tokens.add(token);
+                length = Math.addExact(length, token.length() - (hit.end() - hit.start()));
             }
-            return new ProtectedText(protect(text, spans), spans.stream().map(Span::token).toList());
+            // A custom detector may return unsorted or overlapping spans. Preserve token
+            // order and let manual protection sort and check these before substitution.
+            if (!ordered) {
+                var spans = new ArrayList<Span>(hits.size());
+                for (int i = 0; i < hits.size(); i++) {
+                    var hit = hits.get(i);
+                    spans.add(new Span(hit.start(), hit.end(), tokens.get(i)));
+                }
+                return new ProtectedText(protect(text, spans), tokens);
+            }
+            var output = new StringBuilder(length);
+            cursor = 0;
+            for (int i = 0; i < hits.size(); i++) {
+                var hit = hits.get(i);
+                output.append(text, cursor, hit.start()).append(tokens.get(i));
+                cursor = hit.end();
+            }
+            return new ProtectedText(output.append(text, cursor, text.length()).toString(), tokens);
         } catch (RuntimeException failure) {
-            spans.forEach(span -> entries.remove(span.token()));
+            tokens.forEach(entries::remove);
             throw new IllegalStateException("Detection or substitution failed");
+        }
+    }
+
+    private static void rejectReserved(String text) {
+        if (TokenScanner.contains(text)) {
+            throw new IllegalArgumentException("Reserved token in raw input");
         }
     }
 
     public synchronized String protect(String text, List<Span> spans) {
         checkOpen();
-        if (TokenScanner.contains(text)) {
-            throw new IllegalArgumentException("Reserved token in raw input");
+        rejectReserved(text);
+        if (spans.isEmpty()) {
+            return text;
         }
-        var output = new StringBuilder();
+        var sorted = new ArrayList<>(spans);
+        sorted.sort(Comparator.comparingInt(Span::start));
+        var output = new StringBuilder(text.length());
         int cursor = 0;
-        for (var span : spans.stream().sorted(Comparator.comparingInt(Span::start)).toList()) {
+        for (var span : sorted) {
             var original = entry(span.token()).original();
             if (span.start() < cursor || !DetectionText.validSpan(text, span.start(), span.end())
                     || span.end() - span.start() != original.length() || !text.startsWith(original, span.start())) {

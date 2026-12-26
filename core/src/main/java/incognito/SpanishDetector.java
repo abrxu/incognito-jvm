@@ -575,8 +575,6 @@ final class SpanishDetector implements Detector {
 
     // Scan mailboxes once and walk both sorted lists. Defer only if the entire number is inside
     // a mailbox. The last group alone can look like an email when a phone has spaces.
-    private static final Detector EMAILS = new RegexDetector("EMAIL", EmailPatterns.PLAIN, 1);
-
     private static List<Hit> numbers(String text, List<Hit> dictated) {
         var numbers = NUMBERS.detect(text);
         if (!numbers.isEmpty() && !dictated.isEmpty()) {
@@ -584,7 +582,7 @@ final class SpanishDetector implements Detector {
             numbers = DetectionText.additional(dictated, numbers, (email, number) -> number.type().equals("PHONE"));
         }
         return numbers.isEmpty() || text.indexOf('@') < 0 ? numbers
-                : DetectionText.additional(EMAILS.detect(text), numbers, (email, number) -> true);
+                : DetectionText.additional(BaselineDetector.emails(text), numbers, (email, number) -> true);
     }
 
     private static final Pattern RUT_AS_NAME = Pattern.compile("(?iu)" + START + RUT_NAME + "\\z");

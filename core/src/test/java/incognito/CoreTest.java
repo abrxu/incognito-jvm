@@ -113,6 +113,18 @@ class CoreTest {
     }
 
     @Test
+    void baselinePreservesQuotedMailboxesAfterAnInvalidAtSignAndMergesNumericLocalParts() {
+        String prefix = "📦 @unknown\tContact ’";
+        String first = "i.o'connell@example.org";
+        String second = "00000000000@example.org";
+        String text = prefix + first + "’ or " + second + ".";
+        assertThat(Detector.baseline().detect(text)).containsExactly(
+                new Detector.Hit("EMAIL", prefix.length(), prefix.length() + first.length()),
+                new Detector.Hit("SENSITIVE", text.indexOf(second), text.length() - 1));
+        assertThat(Detector.baseline().detect("👋 0000000000")).isEmpty();
+    }
+
+    @Test
     void detectedEmailCanBeRestoredFromReturnedTokens() {
         var raw = "Contato: maría@example.org";
         var email = scope.detectAndProtect(raw, Detector.baseline());
@@ -168,6 +180,29 @@ class CoreTest {
                 new Detector.Hit("ID", 0, 2), new Detector.Hit("PERSON", 2, 5)));
         assertThat(result.text()).isEqualTo(String.join("", result.tokens()) + "!");
         assertThat(scope.restore(result.text(), Set.copyOf(result.tokens()))).isEqualTo("😀Ana!");
+    }
+
+    @Test
+    void outOfOrderDetectionsKeepDetectorOrderInTheTokenList() {
+        var message = scope.detectAndProtect("Ana Bia", text -> List.of(
+                new Detector.Hit("PERSON", 4, 7), new Detector.Hit("PERSON", 0, 3)));
+        var tokens = message.tokens();
+        assertThat(message.text()).isEqualTo(tokens.getLast() + " " + tokens.getFirst());
+        assertThat(scope.restore(tokens.getFirst(), Set.copyOf(tokens))).isEqualTo("Bia");
+    }
+
+    @Test
+    void failedSubstitutionDiscardsOnlyTheNewTokensEvenAfterAValidHit() {
+        var existing = scope.issue("PERSON", "Ana");
+        var person = new Detector.Hit("PERSON", 0, 3);
+        for (var invalid : List.of(new Detector.Hit("OTHER", 2, 4), new Detector.Hit("OTHER", 3, 4))) {
+            assertThatIllegalStateException().isThrownBy(() ->
+                    scope.detectAndProtect("Ana Bia", text -> List.of(person, invalid)))
+                    .withMessage("Detection or substitution failed").withNoCause();
+            assertThat(scope.referencesFor("PERSON", "Ana")).containsExactly(existing);
+        }
+        assertThatIllegalStateException().isThrownBy(() ->
+                scope.detectAndProtect("Nothing " + existing, text -> List.of()));
     }
 
     @Test

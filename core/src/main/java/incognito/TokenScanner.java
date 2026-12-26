@@ -1,5 +1,7 @@
 package incognito;
 
+import java.util.HexFormat;
+
 /** One grammar for reserved input, restoration, bindings and history replay. */
 final class TokenScanner {
     // <[A-Z][A-Z0-9_]{0,47}:[0-9a-f]{32}>
@@ -70,7 +72,7 @@ final class TokenScanner {
         }
         for (int i = colon + 1; i < close; i++) {
             char c = text.charAt(i);
-            if ((c < '0' || c > '9') && (c < 'a' || c > 'f')) {
+            if (!HexFormat.isHexDigit(c) || c >= 'A' && c <= 'F') {
                 return -1;
             }
         }
