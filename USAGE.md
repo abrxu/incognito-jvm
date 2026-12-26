@@ -128,6 +128,20 @@ try (var scope = new Scope()) {
 
 Only restore into an authorized local destination. The example authorizes every token from this one synthetic message for a local round trip. In a real application, derive the allowed subset from a trusted policy. Never take it from a model response.
 
+When a local policy permits all email addresses in a reviewed message, select them by exact type. This avoids parsing token strings or depending on detector order.
+
+```java
+try (var scope = new Scope()) {
+    var message = scope.detectAndProtect("CPF 000.000.000-00, desk@example.org", Detector.baseline());
+    var emails = message.tokensOfType("EMAIL");
+    // This synthetic example has exactly one approved mailbox.
+    String reply = "Sent to " + emails.iterator().next();
+    String display = scope.restore(reply, emails); // Sent to desk@example.org
+}
+```
+
+`tokensOfType` returns an immutable set for this result only. An absent type gives an empty set. A token from another message, a CPF or a merged `SENSITIVE` match is outside this selection. Restoring a reply that also contains any unapproved token fails the entire operation. If two addresses have different permissions, narrow the set using trusted application data before restoring.
+
 ### Pick a detector for the input
 
 `Detector.baseline()` covers a narrow set of email and CPF patterns. Use

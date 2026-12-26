@@ -11,8 +11,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.function.Function;
 import java.util.function.Supplier;
-import java.util.regex.Pattern;
 
 public final class Scope implements AutoCloseable {
     public record Span(int start, int end, String token) {}
@@ -35,8 +35,6 @@ public final class Scope implements AutoCloseable {
         }
     }
 
-    private static final Pattern LABEL = Pattern.compile("[A-Z][A-Z0-9_]{0,47}");
-    static final Pattern TOKEN = Pattern.compile("<[A-Z][A-Z0-9_]{0,47}:[0-9a-f]{32}>");
     private final Map<String, Entry> entries = new HashMap<>();
     private final Map<String, String> candidatesById = new HashMap<>();
     private final Map<String, String> idsByCandidate = new HashMap<>();
@@ -47,7 +45,15 @@ public final class Scope implements AutoCloseable {
 
     public synchronized String issue(String type, String original) {
         checkOpen();
-        if (!LABEL.matcher(type).matches() || original.isBlank() || TOKEN.matcher(original).find()) {
+        if (!TokenScanner.validLabel(type) || TokenScanner.contains(original)) {
+            throw new IllegalArgumentException("Invalid type or original");
+        }
+        return issueValidated(type, original);
+    }
+
+    // The caller holds the scope lock and has checked the label and the entire raw input.
+    private String issueValidated(String type, String original) {
+        if (original.isBlank()) {
             throw new IllegalArgumentException("Invalid type or original");
         }
         String token = "<" + type + ":" + UUID.randomUUID().toString().replace("-", "") + ">";
@@ -160,7 +166,7 @@ public final class Scope implements AutoCloseable {
     public synchronized void registerApplicationId(String candidate, String applicationId) {
         entry(candidate);
         if (mentions.containsKey(candidate) || applicationId == null || applicationId.isBlank()
-                || TOKEN.matcher(applicationId).find()) {
+                || TokenScanner.contains(applicationId)) {
             throw new IllegalArgumentException("Expected a concrete candidate and an application ID");
         }
         if (!candidate.equals(candidatesById.getOrDefault(applicationId, candidate))
@@ -192,7 +198,7 @@ public final class Scope implements AutoCloseable {
     public synchronized void link(String source, String relation, String target) {
         entry(source);
         entry(target);
-        if (!LABEL.matcher(relation).matches()) {
+        if (!TokenScanner.validLabel(relation)) {
             throw new IllegalArgumentException("Invalid relation");
         }
         edges.add(new Edge(source, relation, target));
@@ -232,6 +238,24 @@ public final class Scope implements AutoCloseable {
             tokens = List.copyOf(tokens);
         }
 
+        /**
+         * Returns this message's tokens with exactly the requested type, for local review.
+         * Selection alone does not grant disclosure rights. Use only a trusted protection result.
+         */
+        public Set<String> tokensOfType(String type) {
+            if (!TokenScanner.validLabel(type)) {
+                throw new IllegalArgumentException("Invalid token type");
+            }
+            String prefix = "<" + type + ":";
+            var selected = new HashSet<String>();
+            for (String token : tokens) {
+                if (token.startsWith(prefix) && TokenScanner.matches(token)) {
+                    selected.add(token);
+                }
+            }
+            return Set.copyOf(selected);
+        }
+
         @Override
         public String toString() {
             return "ProtectedText[tokens=" + tokens.size() + "]";
@@ -257,30 +281,66 @@ public final class Scope implements AutoCloseable {
 
     private synchronized ProtectedText protectHits(String text, List<Detector.Hit> hits) {
         checkOpen();
-        var spans = new ArrayList<Span>();
+        var tokens = new ArrayList<String>(hits.size());
         try {
+            rejectReserved(text);
+            if (hits.isEmpty()) {
+                return new ProtectedText(text, List.of());
+            }
+            int length = text.length();
+            int cursor = 0;
+            boolean ordered = true;
             for (var hit : hits) {
                 hit.validate(text);
+                ordered &= hit.start() >= cursor;
+                cursor = hit.end();
             }
             for (var hit : hits) {
-                String token = issue(hit.type(), text.substring(hit.start(), hit.end()));
-                spans.add(new Span(hit.start(), hit.end(), token));
+                String token = issueValidated(hit.type(), text.substring(hit.start(), hit.end()));
+                tokens.add(token);
+                length = Math.addExact(length, token.length() - (hit.end() - hit.start()));
             }
-            return new ProtectedText(protect(text, spans), spans.stream().map(Span::token).toList());
+            // A custom detector may return unsorted or overlapping spans. Preserve token
+            // order and let manual protection sort and check these before substitution.
+            if (!ordered) {
+                var spans = new ArrayList<Span>(hits.size());
+                for (int i = 0; i < hits.size(); i++) {
+                    var hit = hits.get(i);
+                    spans.add(new Span(hit.start(), hit.end(), tokens.get(i)));
+                }
+                return new ProtectedText(protect(text, spans), tokens);
+            }
+            var output = new StringBuilder(length);
+            cursor = 0;
+            for (int i = 0; i < hits.size(); i++) {
+                var hit = hits.get(i);
+                output.append(text, cursor, hit.start()).append(tokens.get(i));
+                cursor = hit.end();
+            }
+            return new ProtectedText(output.append(text, cursor, text.length()).toString(), tokens);
         } catch (RuntimeException failure) {
-            spans.forEach(span -> entries.remove(span.token()));
+            tokens.forEach(entries::remove);
             throw new IllegalStateException("Detection or substitution failed");
+        }
+    }
+
+    private static void rejectReserved(String text) {
+        if (TokenScanner.contains(text)) {
+            throw new IllegalArgumentException("Reserved token in raw input");
         }
     }
 
     public synchronized String protect(String text, List<Span> spans) {
         checkOpen();
-        if (TOKEN.matcher(text).find()) {
-            throw new IllegalArgumentException("Reserved token in raw input");
+        rejectReserved(text);
+        if (spans.isEmpty()) {
+            return text;
         }
-        var output = new StringBuilder();
+        var sorted = new ArrayList<>(spans);
+        sorted.sort(Comparator.comparingInt(Span::start));
+        var output = new StringBuilder(text.length());
         int cursor = 0;
-        for (var span : spans.stream().sorted(Comparator.comparingInt(Span::start)).toList()) {
+        for (var span : sorted) {
             var original = entry(span.token()).original();
             if (span.start() < cursor || !DetectionText.validSpan(text, span.start(), span.end())
                     || span.end() - span.start() != original.length() || !text.startsWith(original, span.start())) {
@@ -306,24 +366,42 @@ public final class Scope implements AutoCloseable {
 
     synchronized String confirmedReferences(String text) {
         checkOpen();
-        return TOKEN.matcher(text).replaceAll(match -> {
-            var mention = mentions.get(match.group());
-            return mention == null ? match.group() : mention.resolved().orElse(match.group());
+        if (mentions.isEmpty()) {
+            return text;
+        }
+        return substitute(text, token -> {
+            var mention = mentions.get(token);
+            return mention == null ? token : mention.resolved().orElse(token);
         });
     }
 
     public synchronized String restore(String text, Set<String> allowed) {
         checkOpen();
-        var matcher = TOKEN.matcher(text);
-        var result = new StringBuilder();
-        while (matcher.find()) {
-            var token = matcher.group();
+        return substitute(text, token -> {
             if (!allowed.contains(token)) {
                 throw new IllegalArgumentException("Disclosure denied");
             }
-            matcher.appendReplacement(result, java.util.regex.Matcher.quoteReplacement(entry(token).original()));
+            return entry(token).original();
+        });
+    }
+
+    private static String substitute(String text, Function<String, String> replacement) {
+        var scanner = new TokenScanner(text);
+        if (!scanner.find()) {
+            return text;
         }
-        return matcher.appendTail(result).toString();
+        String first = replacement.apply(scanner.token());
+        if (scanner.start() == 0 && scanner.end() == text.length()) {
+            return first;
+        }
+        var result = new StringBuilder(text.length());
+        result.append(text, 0, scanner.start()).append(first);
+        int cursor = scanner.end();
+        while (scanner.find()) {
+            result.append(text, cursor, scanner.start()).append(replacement.apply(scanner.token()));
+            cursor = scanner.end();
+        }
+        return result.append(text, cursor, text.length()).toString();
     }
 
     private Entry entry(String token) {

@@ -38,12 +38,12 @@ class LanguageExtensionTest {
         try (var scope = new Scope()) {
             var result = scope.detectAndProtect(input, detector);
             assertEquals(2, result.tokens().size());
-            var policy = result.tokens().getFirst();
-            var email = result.tokens().getLast();
-            assertTrue(policy.startsWith("<POLICY_ID:"));
-            assertTrue(email.startsWith("<EMAIL:"));
+            var policy = result.tokensOfType("POLICY_ID").iterator().next();
+            var emails = result.tokensOfType("EMAIL");
+            var email = emails.iterator().next();
             assertEquals(input.replace("QX-7041", policy).replace("desk@example.org", email), result.text());
-            assertThrows(IllegalArgumentException.class, () -> scope.restore(result.text(), Set.of(email)));
+            assertEquals("desk@example.org", scope.restore(email, emails));
+            assertThrows(IllegalArgumentException.class, () -> scope.restore(result.text(), emails));
             assertEquals(input, scope.restore(result.text(), Set.of(policy, email)));
         }
         assertEquals(List.of(), detector.detect("é" + label + ": QX-7041"));

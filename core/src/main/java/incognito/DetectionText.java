@@ -7,6 +7,17 @@ import java.util.function.BiPredicate;
 import incognito.Detector.Hit;
 
 record DetectionText(String text, int[] positions, int[] ends) {
+    static boolean hasAsciiDigits(String text, int minimum) {
+        int count = 0;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c >= '0' && c <= '9' && ++count == minimum) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     static boolean validSpan(String text, int start, int end) {
         return start >= 0 && end > start && end <= text.length()
                 && !splitsPair(text, start) && !splitsPair(text, end);

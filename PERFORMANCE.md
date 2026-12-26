@@ -96,6 +96,24 @@ To run both a packaged HTTP service and those conversations concurrently, use th
 
 The older long-input and short HTTP experiments below ran on a different machine. The first measures how local detection changes with message length. The second drives a packaged Spring Boot application over loopback HTTP with short synthetic messages. Both use the [pinned model files](ONNX.md), the `balanced` profile and a local CPU on an Apple M4 with 10 cores, 16 GiB of RAM, macOS arm64, Microsoft JDK 21.0.10 and ONNX Runtime 1.22.0. No container quota was applied. See [container measurements](OPERATIONS.md) for constrained environments.
 
+## Measure protection and restoration separately
+
+[ScopeBenchmark](core/src/test/java/incognito/ScopeBenchmark.java) times `Scope.detectAndProtect` and `Scope.restore` on the same synthetic messages. Run it from the repository root with a full JDK.
+
+```sh
+./mvnw -pl core test-compile
+java -XX:ActiveProcessorCount=1 -XX:+UseSerialGC -Xms128m -Xmx128m \
+  -cp core/target/classes:core/target/test-classes incognito.ScopeBenchmark \
+  examples/reference/src/test/resources/mixed 200
+```
+
+Each sample uses a fresh scope. Detector construction, scope creation and closing, creating the explicit allowlist and checking the restored text are outside the timed operations. Every warm-up and measured round trip must reproduce the original and issue one distinct token per hit. The driver stops on any refusal or mismatch.
+
+- `plain`, `single` and `dense` use the baseline detector with zero, one and 32 hits. At 200 cycles they run 10,000, 10,000 and 2,000 warm-ups followed by 50,000, 50,000 and 5,000 samples respectively.
+- `mixed` and `performance` run the baseline and performance profiles over the same 21 PT-BR and 21 English messages. `precomputed` uses the same performance hits to isolate substitution and token issuance. Each runs 100 warm-up cycles followed by 8,400 measured samples at 200 cycles.
+
+Compare multiple fresh JVMs in alternating order using identical drivers and fixtures. The driver reports nearest-rank latency in nanoseconds, operations per second from summed operation times, and bytes allocated on the calling thread. Short operations can approach the clock resolution. These are serial in-memory costs. They exclude ONNX inference, network calls and service queues. Check detection accuracy separately.
+
 ## How much memory do the rules allocate?
 
 For the 42 [synthetic bilingual turns](examples/reference/MIXED.md), collecting offsets directly from regex matchers and reusing a compiled label check reduced allocated bytes per call by **75% for `Detector.baseline()`** and **34% for `DetectionProfile.PERFORMANCE`**. The latter still spent about 0.49 ms at the median. These results isolate rule evaluation before any changes to the rules themselves.

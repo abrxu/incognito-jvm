@@ -1,23 +1,19 @@
 package incognito;
 
-import java.util.regex.Pattern;
-
 public record IdentityBinding(String type, int start, int end, String applicationId, String relation,
         String previousToken) {
-
-    private static final Pattern LABEL = Pattern.compile("[A-Z][A-Z0-9_]{0,47}");
 
     public IdentityBinding(String type, int start, int end, String applicationId, String relation) {
         this(type, start, end, applicationId, relation, null);
     }
 
     public IdentityBinding {
-        if (start < 0 || end <= start || type == null || !LABEL.matcher(type).matches()
+        if (start < 0 || end <= start || !TokenScanner.validLabel(type)
                 || applicationId == null || applicationId.isBlank()
-                || ("PERSON".equals(type) ? relation != null : relation == null || !LABEL.matcher(relation).matches())) {
+                || ("PERSON".equals(type) ? relation != null : !TokenScanner.validLabel(relation))) {
             throw new IllegalArgumentException("Invalid identity binding");
         }
-        if (previousToken != null && (relation == null || !Scope.TOKEN.matcher(previousToken).matches()
+        if (previousToken != null && (relation == null || !TokenScanner.matches(previousToken)
                 || !previousToken.startsWith("<" + type + ":"))) {
             throw new IllegalArgumentException("Expected a previous attribute token of the same type");
         }

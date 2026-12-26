@@ -113,6 +113,18 @@ class CoreTest {
     }
 
     @Test
+    void baselinePreservesQuotedMailboxesAfterAnInvalidAtSignAndMergesNumericLocalParts() {
+        String prefix = "📦 @unknown\tContact ’";
+        String first = "i.o'connell@example.org";
+        String second = "00000000000@example.org";
+        String text = prefix + first + "’ or " + second + ".";
+        assertThat(Detector.baseline().detect(text)).containsExactly(
+                new Detector.Hit("EMAIL", prefix.length(), prefix.length() + first.length()),
+                new Detector.Hit("SENSITIVE", text.indexOf(second), text.length() - 1));
+        assertThat(Detector.baseline().detect("👋 0000000000")).isEmpty();
+    }
+
+    @Test
     void detectedEmailCanBeRestoredFromReturnedTokens() {
         var raw = "Contato: maría@example.org";
         var email = scope.detectAndProtect(raw, Detector.baseline());
@@ -120,6 +132,23 @@ class CoreTest {
         assertThat(email.tokens()).hasSize(1);
         assertThat(email.text()).isEqualTo("Contato: " + email.tokens().getFirst()).doesNotContain("maría");
         assertThat(scope.restore(email.text(), Set.copyOf(email.tokens()))).isEqualTo(raw);
+    }
+
+    @Test
+    void selectsOnlyExactTypesInTheCurrentMessageForLocalReview() {
+        var earlier = scope.issue("EMAIL", "a@example.org");
+        var message = scope.detectAndProtect("A B C", input -> List.of(
+                new Detector.Hit("EMAIL", 0, 1), new Detector.Hit("EMAIL_WORK", 2, 3),
+                new Detector.Hit("EMAIL", 4, 5)));
+        var emails = message.tokensOfType("EMAIL");
+        var tokens = message.tokens();
+
+        assertThat(emails).containsExactlyInAnyOrder(tokens.getFirst(), tokens.getLast());
+        assertThat(message.tokensOfType("PHONE")).isEmpty();
+        assertThat(scope.restore(tokens.getLast() + " " + tokens.getFirst(), emails)).isEqualTo("C A");
+        assertThatIllegalArgumentException().isThrownBy(() -> scope.restore(earlier, emails));
+        assertThatIllegalArgumentException().isThrownBy(() -> scope.restore(message.text(), emails));
+        assertThatIllegalArgumentException().isThrownBy(() -> message.tokensOfType("EMAIL:"));
     }
 
     @Test
@@ -154,6 +183,29 @@ class CoreTest {
     }
 
     @Test
+    void outOfOrderDetectionsKeepDetectorOrderInTheTokenList() {
+        var message = scope.detectAndProtect("Ana Bia", text -> List.of(
+                new Detector.Hit("PERSON", 4, 7), new Detector.Hit("PERSON", 0, 3)));
+        var tokens = message.tokens();
+        assertThat(message.text()).isEqualTo(tokens.getLast() + " " + tokens.getFirst());
+        assertThat(scope.restore(tokens.getFirst(), Set.copyOf(tokens))).isEqualTo("Bia");
+    }
+
+    @Test
+    void failedSubstitutionDiscardsOnlyTheNewTokensEvenAfterAValidHit() {
+        var existing = scope.issue("PERSON", "Ana");
+        var person = new Detector.Hit("PERSON", 0, 3);
+        for (var invalid : List.of(new Detector.Hit("OTHER", 2, 4), new Detector.Hit("OTHER", 3, 4))) {
+            assertThatIllegalStateException().isThrownBy(() ->
+                    scope.detectAndProtect("Ana Bia", text -> List.of(person, invalid)))
+                    .withMessage("Detection or substitution failed").withNoCause();
+            assertThat(scope.referencesFor("PERSON", "Ana")).containsExactly(existing);
+        }
+        assertThatIllegalStateException().isThrownBy(() ->
+                scope.detectAndProtect("Nothing " + existing, text -> List.of()));
+    }
+
+    @Test
     void detectionLeavesTheMonitorFreeAndRechecksTheScopeBeforeSubstitution() {
         Detector closing = text -> {
             assertThat(Thread.holdsLock(scope)).isFalse();
@@ -183,6 +235,26 @@ class CoreTest {
         var token = scope.issue("CUSTOM", "$1");
 
         assertThat(scope.restore(token, Set.of(token))).isEqualTo("$1");
+    }
+
+    @Test
+    void recognizesOnlyCompleteTokensEvenAfterAnUnfinishedPrefix() {
+        String id = "abcdef01".repeat(4);
+        String longest = "X" + "9_".repeat(23) + "Z";
+        String literal = "😀 <a:" + id + "> <X:" + id.toUpperCase(java.util.Locale.ROOT)
+                + "> <_:" + id + "> <" + longest + "X:" + id + "> <X:" + id.substring(1) + "> <X:";
+        var first = scope.issue("X", "$1\\");
+        var last = scope.issue(longest, "東京");
+        var allowed = Set.of(first, last);
+        String text = literal + first + last + first + "!";
+
+        assertThat(scope.restore(text, allowed)).isEqualTo(literal + "$1\\東京$1\\!");
+        assertThatIllegalArgumentException().isThrownBy(() -> scope.restore(text, Set.of(first)))
+                .withMessage("Disclosure denied");
+        assertThatIllegalArgumentException().isThrownBy(() -> scope.protect(text, List.of()));
+        String unknown = "<X:" + id + ">";
+        assertThatIllegalArgumentException().isThrownBy(() -> scope.restore(literal + unknown, Set.of(unknown)))
+                .withMessage("Unknown token");
     }
 
     @Test
