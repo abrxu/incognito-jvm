@@ -62,29 +62,15 @@ final class StructuredDataDetector implements Detector {
     private static final Pattern LOCAL_AND_HOUSE = Pattern.compile("(" + OcrPhone.SPACED_LOCAL + ")" + BREAK + "(?=\\d)");
     private static final Pattern HOUSE_AFTER_PHONE = Pattern.compile(BREAK + "(?=\\d)");
 
-    private static final Detector RULES = Detector.combine(
-            StructuredDataDetector::contactFields,
-            new IpAddressDetector(),
-            new BirthDateDetector(),
-            match("CEP", CEP_CUE + "(" + digits(8) + ")(?!\\d)"),
-            match("DOCUMENT", "\\b(?:cns|cart[aã]o (?:do sus|sus|nacional de sa[uú]de))"
-                    + CONNECTOR + "(" + digits(15) + ")(?!\\d)"),
-            match("SSN", "(?<!\\d)(\\d{3}" + SPACE + "[/-]" + SPACE + "\\d{2}" + SPACE + "[/-]" + SPACE + "\\d{4})(?!\\d)"),
-            match("SSN", "\\b(?:ssn|social security number)" + CONNECTOR + "(\\d{9})(?!\\d)"),
-            match("CPF", "(?<!\\d)(" + CPF + ")(?!\\d)"),
-            match("CPF", "\\bcpf(?: d[ao] (?:cliente|titular))?" + CONNECTOR + "(\\d(?:[.\\h-]{0,4}\\d){10})(?!\\d)"),
+    // Alphanumeric CNPJs and IBANs can contain just two digits. Keep them with
+    // short references, separate from the rules requiring at least eight digits.
+    private static final Detector REFERENCES = DetectionText.requiringDigits(2,
             match("CNPJ", "\\bcnpj(?: d[ao] (?:cliente|titular|empresa|fornecedor))?" + CONNECTOR + PT_NUMBER_MARK
                     + "([a-z0-9]{12}\\d{2})(?![\\p{L}\\d])"),
-            match("DRIVER_LICENSE", "\\bcnh(?:,?\\h{1,4}(?:que é|escrevi)|\\.\\h{1,4}é)?" + CONNECTOR
-                    + PT_NUMBER_MARK + "(" + digits(11) + ")(?!\\d)"),
-            match("DRIVER_LICENSE", "\\bcnh" + PT_DOCUMENT_ENTRY + "(\\d{11})\\b"),
-            match("RG", "(?<!\\d)(\\d{8}-[0-9X]|\\d{2}[.\\h]\\d{3}[.\\h]\\d{3}[\\h-][0-9X])(?!\\d)"),
             text -> ACCOUNT.matcher(text).results().map(hit -> {
                 var type = hit.start("iban") >= 0 ? "IBAN" : hit.start("card") >= 0 ? "CREDIT_CARD" : "CNPJ";
                 return new Hit(type, hit.start(), hit.end());
             }).toList(),
-            match("CREDIT_CARD_EXPIRY", "(?<!\\d)" + CARD + "[,;\\h]{1,6}(?:expir(?:es|ation)|validade|expiry)"
-                    + "(?: date)?" + CONNECTOR + "(\\d{1,2}[/.-](?:\\d{1,2}[/.-])?\\d{2,4})(?!\\d)"),
             match("PASSPORT", "\\b(?:passaporte(?: novo)?|passport|travel document|documento de viagem)"
                     + "(?:[,\\h]{1,4}(?:\\p{L}{1,18}\\h{1,4}){0,5}(?:como|as)[\\h:=]{1,4}|" + CONNECTOR + ")"
                     + "(?:n(?:[º°]|o\\.?)" + SPACE + ")?(" + ID + "|" + SPLIT_ID + "|[a-z]{1,3}"
@@ -95,7 +81,22 @@ final class StructuredDataDetector implements Detector {
             match("DOCUMENT", "\\b" + FILE + FILE_QUALIFIER + CONNECTOR
                     + "(?!(?:HTTP\\h{1,3}[1-5]\\d{2}|ISO\\h{1,3}\\d{4,5})\\b(?!-\\d))(" + REFERENCE + ")\\b"),
             match("DOCUMENT", "\\b(?:documento?|state id|account|conta|código|identificaç[ãa]o|identity number)"
-                    + CONNECTOR + "(" + ID + "|" + SPLIT_ID + ")\\b"),
+                    + CONNECTOR + "(" + ID + "|" + SPLIT_ID + ")\\b"));
+
+    private static final Detector LONG_NUMBERS = DetectionText.requiringDigits(8,
+            match("CEP", CEP_CUE + "(" + digits(8) + ")(?!\\d)"),
+            match("DOCUMENT", "\\b(?:cns|cart[aã]o (?:do sus|sus|nacional de sa[uú]de))"
+                    + CONNECTOR + "(" + digits(15) + ")(?!\\d)"),
+            match("SSN", "(?<!\\d)(\\d{3}" + SPACE + "[/-]" + SPACE + "\\d{2}" + SPACE + "[/-]" + SPACE + "\\d{4})(?!\\d)"),
+            match("SSN", "\\b(?:ssn|social security number)" + CONNECTOR + "(\\d{9})(?!\\d)"),
+            match("CPF", "(?<!\\d)(" + CPF + ")(?!\\d)"),
+            match("CPF", "\\bcpf(?: d[ao] (?:cliente|titular))?" + CONNECTOR + "(\\d(?:[.\\h-]{0,4}\\d){10})(?!\\d)"),
+            match("DRIVER_LICENSE", "\\bcnh(?:,?\\h{1,4}(?:que é|escrevi)|\\.\\h{1,4}é)?" + CONNECTOR
+                    + PT_NUMBER_MARK + "(" + digits(11) + ")(?!\\d)"),
+            match("DRIVER_LICENSE", "\\bcnh" + PT_DOCUMENT_ENTRY + "(\\d{11})\\b"),
+            match("RG", "(?<!\\d)(\\d{8}-[0-9X]|\\d{2}[.\\h]\\d{3}[.\\h]\\d{3}[\\h-][0-9X])(?!\\d)"),
+            match("CREDIT_CARD_EXPIRY", "(?<!\\d)" + CARD + "[,;\\h]{1,6}(?:expir(?:es|ation)|validade|expiry)"
+                    + "(?: date)?" + CONNECTOR + "(\\d{1,2}[/.-](?:\\d{1,2}[/.-])?\\d{2,4})(?!\\d)"),
             match("PHONE", "(?<![\\p{L}\\d])((?:55[.\\h-])?\\d{2}[.\\h-]\\d{4,5}[.\\h-]\\d{4})(?!\\d)"),
             match("PHONE", "(?<!\\d)((?:1" + BREAK + ")?" + area(3) + BREAK + digits(3)
                     + BREAK + digits(4) + ")(?!\\d)"),
@@ -105,6 +106,12 @@ final class StructuredDataDetector implements Detector {
             match("PHONE", "(?<!\\d)((?:1[.\\h-])?" + area(3) + PHONE_SEP + digits(3) + SPACE + "[-.]" + SPACE + digits(4) + ")(?!\\d)"),
             match("PHONE", "(?<!\\d)(\\(" + SPACE + digits(2) + SPACE + "\\)" + PHONE_SEP
                     + BR_SUBSCRIBER + ")(?!\\d)"));
+
+    private static final Detector RULES = Detector.combine(
+            StructuredDataDetector::contactFields,
+            new IpAddressDetector(),
+            new BirthDateDetector(),
+            REFERENCES, LONG_NUMBERS);
 
     // In "Phone: 555 O123 123 Main Street" the phone rule can take the house number.
     // Conversely a short house number may pull the last phone group into the address.

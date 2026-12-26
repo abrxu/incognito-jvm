@@ -15,14 +15,16 @@ final class ObfuscationDetector implements Detector {
     private static final String SPELLED_LOCAL = "[\\p{L}0-9](?:\\h{1,3}[\\p{L}0-9]){2,31}";
     private static final String DOMAIN = "[\\p{L}\\p{M}0-9-]{1,63}";
     private static final String SPACE = "\\h{0,8}";
-    static final String AT = separator("@", "at|arroba");
+    private static final String AT_WORDS = "at|arroba";
+    private static final Pattern AT_WORD = Pattern.compile("(?iu)" + AT_WORDS);
+    static final String AT = separator("@", AT_WORDS);
     private static final String DOT = "(?:\\.|\\h{1,8}\\.\\h{0,8}|" + separator("", "dot|ponto") + ")";
     static final String LOCAL_CONTINUATION = "(?:" + DOT + LOCAL + "{1,64}+){0,5}";
     static final Pattern EMAIL = Pattern.compile("(?iu)" + EmailPatterns.START
             + "((?:" + SPELLED_LOCAL + "|" + LOCAL + "{1,64}+)" + LOCAL_CONTINUATION + ")(" + AT + ")"
             + "(?<domain>" + DOMAIN + "(?:" + DOT + DOMAIN + "){0,8}"
             + DOT + "[\\p{L}\\p{M}]{2,24})(?![\\p{L}\\p{M}0-9-])");
-    private static final Pattern PLAIN_AT = Pattern.compile("(?iu)\\h+(?:at|arroba)\\h+");
+    private static final Pattern PLAIN_AT = Pattern.compile("(?iu)\\h+(?:" + AT_WORDS + ")\\h+");
     private static final Pattern WORD_DOT = Pattern.compile("(?iu)\\b(?:dot|ponto)\\b");
     private static final Pattern LOCAL_SPACE = Pattern.compile("\\h");
     private static final Pattern EMAIL_CUE = cue("e[- ]?mail(?:\\h+(?:address|é|is))?|correio\\h+eletr[oô]nico");
@@ -94,20 +96,39 @@ final class ObfuscationDetector implements Detector {
         var text = view.text();
         var structured = new ArrayList<Hit>();
         detectEmails(text, structured);
-        detectNumbers(text, structured);
+        // Only the RG ending in X can have fewer than nine digits.
+        if (DetectionText.hasAsciiDigits(text, 8)) {
+            detectNumbers(text, structured);
+        }
+        // OCR and dictated addresses are found in separate passes. NameFields walks
+        // the gaps between them in reading order, including gaps before the first one.
+        if (structured.size() > 1) {
+            structured.sort(Comparator.comparingInt(Hit::start));
+        }
         var names = new ArrayList<Hit>();
         detectNameWords(raw, view, names);
         detectHanNames(raw, view, names);
         detectSpelledNames(text, names);
-        names = extendNameSpans(raw, view, names);
+        if (!names.isEmpty()) {
+            names = extendNameSpans(raw, view, names);
+        }
         NameFields.collect(text, structured, names);
+        if (structured.isEmpty() && names.isEmpty()) {
+            return List.of();
+        }
         var hits = new ArrayList<>(structured);
+        names.sort(Comparator.comparingInt(Hit::start));
+        int cursor = 0;
         for (var name : names) {
-            if (structured.stream().noneMatch(other -> other.start() < name.end() && name.start() < other.end())) {
+            while (cursor < structured.size() && structured.get(cursor).end() <= name.start()) {
+                cursor++;
+            }
+            if (cursor == structured.size() || structured.get(cursor).start() >= name.end()) {
                 hits.add(name);
             }
         }
-        return Detector.combine(ignored -> hits.stream().map(view::original).toList()).detect(raw);
+        hits.replaceAll(view::original);
+        return Detector.combine(ignored -> hits).detect(raw);
     }
 
     static String separator(String symbol, String words) {
@@ -127,6 +148,9 @@ final class ObfuscationDetector implements Detector {
 
     private static void detectEmails(String text, List<Hit> hits) {
         OcrMailbox.collect(text, hits);
+        if (text.indexOf('@') < 0 && !AT_WORD.matcher(text).find()) {
+            return;
+        }
         var matcher = EMAIL.matcher(text);
         while (matcher.find()) {
             if (PLAIN_AT.matcher(matcher.group(2)).matches() && !WORD_DOT.matcher(matcher.group(3)).find()
@@ -197,29 +221,38 @@ final class ObfuscationDetector implements Detector {
     }
 
     private static void detectNameWords(String raw, DetectionText view, List<Hit> hits) {
-        var words = NAME_WORD.matcher(view.text());
+        String text = view.text();
+        var words = NAME_WORD.matcher(text);
+        var titlecase = TITLECASE.matcher(text);
         while (words.find()) {
-            String value = words.group();
+            boolean title = titlecase.region(words.start(), words.end()).matches();
+            boolean irregular = irregularSpelling(text, words.start(), words.end());
+            if (text == raw && !title && !irregular) {
+                continue;
+            }
             var hit = new Hit("PERSON", words.start(), words.end());
             var original = view.original(hit);
-            boolean changed = !raw.substring(original.start(), original.end()).equals(value);
-            boolean punctuated = value.chars().anyMatch(c -> "-._*·".indexOf(c) >= 0);
-            boolean mixed = irregularCase(value);
-            if (TITLECASE.matcher(value).matches() && (hasCue(SURNAME_CUE, view.text(), hit.start())
-                    || hasCue(IDENTIFIER_OWNER, view.text(), hit.start())
-                    || SURNAME_SUFFIX.matcher(view.text()).region(hit.end(), view.text().length()).lookingAt())
-                    && !NameFields.isFormText(view.text(), hit.start())) {
+            boolean changed = text != raw && (original.end() - original.start() != hit.end() - hit.start()
+                    || !raw.regionMatches(original.start(), text, hit.start(), hit.end() - hit.start()));
+            if (title && (hasCue(SURNAME_CUE, text, hit.start())
+                    || hasCue(IDENTIFIER_OWNER, text, hit.start())
+                    || SURNAME_SUFFIX.matcher(text).region(hit.end(), text.length()).lookingAt())
+                    && !NameFields.isFormText(text, hit.start())) {
                 hits.add(hit);
+                continue;
             }
-            else if (compoundName(value) || (changed || punctuated || mixed) && (knownName(value)
-                    || changed && TITLECASE.matcher(value).matches() && adjacentTitlecase(view.text(), hit)
-                    || hasCue(PERSON_CUE, view.text(), words.start()))) {
-                hits.add(hit);
+            if (changed || irregular) {
+                String value = words.group();
+                if (compoundName(value) || knownName(value) || changed && title && adjacentTitlecase(text, hit)
+                        || hasCue(PERSON_CUE, text, hit.start())) {
+                    hits.add(hit);
+                    continue;
+                }
             }
-            else if (TITLECASE.matcher(value).matches()) {
-                var next = SURNAME.matcher(view.text()).region(hit.end(), view.text().length());
-                if (next.lookingAt() && TITLECASE.matcher(next.group(1)).matches()
-                        && IDENTIFIER_SUFFIX.matcher(view.text()).region(next.end(), view.text().length()).lookingAt()) {
+            if (title) {
+                var next = SURNAME.matcher(text).region(hit.end(), text.length());
+                if (next.lookingAt() && titlecase.region(next.start(1), next.end(1)).matches()
+                        && IDENTIFIER_SUFFIX.matcher(text).region(next.end(), text.length()).lookingAt()) {
                     hits.add(new Hit("PERSON", hit.start(), next.end()));
                 }
             }
@@ -227,6 +260,9 @@ final class ObfuscationDetector implements Detector {
     }
 
     private static boolean compoundName(String value) {
+        if (value.indexOf('-') < 0) {
+            return false;
+        }
         var pair = COMPOUND.matcher(value);
         return pair.matches() && (knownName(pair.group(1)) || knownName(pair.group(2)));
     }
@@ -255,16 +291,20 @@ final class ObfuscationDetector implements Detector {
         }
     }
 
-    private static boolean irregularCase(String word) {
+    private static boolean irregularSpelling(String text, int start, int end) {
         boolean lower = false;
         int initialUppercase = 0;
-        for (int i = 0; i < word.length(); i++) {
-            if (Character.isUpperCase(word.charAt(i))) {
+        for (int i = start; i < end; i++) {
+            char c = text.charAt(i);
+            if ("-._*·".indexOf(c) >= 0) {
+                return true;
+            }
+            if (Character.isUpperCase(c)) {
                 if (lower) {
                     return true;
                 }
                 initialUppercase++;
-            } else if (Character.isLowerCase(word.charAt(i))) {
+            } else if (Character.isLowerCase(c)) {
                 if (initialUppercase > 1) {
                     return true;
                 }

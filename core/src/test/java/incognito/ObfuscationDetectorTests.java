@@ -55,6 +55,8 @@ class ObfuscationDetectorTests {
         assertMatches("Email: ana at example.com, then call.", "EMAIL", "ana at example.com");
         assertMatches("Use ana @ mail . example . org, thanks.", "EMAIL", "ana @ mail . example . org");
         assertMatches("john at example dot org", "EMAIL", "john at example dot org");
+        assertMatches("ana [ARROBA] exemplo [ponto] org", "EMAIL", "ana [ARROBA] exemplo [ponto] org");
+        assertMatches("jo (A\u200bT) example dot org", "EMAIL", "jo (A\u200bT) example dot org");
         assertMatches("john＠example．org", "EMAIL", "john＠example．org");
         assertMatches("Envie o aviso a erica@example.com. Dados adicionais: CPF.", "EMAIL", "erica@example.com");
         assertMatches("Reach john dot reed at example dot org.", "EMAIL", "john dot reed at example dot org");

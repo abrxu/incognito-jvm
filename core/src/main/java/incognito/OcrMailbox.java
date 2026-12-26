@@ -33,6 +33,8 @@ final class OcrMailbox {
     private static final String ADDRESS_CAPTION = "é o endere[çc]o";
     private static final String SPANISH_CAPTION = "es la (?:cuenta|direcci[oó]n)";
     private static final String SUFFIX = "(?:(?:com|org|edu|gov|net)(?:\\.br)?|mil|info|biz|io|dev|app|test)";
+    // Every standard OCR rule retains a dot or horizontal space before the suffix.
+    private static final Pattern POSSIBLE_SUFFIX = Pattern.compile("(?iu)[.\\h]" + SUFFIX);
     // A final word such as "com" or "test" can be prose. Limit continuations to a short list.
     private static final String END = "(?=\\h{0,4}(?:\\z|\\R|[,;|)\\]}>\"'’”»]|[.?!](?=\\s|\\z))"
             + "|\\h{1,4}+" + SUFFIX + "(?=[.?!](?:\\s|\\z)|\\z)"
@@ -120,6 +122,9 @@ final class OcrMailbox {
     }
 
     static void collect(String text, List<Hit> hits) {
+        if (!POSSIBLE_SUFFIX.matcher(text).find()) {
+            return;
+        }
         collect(STANDARD, text, hits);
         collect(ACCOUNT, text, hits);
         collect(NUMBERED_DESTINATION, text, hits);

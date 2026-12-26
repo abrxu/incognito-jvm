@@ -7,6 +7,13 @@ import java.util.function.BiPredicate;
 import incognito.Detector.Hit;
 
 record DetectionText(String text, int[] positions, int[] ends) {
+    // Use only for rule families with an unconditional minimum on this exact view.
+    // Fullwidth and other decimal digits are mapped before scanning normalized rules.
+    static Detector requiringDigits(int minimum, Detector... sources) {
+        var rules = Detector.combine(sources);
+        return text -> hasAsciiDigits(text, minimum) ? rules.detect(text) : List.of();
+    }
+
     static boolean hasAsciiDigits(String text, int minimum) {
         int count = 0;
         for (int i = 0; i < text.length(); i++) {
@@ -43,6 +50,9 @@ record DetectionText(String text, int[] positions, int[] ends) {
     }
 
     static List<Hit> additional(List<Hit> primary, List<Hit> secondary, BiPredicate<Hit, Hit> preferPrimary) {
+        if (primary.isEmpty() || secondary.isEmpty()) {
+            return secondary;
+        }
         var additional = new ArrayList<Hit>();
         int cursor = 0;
         for (var hit : secondary) {

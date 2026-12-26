@@ -6,6 +6,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 class NameDisclosureTests {
 
@@ -101,6 +102,37 @@ class NameDisclosureTests {
                 assertThat(message.text()).isEqualTo("📋 " + tokens.get(0) + " / Full Name: " + tokens.get(1)
                         + " " + tokens.get(2) + " / Nome completo: " + tokens.get(3));
                 assertThat(scope.restore(message.text(), Set.copyOf(tokens))).isEqualTo(text);
+            }
+        }
+    }
+
+    @Test
+    void aLaterOcrMailboxKeepsAnEarlierNameAndDictatedMailboxSeparate() {
+        assertMailboxes("Full Name: ", "Dana Zane", "Dana.Zane (at) example (dot) org",
+                " / Email: ", "records+copymailroom.org");
+        assertMailboxes("📋 Nome completo: ", "ANA COSTA", "ANA.COSTA [at] example [dot] org",
+                " | E-mail: ", "vela37 porto net");
+    }
+
+    private static void assertMailboxes(String prefix, String name, String first, String separator, String second) {
+        String text = prefix + name + " " + first + separator + second;
+        for (var profile : DetectionProfile.values()) {
+            try (var scope = new Scope()) {
+                var message = scope.detectAndProtect(text, profile.detector(ignored -> List.of()));
+                var tokens = message.tokens();
+                assertThat(tokens).as(profile.name()).hasSize(3);
+                assertThat(message.tokensOfType("PERSON")).containsExactly(tokens.getFirst());
+                assertThat(message.tokensOfType("EMAIL")).containsExactlyInAnyOrder(tokens.get(1), tokens.get(2));
+                assertThat(message.text()).isEqualTo(prefix + tokens.getFirst() + " " + tokens.get(1)
+                        + separator + tokens.get(2));
+                assertThat(scope.restore(tokens.getFirst(), Set.of(tokens.getFirst()))).isEqualTo(name);
+                assertThatIllegalArgumentException().isThrownBy(() ->
+                        scope.restore(message.text(), message.tokensOfType("EMAIL")));
+                assertThat(scope.restore(message.text(), Set.copyOf(tokens))).isEqualTo(text);
+                var control = scope.detectAndProtect(prefix + first + separator + second,
+                        profile.detector(ignored -> List.of()));
+                assertThat(control.tokensOfType("PERSON")).isEmpty();
+                assertThat(control.tokensOfType("EMAIL")).hasSize(2);
             }
         }
     }

@@ -66,10 +66,10 @@ final class BirthDateDetector implements Detector {
     static final String NAME_BOUNDARY = FIELD + "(?=(?:" + LINK + "|" + FORM_SEPARATOR + ")" + VALUE + END + ")";
     private static final Pattern LABELED = Pattern.compile("(?iu)\\b(?:" + CUE + LINK + "|" + FIELD + FORM_SEPARATOR + ")"
             + "(" + VALUE + ")(?:" + END + "|(?=" + UNDERLINE + "))");
+    private static final Detector DATES = new RegexDetector("DATE_OF_BIRTH", LABELED, 1);
 
     @Override
     public List<Hit> detect(String text) {
-        return LABELED.matcher(text).results()
-                .map(match -> new Hit("DATE_OF_BIRTH", match.start(1), match.end(1))).toList();
+        return DATES.detect(text);
     }
 }
