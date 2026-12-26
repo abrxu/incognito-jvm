@@ -9,10 +9,8 @@ import java.util.regex.PatternSyntaxException;
 @FunctionalInterface
 public interface Detector {
     record Hit(String type, int start, int end) {
-        private static final Pattern LABEL = Pattern.compile("[A-Z][A-Z0-9_]{0,47}");
-
         void validate(String text) {
-            if (type == null || !LABEL.matcher(type).matches() || !DetectionText.validSpan(text, start, end)) {
+            if (!TokenScanner.validLabel(type) || !DetectionText.validSpan(text, start, end)) {
                 throw new IllegalArgumentException("Invalid detection");
             }
         }
@@ -34,8 +32,8 @@ public interface Detector {
      * without including the expression or its syntax error details.
      */
     static Detector configuredPattern(String type, String expression, String key) {
-        if (type == null || !Hit.LABEL.matcher(type).matches()) {
-            throw new IllegalArgumentException(key + ".type must match " + Hit.LABEL.pattern());
+        if (!TokenScanner.validLabel(type)) {
+            throw new IllegalArgumentException(key + ".type must match [A-Z][A-Z0-9_]{0,47}");
         }
         if (expression == null || expression.isBlank()) {
             throw new IllegalArgumentException(key + ".pattern must be nonblank");

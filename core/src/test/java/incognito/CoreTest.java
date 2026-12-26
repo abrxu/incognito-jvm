@@ -203,6 +203,26 @@ class CoreTest {
     }
 
     @Test
+    void recognizesOnlyCompleteTokensEvenAfterAnUnfinishedPrefix() {
+        String id = "abcdef01".repeat(4);
+        String longest = "X" + "9_".repeat(23) + "Z";
+        String literal = "😀 <a:" + id + "> <X:" + id.toUpperCase(java.util.Locale.ROOT)
+                + "> <_:" + id + "> <" + longest + "X:" + id + "> <X:" + id.substring(1) + "> <X:";
+        var first = scope.issue("X", "$1\\");
+        var last = scope.issue(longest, "東京");
+        var allowed = Set.of(first, last);
+        String text = literal + first + last + first + "!";
+
+        assertThat(scope.restore(text, allowed)).isEqualTo(literal + "$1\\東京$1\\!");
+        assertThatIllegalArgumentException().isThrownBy(() -> scope.restore(text, Set.of(first)))
+                .withMessage("Disclosure denied");
+        assertThatIllegalArgumentException().isThrownBy(() -> scope.protect(text, List.of()));
+        String unknown = "<X:" + id + ">";
+        assertThatIllegalArgumentException().isThrownBy(() -> scope.restore(literal + unknown, Set.of(unknown)))
+                .withMessage("Unknown token");
+    }
+
+    @Test
     void localReferencesAreTypedAndNeverDereferenceAResolvedAlias() {
         var alice = scope.issue("PERSON", "Alice Souza");
         var second = scope.issue("PERSON", "Alice Silva");

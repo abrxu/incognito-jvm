@@ -128,10 +128,23 @@ final class IdentityState {
         var known = vocabulary(shortNames().keySet());
         known.addAll(documents.keySet());
         for (var protectedText : window) {
-            boolean exposed = Scope.TOKEN.splitAsStream(protectedText)
-                    .filter(segment -> !segment.isEmpty())
-                    .anyMatch(segment -> known.stream().anyMatch(value -> nextMatch(segment, value, 0) >= 0));
-            if (exposed) {
+            var scanner = new TokenScanner(protectedText);
+            int cursor = 0;
+            while (scanner.find()) {
+                checkSegment(protectedText, cursor, scanner.start(), known);
+                cursor = scanner.end();
+            }
+            checkSegment(protectedText, cursor, protectedText.length(), known);
+        }
+    }
+
+    private static void checkSegment(String text, int start, int end, Set<Value> known) {
+        if (start == end) {
+            return;
+        }
+        String segment = text.substring(start, end);
+        for (var value : known) {
+            if (nextMatch(segment, value, 0) >= 0) {
                 throw new IllegalStateException("History contains an unprotected reference");
             }
         }
