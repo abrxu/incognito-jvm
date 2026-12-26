@@ -94,6 +94,11 @@ final class ObfuscationDetector implements Detector {
         var text = view.text();
         var structured = new ArrayList<Hit>();
         detectEmails(text, structured);
+        // OCR and dictated addresses are found in separate passes. NameFields walks
+        // the gaps between them in reading order, including gaps before the first one.
+        if (structured.size() > 1) {
+            structured.sort(Comparator.comparingInt(Hit::start));
+        }
         detectNumbers(text, structured);
         var names = new ArrayList<Hit>();
         detectNameWords(raw, view, names);
