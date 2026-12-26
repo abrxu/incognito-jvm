@@ -82,15 +82,16 @@ public enum DetectionProfile {
     private static final Detector FALLBACK = Detector.combine(
             Detector.baseline(), new ObfuscationDetector(), new SpokenNumberDetector());
 
-    private static final Detector STRUCTURED = Detector.combine(
-            new StructuredDataDetector(),
+    private static final Detector FORMATTED_NUMBERS = DetectionText.requiringDigits(8,
             rule("PHONE", "(?<![0-9])(?:\\+55[ .-]?)?(?:\\([0-9]{2}\\)|[0-9]{2})[ .-]?9?[0-9]{4}[- .][0-9]{4}(?![0-9])"),
             rule("PHONE", "(?<![0-9])\\+55[0-9]{10,11}(?![0-9])"),
             rule("RG", "(?<![0-9])[0-9]{8}[Xx](?![0-9])"),
             labeled("DATE_OF_BIRTH", "nascimento|nascido|nascida|data_nasc|birthdate", "\\d{4}-\\d{2}-\\d{2}|\\d{2}/\\d{2}/\\d{4}"),
             labeled("CEP", "cep|zipcode", "\\d{5}-?\\d{3}"));
 
-    private static final Detector BROAD_NUMBERS = Detector.combine(
+    private static final Detector STRUCTURED = Detector.combine(new StructuredDataDetector(), FORMATTED_NUMBERS);
+
+    private static final Detector BROAD_NUMBERS = DetectionText.requiringDigits(4,
             rule("DOCUMENT", "(?<!\\d)\\d{6,20}(?!\\d)"),
             rule("DATE", "(?<!\\d)\\d{4}-\\d{2}-\\d{2}(?!\\d)"),
             rule("DATE", "(?<!\\d)\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4}(?!\\d)"),
