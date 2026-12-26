@@ -123,6 +123,23 @@ class CoreTest {
     }
 
     @Test
+    void selectsOnlyExactTypesInTheCurrentMessageForLocalReview() {
+        var earlier = scope.issue("EMAIL", "a@example.org");
+        var message = scope.detectAndProtect("A B C", input -> List.of(
+                new Detector.Hit("EMAIL", 0, 1), new Detector.Hit("EMAIL_WORK", 2, 3),
+                new Detector.Hit("EMAIL", 4, 5)));
+        var emails = message.tokensOfType("EMAIL");
+        var tokens = message.tokens();
+
+        assertThat(emails).containsExactlyInAnyOrder(tokens.getFirst(), tokens.getLast());
+        assertThat(message.tokensOfType("PHONE")).isEmpty();
+        assertThat(scope.restore(tokens.getLast() + " " + tokens.getFirst(), emails)).isEqualTo("C A");
+        assertThatIllegalArgumentException().isThrownBy(() -> scope.restore(earlier, emails));
+        assertThatIllegalArgumentException().isThrownBy(() -> scope.restore(message.text(), emails));
+        assertThatIllegalArgumentException().isThrownBy(() -> message.tokensOfType("EMAIL:"));
+    }
+
+    @Test
     void rejectsSplitPairsWithoutRetainingAnyNewReferences() {
         var original = scope.issue("PERSON", "Ana");
         var name = new Detector.Hit("PERSON", 2, 5);

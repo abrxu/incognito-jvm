@@ -232,6 +232,24 @@ public final class Scope implements AutoCloseable {
             tokens = List.copyOf(tokens);
         }
 
+        /**
+         * Returns this message's tokens with exactly the requested type, for local review.
+         * Selection alone does not grant disclosure rights. Use only a trusted protection result.
+         */
+        public Set<String> tokensOfType(String type) {
+            if (type == null || !LABEL.matcher(type).matches()) {
+                throw new IllegalArgumentException("Invalid token type");
+            }
+            String prefix = "<" + type + ":";
+            var selected = new HashSet<String>();
+            for (String token : tokens) {
+                if (token.startsWith(prefix) && TOKEN.matcher(token).matches()) {
+                    selected.add(token);
+                }
+            }
+            return Set.copyOf(selected);
+        }
+
         @Override
         public String toString() {
             return "ProtectedText[tokens=" + tokens.size() + "]";
